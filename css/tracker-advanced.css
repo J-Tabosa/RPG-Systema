@@ -136,3 +136,55 @@
 @media(max-width:768px){.advanced-tracker .advanced-map{height:max(690px,90dvh)}.spell-target{grid-template-columns:auto minmax(0,1fr) 72px}}
 
 .cast-bar label{font-size:12px;color:var(--muted)}.cast-bar input{width:64px;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:4px}.spell-rule-text{margin:8px 0 12px;color:var(--muted);font-size:13px}.spell-rule-text p{max-height:180px;overflow:auto;white-space:pre-wrap;padding:6px 0}
+
+/* V0.9 — map-first interface, compact combat cards and touch controls. */
+.advanced-tracker .map-top{padding:6px 9px;gap:6px;flex-wrap:wrap;flex-shrink:0;border-bottom:1px solid var(--border)}
+.map-toolbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.map-toolbar .btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:34px;padding:5px 8px;letter-spacing:0}
+.map-toolbar .btn i{font-size:17px}
+.map-tab[aria-expanded=true]{color:var(--bg);background:var(--gold);border-color:var(--gold)}
+.map-tab.tool-active:not([aria-expanded=true]){border-color:var(--gold);color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
+.map-config-panels{flex-shrink:0;max-height:28dvh;overflow:auto}
+.map-config-panel[hidden],.quick-combat-dialog [hidden],.advanced-sidebar .move-budget[hidden]{display:none!important}
+.map-config-panel .map-tools{padding:7px 9px}
+.advanced-sidebar .c-card{padding:8px;margin-bottom:6px}
+.advanced-sidebar .c-name{display:flex;align-items:center;gap:4px;flex-wrap:wrap;line-height:1.2}
+.advanced-sidebar .c-card-top{align-items:center}
+.advanced-sidebar .c-info{flex:1}
+.advanced-sidebar .hp-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:7px}
+.advanced-sidebar .hp-actions .btn{white-space:nowrap;padding:7px 3px;font-size:11px;letter-spacing:0;min-height:36px;display:flex;align-items:center;justify-content:center;gap:3px}
+.quick-heal{color:#69b34c;border-color:#54833c}
+.quick-shield{color:#69a9e1;border-color:#44759e}
+.quick-effect{color:#c4a3e3;border-color:#8b70a6}
+.quick-effect-icons{display:inline-flex;gap:3px;flex-wrap:wrap;align-items:center}
+.quick-effect-icon{display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;padding:2px;cursor:pointer;font-size:17px;line-height:1}
+.quick-effect-icon:focus-visible{outline:1px solid var(--gold)}
+.quick-combat-dialog label:not(.quick-effect-option){display:flex;flex-direction:column;gap:5px;margin:10px 0;font-size:13px;color:var(--muted)}
+.quick-combat-dialog input[type=number],.quick-combat-dialog select{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:9px;font:16px 'Crimson Text',serif;width:100%}
+.quick-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.quick-mode .btn[aria-pressed=true],#quickTurnActions .btn[aria-pressed=true]{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+.quick-effects-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:45dvh;overflow:auto}
+.quick-effect-option{display:flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:5px;padding:8px;font-size:13px;cursor:pointer;min-height:38px}
+.quick-effect-option input{accent-color:var(--gold)}
+.quick-effect-option i{font-size:19px}
+.quick-effect-option:has(input:checked){background:var(--card);border-color:var(--gold)}
+.quick-turn-actions{margin-top:12px;color:var(--muted);font-size:12px}
+.quick-turn-actions summary{cursor:pointer;padding:8px 0}
+#quickTurnActions{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:768px){
+ .advanced-tracker .advanced-map{height:max(370px,65dvh);min-height:0}
+ .advanced-tracker .map-top{justify-content:space-between}
+ .advanced-tracker .map-top .panel-title{font-size:10px}
+ .map-toolbar .btn{min-height:38px;min-width:38px;padding:5px}
+ .map-toolbar .map-tab span{display:none}
+ .map-toolbar .btn i{font-size:20px}
+ .map-config-panels{max-height:28dvh}
+ .advanced-tracker .map-bottom{padding:4px 8px;font-size:11px}
+ .advanced-tracker .map-legend{display:none}
+ .advanced-tracker .advanced-sidebar .panel{padding:8px}
+ .advanced-sidebar .hp-actions .btn{min-height:40px;font-size:12px}
+ .advanced-tracker .cast-bar{padding:5px 8px;gap:5px;font-size:12px}
+ .quick-effects-list{max-height:52dvh}
+}
+@media(max-width:380px){.map-top .panel-title{display:none}.map-toolbar{width:100%;justify-content:space-between}.quick-effect-option{padding:6px;font-size:12px}}
+@media(max-height:500px) and (orientation:landscape){.advanced-tracker .advanced-map{height:400px}.map-config-panels{max-height:120px}.quick-effects-list{max-height:38dvh}}
