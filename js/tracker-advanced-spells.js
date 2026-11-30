@@ -185,6 +185,7 @@
   function coverLabel(value){return value===100?'Cobertura total':value===5?'3/4 · +5 CA/DEX':value===2?'Meia · +2 CA/DEX':'Sem cobertura';}
   function redraw(){
     if(!cast||!aim)return;
+    if(!map.inside(aim.col,aim.row)){cancelCast();return;}
     const caster=get(cast.id),originCell=positions.get(cast.id);
     if(!caster||!originCell){cancelCast();return;}
     const root=el('spellLayer');root.replaceChildren();const origin=pointFor(cast.id),target=map.center(aim.col,aim.row);
@@ -225,20 +226,27 @@
   function resolve(){
     if(!cast||el('castConfirm').disabled)return;
     el('spellResolveTitle').textContent=cast.spell.nome+' — '+get(cast.id)?.name;
-    el('spellResolveNote').textContent='Confirme os alvos e informe valores finais após testes, resistências e cobertura. Cobertura total vem desmarcada; o mestre pode ajustar exceções (ex.: Bola de Fogo contorna cantos).';
+    el('spellResolveNote').textContent='Confirme os alvos e informe valores finais após testes, resistências e cobertura. Cobertura total vem desmarcada; o mestre pode ajustar exceções (ex.: Bola de Fogo contorna cantos).'+(cast.form==='nenhuma'?' Para efeitos com múltiplos alvos, selecione os permitidos pelas regras da magia.':'');
     const r=cast.spell.resolucao||{};
     el('spellEffect').value=r.tipo==='cura'||r.cura?'heal':r.dano?'damage':'effect';
     el('spellAmount').value=0;
     const root=el('spellTargets');root.replaceChildren();
-    for(const t of results){
+    const previewIds=new Set(results.map(t=>t.id));
+    const options=[...results];
+    // Targeted spells may choose several distinct creatures. Do not auto-select extra targets.
+    if(cast.form==='nenhuma'&&cast.rangeType!=='pessoal'){
+      const start=positions.get(cast.id),origin=pointFor(cast.id),limit=rangeLimit(cast);
+      for(const c of combatants){const pos=positions.get(c.id);if(previewIds.has(c.id)||!pos||map.steps(start,pos)*settings.meters>limit+1e-7)continue;options.push({id:c.id,cover:targetCover(origin,c)});}
+    }
+    for(const t of options){
       const c=get(t.id);if(!c)continue;
       const line=make('div',undefined,'spell-target');line.dataset.id=t.id;
-      const checkbox=make('input');checkbox.type='checkbox';checkbox.checked=t.cover!==100;checkbox.setAttribute('aria-label','Selecionar '+c.name);
+      const checkbox=make('input');checkbox.type='checkbox';checkbox.checked=previewIds.has(t.id)&&t.cover!==100;checkbox.setAttribute('aria-label','Selecionar '+c.name);
       const label=make('span');label.append(make('strong',c.name),make('small',coverLabel(t.cover)+' · HP '+c.hpCur+'/'+c.hpMax));
       const amount=make('input');amount.type='number';amount.min='0';amount.step='1';amount.value='0';amount.setAttribute('aria-label','Valor final para '+c.name);
       line.append(checkbox,label,amount);root.append(line);
     }
-    if(!results.length)root.append(make('p','Nenhum combatente na área. Você ainda pode registrar a conjuração.'));
+    if(!options.length)root.append(make('p','Nenhum combatente na área. Você ainda pode registrar a conjuração.'));
     el('spellResolve').showModal();
   }
   function apply(){
