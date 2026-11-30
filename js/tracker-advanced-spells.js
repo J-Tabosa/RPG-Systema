@@ -13,7 +13,7 @@
   const unit=(v,u)=>n(v)*(u==='km'?1000:u==='quadrados'?settings.meters:(u==='ft'||u==='pes')?.3:1);
   const scale=()=>settings.size/settings.meters;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-  const pointFor=id=>{const p=positions.get(id);return p?map.center(p.col,p.row):null;};
+  const pointFor=id=>map.tokenCenter(id);
   const make=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x;};
   const svgNode=(tag,attrs)=>{const x=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,String(v));return x;};
   function rangeFallback(sp){
@@ -145,17 +145,18 @@
     }
     for(const c of combatants){
       if(excluded.includes(c.id)||c.dead||Number(c.hpCur)<=0)continue;
-      const p=pointFor(c.id);if(p&&segmentHit(a,b,p,settings.size*.45*(c.advancedSize||1)))level=Math.max(level,(c.advancedSize||1)>1?5:2);
+      if(map.footprint(c.id).some(p=>cellRay(a,b,p)))level=Math.max(level,(c.advancedSize||1)>1?5:2);
     }
     return level;
   }
   function targetCover(a,c){
     const p=pointFor(c.id);if(!p)return 0;
-    const r=settings.size*.30*(c.advancedSize||1),offsets=[[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,-r*.7],[-r*.7,r*.7],[r*.7,-r*.7]];
-    const levels=offsets.map(([x,y])=>traceCover(a,{x:p.x+x,y:p.y+y},[cast.id,c.id]));
+    const r=settings.size*(c.advancedSizeName==='Miúdo'?.16:.30),offsets=[[0,0],[r,0],[-r,0],[0,r],[0,-r]];
+    const points=map.footprint(c.id).flatMap(q=>{const mid=map.center(q.col,q.row);return offsets.map(([x,y])=>({x:mid.x+x,y:mid.y+y}));});
+    const levels=points.map(q=>traceCover(a,q,[cast.id,c.id]));
     if(levels.every(x=>x===100))return 100;
-    if(levels.filter(x=>x>=5).length>=7)return 5;
-    if(levels.filter(x=>x>=2).length>=4||levels[0]>=2)return 2;
+    if(levels.filter(x=>x>=5).length>=Math.ceil(levels.length*.75))return 5;
+    if(levels.filter(x=>x>=2).length>=Math.ceil(levels.length*.5)||levels[0]>=2)return 2;
     return 0;
   }
   function geometry(origin,dir,c){
@@ -191,7 +192,7 @@
     const root=el('spellLayer');root.replaceChildren();const origin=pointFor(cast.id),target=map.center(aim.col,aim.row);
     const self=cast.rangeType==='pessoal'||cast.origin==='conjurador';
     const directional=['cone','linha','retangulo','cubo','quadrado'].includes(cast.form);
-    const limit=rangeLimit(cast),rangeDistance=map.steps(originCell,aim)*settings.meters;
+    const limit=rangeLimit(cast),rangeDistance=map.tokenDistance(cast.id,aim)*settings.meters;
     const requiresPoint=!self;
     const pointCover=requiresPoint?traceCover(origin,target,[cast.id]):0;
     const valid=(!requiresPoint||rangeDistance<=limit+1e-7)&&pointCover!==100&&!(caster.dead||Number(caster.hpCur)<=0);
@@ -212,13 +213,13 @@
       const p=positions.get(c.id),mid=pointFor(c.id);if(!p||!mid)continue;
       let hit=false;
       if(g){
-        const r=settings.size*.35*(c.advancedSize||1);
-        hit=[[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,-r*.7],[r*.7,-r*.7],[-r*.7,r*.7]].some(([x,y])=>g.test({x:mid.x+x,y:mid.y+y}));
+        const r=settings.size*(c.advancedSizeName==='Miúdo'?.16:.35);
+        hit=map.footprint(c.id).some(q=>{const mid=map.center(q.col,q.row);return [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,-r*.7],[r*.7,-r*.7],[-r*.7,r*.7]].some(([x,y])=>g.test({x:mid.x+x,y:mid.y+y}));});
         if(self&&directional&&c.id===cast.id)hit=false;
-      }else hit=self?c.id===cast.id:distance(mid,target)<=settings.size*.5*(c.advancedSize||1);
+      }else hit=self?c.id===cast.id:map.footprint(c.id).some(q=>key(q)===key(aim));
       if(!hit)continue;
       const cov=targetCover(g?base:origin,c);results.push({id:c.id,cover:cov});
-      root.append(svgNode('circle',{cx:mid.x,cy:mid.y,r:settings.size*.45*(c.advancedSize||1),fill:'none',stroke:cov===100?'#888':'#f6ca68','stroke-width':Math.max(2,settings.size*.045),'stroke-dasharray':cov?settings.size*.12:0}));
+      root.append(svgNode('path',{d:map.footprint(c.id).map(q=>map.shape(q.col,q.row)).join(' '),fill:'none',stroke:cov===100?'#888':'#f6ca68','stroke-width':Math.max(2,settings.size*.045),'stroke-dasharray':cov?settings.size*.12:0}));
     }
     el('castInfo').textContent=(valid?'':'Fora do alcance ou cobertura total · ')+(self?'Origem no conjurador':rules.fmt(rangeDistance)+' m'+(Number.isFinite(limit)?' / '+limit+' m':''))+' · '+results.length+' alvo(s) na prévia';
     el('castConfirm').disabled=!valid;
@@ -236,7 +237,7 @@
     // Targeted spells may choose several distinct creatures. Do not auto-select extra targets.
     if(cast.form==='nenhuma'&&cast.rangeType!=='pessoal'){
       const start=positions.get(cast.id),origin=pointFor(cast.id),limit=rangeLimit(cast);
-      for(const c of combatants){const pos=positions.get(c.id);if(previewIds.has(c.id)||!pos||map.steps(start,pos)*settings.meters>limit+1e-7)continue;options.push({id:c.id,cover:targetCover(origin,c)});}
+      for(const c of combatants){const pos=positions.get(c.id);if(previewIds.has(c.id)||!pos||Math.min(...map.footprint(c.id).map(q=>map.tokenDistance(cast.id,q)))*settings.meters>limit+1e-7)continue;options.push({id:c.id,cover:targetCover(origin,c)});}
     }
     for(const t of options){
       const c=get(t.id);if(!c)continue;
