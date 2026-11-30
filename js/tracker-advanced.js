@@ -115,11 +115,11 @@
   function tokenDistance(id,p){return Math.min(...footprint(id).map(c=>steps(c,p)));}
   function stepDifficult(id,old,next){
     const previous=new Set(footprint(id,old).map(cellKey));
-    return footprint(id,next).some(c=>!previous.has(cellKey(c))&&terrain.has(cellKey(c)));
+    return footprint(id,next).some(c=>!previous.has(cellKey(c))&&(terrain.has(cellKey(c))||window.AdvancedSpells?.areaDifficult(c,id)));
   }
   function movementCost(id,a,b){
     const n=steps(a,b), base=n*settings.meters;
-    if(!n||rules.isFree()||!terrain.size||rules.canMove(id,base))return {n,cost:base,difficult:0};
+    if(!n||rules.isFree()||rules.canMove(id,base))return {n,cost:base,difficult:0};
     let difficult=0,prev=a;
     routeCells(a,b,p=>{if(stepDifficult(id,prev,p))difficult++;prev=p;});
     return {n,cost:(n+difficult)*settings.meters,difficult};
@@ -162,7 +162,7 @@
     el('zoomLabel').textContent=(pct>=1?Math.round(pct):Number(pct.toPrecision(2)))+'%';
     el('gridPatternLines').setAttribute('stroke-width',Math.min(settings.size*.09,1/settings.zoom));
     el('gridLines').style.display=settings.size*settings.zoom<3?'none':'';
-    updateClip();drawTerrain();
+    updateClip();drawTerrain();drawMovementRange();
     window.dispatchEvent(new Event('advanced-map-view'));
   }
   function visibleRange(){
@@ -323,9 +323,45 @@
       const avatar=card.querySelector('.c-avatar');
       if(avatar){avatar.title='Selecionar ficha no mapa';avatar.setAttribute('role','button');avatar.setAttribute('tabindex','0');avatar.setAttribute('aria-label','Selecionar '+c.name+' no mapa');}
     });
-    updateStatus();
+    updateStatus();drawMovementRange();
     window.dispatchEvent(new Event('advanced-map-tokens'));
   }
+  function neighbors(p){
+    if(settings.type==='square')return [-1,0,1].flatMap(dy=>[-1,0,1].filter(dx=>dx||dy).map(dx=>({col:p.col+dx,row:p.row+dy})));
+    const q=p.col-(p.row-(p.row%2))/2;
+    return [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]].map(([dq,dr])=>{const row=p.row+dr;return {col:q+dq+(row-(row%2))/2,row};});
+  }
+  // Dijkstra in integral cell costs: one normal step, two for difficult terrain.
+  function reachable(id){
+    const start=positions.get(id),c=combatants.find(c=>c.id===id);
+    if(!start||!c||c.dead||Number(c.hpCur)<=0||rules.isFree())return null;
+    const budget=Math.floor(rules.remaining(id)/settings.meters+1e-8);
+    if(budget>100)return null;
+    const costs=new Map([[cellKey(start),0]]),parents=new Map(),buckets=Array.from({length:budget+1},()=>[]);buckets[0].push(start);
+    for(let cost=0;cost<=budget;cost++)for(const at of buckets[cost]){
+      if(costs.get(cellKey(at))!==cost)continue;
+      for(const next of neighbors(at)){
+        if(!fitsToken(id,next))continue;
+        const nc=cost+(stepDifficult(id,at,next)?2:1),k=cellKey(next);
+        if(nc>budget||nc>=(costs.get(k)??Infinity))continue;
+        costs.set(k,nc);parents.set(k,at);buckets[nc].push(next);
+        if(costs.size>15000)return null;
+      }
+    }
+    return {costs,parents,start};
+  }
+  function drawMovementRange(){
+    const root=el('movementRange');if(!root)return;root.replaceChildren();
+    if(!selected||tool!=='move'||align||window.AdvancedSpells?.isCasting()||window.AdvancedSpells?.isPainting())return;
+    const reach=reachable(selected);if(!reach)return;
+    const v=visibleRange(),paths=[];
+    for(const k of reach.costs.keys()){const [col,row]=k.split(',').map(Number);if(col>=v.c0&&col<=v.c1&&row>=v.r0&&row<=v.r1)paths.push(shape(col,row));}
+    if(paths.length)root.append(node('path',{d:paths.join(' '),fill:'#4a9c2e','fill-opacity':.13,stroke:'#388442','stroke-opacity':.75,'stroke-width':Math.max(.75,settings.size*.025)}));
+  }
+  function paintManual(p,erase){
+    if(!p||!inside(p.col,p.row))return;if(erase)terrain.delete(cellKey(p));else terrain.add(cellKey(p));
+  }
+  function refreshTerrain(){drawTerrain();drawMovementRange();}
   function select(id) {
     if(!combatants.some(c=>c.id===id))return;
     if(selected!==id)lastMove='';
@@ -334,7 +370,9 @@
   function move(id,p) {
     const old=positions.get(id);if(!old||!p)return;
     if(!fitsToken(id,p)){lastMove='A criatura não cabe nessa posição.';drawTokens();return;}
-    const {n,cost,difficult}=movementCost(id,old,p);
+    let {n,cost,difficult}=movementCost(id,old,p);
+    const reach=reachable(id),units=reach?.costs.get(cellKey(p));
+    if(units!==undefined){let count=0,at=p;while(cellKey(at)!==cellKey(old)){at=reach.parents.get(cellKey(at));if(!at)break;count++;}n=count;cost=units*settings.meters;difficult=units-count;}
     selected=id;
     const blocked=rules.canMove(id,cost);
     if(blocked){lastMove=blocked;drawTokens();return;}
@@ -437,15 +475,15 @@
     for(const [id,mode] of [['mapHand','hand'],['terrainPaint','paint'],['terrainErase','erase']])el(id).setAttribute('aria-pressed',String(tool===mode));
     svg.classList.toggle('hand-mode',tool==='hand');
     svg.classList.toggle('paint-mode',tool==='paint'||tool==='erase');
-    updateStatus();
+    updateStatus();drawMovementRange();
   }
   for(const [id,mode] of [['mapHand','hand'],['terrainPaint','paint'],['terrainErase','erase']])el(id).addEventListener('click',()=>setTool(tool===mode?'move':mode));
-  el('terrainClear').addEventListener('click',()=>{if(confirm('Apagar toda a marcação de terreno difícil?')){terrain.clear();drawTerrain();}});
+  el('terrainClear').addEventListener('click',()=>{if(confirm('Apagar toda a marcação de terreno difícil?')){terrain.clear();refreshTerrain();}});
   function paintCell(p,previous){
     if(!p)return;
     const change=c=>{if(!inside(c.col,c.row))return;if(tool==='paint')terrain.add(cellKey(c));else terrain.delete(cellKey(c));};
     if(previous)routeCells(previous,p,change);else change(p);
-    drawTerrain();
+    refreshTerrain();
   }
   for(const id of ['imageScale','imageX','imageY'])el(id).addEventListener('change',()=>{
     if(!image)return;
@@ -587,8 +625,8 @@
   const renderOriginal=render;
   render=function(){renderOriginal();lastMove='';if(ensureGridFits())drawGrid();else{syncPositions();drawTokens();}};
   window.addEventListener('tracker-portraits-ready',drawTokens);
-  window.addEventListener('advanced-movement-change',()=>{lastMove='';updateStatus();});
+  window.addEventListener('advanced-movement-change',()=>{lastMove='';updateStatus();drawMovementRange();});
   drawGrid();
-  window.AdvancedMap={settings,positions,center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;},get pinching(){return pinchLock;},zoomTo,setAlign};
+  window.AdvancedMap={settings,positions,center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;},get pinching(){return pinchLock;},zoomTo,setAlign,paintManual,refreshTerrain,drawMovementRange,reachable,neighbors};
   requestAnimationFrame(fit);
 })();

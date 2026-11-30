@@ -4,7 +4,7 @@
   const map=window.AdvancedMap,rules=window.AdvancedCombat,el=id=>document.getElementById(id);
   if(!map||!rules)return;
   const {svg,settings,positions}=map, NS='http://www.w3.org/2000/svg';
-  const cover=new Map();
+  const cover=new Map(),zones=[];let zoneSequence=0,zoneCache=[];
   let library=null,pickerId=null,chosen=null,cast=null,aim=null,coverMode=false,stroke=null,request=0,results=[];
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const key=p=>p.col+','+p.row;
@@ -27,9 +27,9 @@
   }
   function matchSpell(sp,items){
     if(sp.catalogId){const match=items.find(x=>x.id===sp.catalogId);if(match)return match;}
-    if(sp.alcance&&sp.area)return {...sp,nome:sp.name,nivel:sp.level,geometriaStatus:'personalizado'};
     const matches=items.filter(x=>norm(x.nome)===norm(sp.name||sp.nome)&&Number(x.nivel)===Number(sp.level??sp.nivel??0));
     if(matches.length===1)return matches[0];
+    if(sp.alcance&&sp.area)return {...sp,nome:sp.name||sp.nome,nivel:sp.level??sp.nivel,geometriaStatus:'personalizado'};
     return {nome:sp.name||sp.nome,nivel:sp.level||0,alcance:sp.alcance||rangeFallback(sp),area:sp.area||{forma:'nenhuma'},resolucao:sp.resolucao||{},geometriaStatus:'revisar-variante'};
   }
   async function getLibrary(){
@@ -82,6 +82,10 @@
     el('castRangeType').value=r.tipo||'especial';el('castRange').value=unit(r.distancia,r.unidade);
     el('castShape').value=a.forma||'nenhuma';el('castOrigin').value=a.origem||'ponto';
     el('castRadius').value=unit(a.raio,a.unidade);el('castLength').value=unit(a.comprimento,a.unidade);el('castWidth').value=unit(a.largura,a.unidade);
+    const field=sp.campo||{flags:[],review:true};
+    for(const [id,flag] of [['fieldDifficult','difficult'],['fieldDamage','damage'],['fieldEffect','effect'],['fieldCover','cover']])el(id).checked=field.flags?.includes(flag)||false;
+    el('fieldCoverType').value=String(field.cover||100);el('fieldRounds').value=field.rounds??'';el('fieldFollow').checked=!!field.follow;
+    el('fieldReview').textContent=field.review?'Variante ou geometria condicional: confirme os tipos, dimensões e duração.':'Nenhum efeito marcado = área instantânea. Dano recorrente é registrado manualmente pelo mestre.';
     el('spellSetup').showModal();
   }
   function startCast(){
@@ -91,6 +95,8 @@
     if(['esfera','cilindro','emanacao'].includes(form)&&!radius||['cone','linha','cubo','quadrado','retangulo'].includes(form)&&!length||['linha','retangulo'].includes(form)&&!width){alert('Preencha as dimensões necessárias para a área.');return;}
     if(rangeType==='distancia'&&!n(el('castRange').value)){alert('Informe o alcance da conjuração.');return;}
     cast={id:pickerId,spell:{...chosen,nome:el('castEffectName').value.trim()||chosen.nome},form,origin,rangeType,range:n(el('castRange').value),radius,length,width};
+    cast.field={flags:[['fieldDifficult','difficult'],['fieldDamage','damage'],['fieldEffect','effect'],['fieldCover','cover']].filter(([id])=>el(id).checked).map(x=>x[1]),cover:Number(el('fieldCoverType').value),rounds:Math.max(1,Math.floor(Number(el('fieldRounds').value)))||null,follow:el('fieldFollow').checked};
+    if(!el('fieldRounds').value.trim())cast.field.rounds=null;
     el('castRotation').value=0;
     el('spellSetup').close();map.setTool('move');setCover(false);map.select(pickerId);
     el('castBar').hidden=false;el('castName').textContent=cast.spell.nome;
@@ -99,27 +105,27 @@
     if(window.matchMedia('(max-width: 768px)').matches)requestAnimationFrame(()=>el('castBar').scrollIntoView({block:'start',behavior:'auto'}));
   }
   function cancelCast(){
-    cast=null;aim=null;results=[];el('castBar').hidden=true;el('spellLayer').replaceChildren();
+    cast=null;aim=null;results=[];el('castBar').hidden=true;el('spellLayer').replaceChildren();map.drawMovementRange();
     if(el('spellResolve').open)el('spellResolve').close();
   }
   function setCover(value){
     coverMode=value;el('coverPaint').setAttribute('aria-pressed',String(value));svg.classList.toggle('cover-mode',value);
-    if(value){cancelCast();map.setTool('move');}
+    if(value){cancelCast();map.setTool('move');}map.drawMovementRange();
   }
   function coverDraw(){
     const root=el('coverLayer');root.replaceChildren();const v=map.visibleRange();
     for(const [k,type] of cover){
       const [col,row]=k.split(',').map(Number);if(!map.inside(col,row)){cover.delete(k);continue;}
       if(col<v.c0||col>v.c1||row<v.r0||row>v.r1)continue;
-      root.append(svgNode('path',{d:map.shape(col,row),fill:type===100?'#3d3a39':type===5?'#96523b':'#8268ab','fill-opacity':.55,stroke:'#302b25','stroke-width':Math.max(.5,settings.size*.025)}));
+      root.append(svgNode('path',{d:map.shape(col,row),fill:type===100?'#343434':type===5?'#666666':'#a1a1a1','fill-opacity':.55,stroke:'#302b25','stroke-width':Math.max(.5,settings.size*.025)}));
     }
   }
   function paint(p,prev){
     if(!p)return;
-    const type=Number(el('coverType').value);
-    const change=c=>{if(!map.inside(c.col,c.row))return;const k=key(c);if(type)cover.set(k,type);else cover.delete(k);};
+    const type=Number(el('coverType').value),erase=el('brushErase').checked;
+    const change=c=>{if(!map.inside(c.col,c.row))return;const k=key(c);if(el('brushDifficult').checked)map.paintManual(c,erase);if(el('brushCover').checked){if(erase)cover.delete(k);else cover.set(k,type);}};
     if(prev)map.routeCells(prev,p,change);else change(p);
-    coverDraw();
+    coverDraw();map.refreshTerrain();
   }
   function segmentHit(a,b,c,r){
     const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
@@ -145,6 +151,7 @@
       const origin=map.cellAt(a.x,a.y);if(origin&&origin.col===col&&origin.row===row)continue;
       if(cellRay(a,b,{col,row}))level=Math.max(level,type);
     }
+    for(const z of zoneCache){if(!z.zone.field.flags.includes('cover'))continue;const d=distance(a,b),count=Math.min(1500,Math.max(1,Math.ceil(d/(settings.size*.3))));for(let i=1;i<count;i++){if(z.g.test({x:a.x+(b.x-a.x)*i/count,y:a.y+(b.y-a.y)*i/count})){level=Math.max(level,z.zone.field.cover||100);break;}}}
     for(const c of combatants){
       if(excluded.includes(c.id)||c.dead||Number(c.hpCur)<=0)continue;
       if(map.footprint(c.id).some(p=>cellRay(a,b,p)))level=Math.max(level,(c.advancedSize||1)>1?5:2);
@@ -179,6 +186,49 @@
     }
     return null;
   }
+  function zoneGeometry(z){
+    const c=z.cast,anchor=z.field.follow&&positions.has(c.id)?pointFor(c.id):map.center(z.anchor.col,z.anchor.row);
+    if(!anchor)return null;
+    const dir={x:anchor.x+Math.cos(z.angle),y:anchor.y+Math.sin(z.angle)};
+    return geometry(anchor,dir,c)||{test:p=>{const q=map.cellAt(p.x,p.y),a=map.cellAt(anchor.x,anchor.y);return q&&a&&key(q)===key(a);}};
+  }
+  function zoneHits(g,p){
+    const mid=map.center(p.col,p.row),r=settings.size*.35;
+    return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].some(([x,y])=>g.test({x:mid.x+x,y:mid.y+y}));
+  }
+  function areaDifficult(p,id){return zoneCache.some(({zone,g})=>zone.field.flags.includes('difficult')&&!(zone.field.follow&&zone.cast.id===id)&&zoneHits(g,p));}
+  const flagLabels={difficult:'Terreno difícil',damage:'Dano recorrente',effect:'Efeito',cover:'Cobertura'};
+  function refreshZones(){
+    for(let i=zones.length-1;i>=0;i--)if(zones[i].expires!==null&&round>=zones[i].expires)zones.splice(i,1);
+    zoneCache=zones.map(zone=>({zone,g:zoneGeometry(zone)})).filter(x=>x.g);
+    const root=el('zoneLayer');root.replaceChildren();
+    const v=map.visibleRange(),area=(v.c1-v.c0+1)*(v.r1-v.r0+1);
+    for(const {zone:z,g} of zoneCache){
+      const flags=z.field.flags,paths=[];
+      if(area<=20000)for(let row=v.r0;row<=v.r1;row++)for(let col=v.c0;col<=v.c1;col++){const p={col,row};if(zoneHits(g,p))paths.push(map.shape(col,row));}
+      const d=paths.join(' '),attrs={d,'data-zone':z.id};
+      if(d){
+        if(flags.includes('effect'))root.append(svgNode('path',{...attrs,fill:'#3d83d9','fill-opacity':.42,stroke:'#3467a6','stroke-width':.7}));
+        if(flags.includes('damage'))root.append(svgNode('path',{...attrs,fill:'#d83b38','fill-opacity':.51,stroke:'#ac2525','stroke-width':.8}));
+        if(flags.includes('cover'))root.append(svgNode('path',{...attrs,fill:flags.includes('damage')||flags.includes('effect')?'none':'#707070','fill-opacity':.55,stroke:'#4c4c4c','stroke-width':Math.max(1,settings.size*.055)}));
+        if(flags.includes('difficult')){if(!flags.some(f=>f!=='difficult'))root.append(svgNode('path',{...attrs,fill:'#c28539','fill-opacity':.46}));root.append(svgNode('path',{...attrs,fill:'url(#terrainHatch)'}));}
+      }else if(area>20000&&g.element){const e=g.element;e.setAttribute('fill',flags.includes('damage')?'#d83b38':flags.includes('effect')?'#3d83d9':flags.includes('cover')?'#707070':'#c28539');e.setAttribute('fill-opacity','.4');root.append(e);}
+    }
+    const list=el('activeZones');list.replaceChildren();
+    if(!zones.length)list.append(make('p','Nenhuma área mágica ativa.','report-muted'));
+    for(const z of zones){
+      const line=make('div',undefined,'zone-row'),info=make('div');info.append(make('strong',z.cast.spell.nome),make('small',z.field.flags.map(f=>flagLabels[f]).join(' + ')+' · '+(z.expires===null?'remoção manual':Math.max(0,z.expires-round)+' rodada(s)')));
+      const b=make('button','Remover','btn sm danger');b.type='button';b.onclick=()=>{zones.splice(zones.indexOf(z),1);refreshZones();map.drawMovementRange();redraw();};line.append(info,b);list.append(line);
+    }
+  }
+  function registerZone(){
+    if(!cast.field?.flags.length||!aim)return;
+    const self=cast.rangeType==='pessoal'||cast.origin==='conjurador',origin=pointFor(cast.id),target=map.center(aim.col,aim.row);
+    const angle=self&&['cone','linha','retangulo','cubo','quadrado'].includes(cast.form)?Math.atan2(target.y-origin.y,target.x-origin.x):Number(el('castRotation').value||0)*Math.PI/180;
+    const field={...cast.field,flags:[...cast.field.flags]};
+    zones.push({id:'zone-'+(++zoneSequence),cast:{...cast},field,anchor:{...(self?positions.get(cast.id):aim)},angle,expires:field.rounds===null?null:round+field.rounds});
+    refreshZones();map.drawMovementRange();
+  }
   function rangeLimit(c){
     if(c.rangeType==='toque')return settings.meters;
     if(c.rangeType==='pessoal')return 0;
@@ -199,10 +249,12 @@
     const pointCover=requiresPoint?traceCover(origin,target,[cast.id]):0;
     const valid=(!requiresPoint||rangeDistance<=limit+1e-7)&&pointCover!==100&&!(caster.dead||Number(caster.hpCur)<=0);
     if(Number.isFinite(limit)&&limit>0){
-      const cells=Math.floor(limit/settings.meters+1e-8),r=(cells+.5)*settings.size;
-      const common={fill:'#c8a86b','fill-opacity':.04,stroke:'#a87f33','stroke-dasharray':settings.size*.18,'stroke-width':Math.max(1,settings.size*.025)};
-      if(settings.type==='square')root.append(svgNode('rect',{x:origin.x-r,y:origin.y-r,width:2*r,height:2*r,...common}));
-      else root.append(svgNode('polygon',{points:Array.from({length:6},(_,i)=>{const a=i*Math.PI/3;return (origin.x+r*Math.cos(a))+','+(origin.y+r*Math.sin(a));}).join(' '),...common}));
+      const v=map.visibleRange(),cells=Math.floor(limit/settings.meters+1e-8),paths=[],outline=[];
+      if((v.c1-v.c0+1)*(v.r1-v.r0+1)<=20000){
+        for(let row=v.r0;row<=v.r1;row++)for(let col=v.c0;col<=v.c1;col++){const p={col,row},d=map.tokenDistance(cast.id,p);if(d<=cells){paths.push(map.shape(col,row));if(d===cells)outline.push(map.shape(col,row));}}
+        root.append(svgNode('path',{d:paths.join(' '),fill:'#ce3333','fill-opacity':.055}));
+        root.append(svgNode('path',{d:outline.join(' '),fill:'none',stroke:'#c62828','stroke-width':Math.max(1.5,settings.size*.045),'data-spell-range':'true'}));
+      }
     }
     const base=self?origin:target;
     const angle=Number(el('castRotation').value||0)*Math.PI/180;
@@ -260,7 +312,7 @@
     for(const row of chosenRows)if(mode!=='effect')rules.recordAction(id,row.dataset.id,Number(row.querySelector('input[type=number]').value),mode==='heal',name);
     const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
     addLog('✦ '+escape(get(id).name)+' conjurou '+escape(name)+' · '+chosenRows.length+' alvo(s) selecionado(s)');
-    el('spellResolve').close();cancelCast();
+    registerZone();el('spellResolve').close();cancelCast();map.drawMovementRange();
   }
   el('spellPickerClose').addEventListener('click',()=>el('spellPicker').close());
   el('spellSetupCancel').addEventListener('click',()=>el('spellSetup').close());
@@ -307,10 +359,10 @@
     if(e.key.toLowerCase()==='n'&&['spellPicker','spellSetup','spellResolve'].some(id=>el(id).open))e.stopImmediatePropagation();
   },true);
   window.addEventListener('advanced-map-pinch-start',()=>{stroke=null;});
-  window.addEventListener('advanced-map-view',()=>{coverDraw();redraw();});
-  window.addEventListener('advanced-map-tokens',redraw);
+  window.addEventListener('advanced-map-view',()=>{coverDraw();refreshZones();redraw();});
+  window.addEventListener('advanced-map-tokens',()=>{refreshZones();map.drawMovementRange();redraw();});
   const prevRender=render;render=function(){prevRender();renderButtons();};
-  const prevReset=resetCombat;resetCombat=function(){cancelCast();setCover(false);prevReset();};
-  window.AdvancedSpells={openPicker,cancelCast,setCover};
+  const prevReset=resetCombat;resetCombat=function(){zones.length=0;zoneCache=[];cancelCast();setCover(false);prevReset();refreshZones();};
+  window.AdvancedSpells={openPicker,cancelCast,setCover,areaDifficult,isCasting:()=>!!cast,isPainting:()=>coverMode,get zones(){return zones.map(z=>({...z}));}};refreshZones();
   renderButtons();
 })();

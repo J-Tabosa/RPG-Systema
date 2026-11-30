@@ -212,3 +212,17 @@
 .map-tools .image-auto-grid{flex-direction:row!important;align-items:center;gap:5px}
 .map-tools .image-auto-grid input{width:16px;height:16px;accent-color:var(--gold)}
 @media(max-width:768px){.advanced-tracker #importModalContent{max-height:54dvh}.quick-folder{min-height:46px}.quick-import-buttons .btn{min-width:40px;min-height:40px}}
+
+/* V0.11: combined brush, persistent zones and reach overlay */
+.map-tools .brush-check{display:flex!important;flex-direction:row!important;align-items:center;gap:4px;min-height:30px;color:var(--text);font-family:inherit}
+.map-tools .brush-check input,.field-flags input[type=checkbox]{accent-color:var(--gold);width:17px;height:17px;margin:0}
+.map-tools button[hidden]{display:none!important}
+.field-flags{border:1px solid var(--border);border-radius:5px;margin:10px 0;padding:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.field-flags legend{color:var(--gold);font-size:12px}
+.field-flags label{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--text);flex-wrap:wrap}
+.field-flags input[type=number],.field-flags select{width:100%;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:5px}
+.field-flags .report-muted{grid-column:1/-1;margin:0}
+.active-zones{padding:6px 10px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.zone-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px;border:1px solid var(--border);border-radius:4px;background:var(--card)}
+.zone-row small{display:block;color:var(--muted);font-size:12px}
+.zone-row strong{color:var(--gold2);overflow-wrap:anywhere}
