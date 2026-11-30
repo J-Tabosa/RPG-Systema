@@ -1366,7 +1366,11 @@ function confirmSpell() {
   };
   upd((f) => {
     if (!f.spells) f.spells = [];
-    if (editingSpell !== null) f.spells[editingSpell] = sp;
+    if (editingSpell !== null) {
+      const previous=f.spells[editingSpell];
+      f.spells[editingSpell] = {...previous,...sp};
+      if(previous?.range!==sp.range||previous?.aoe!==sp.aoe){delete f.spells[editingSpell].alcance;delete f.spells[editingSpell].area;delete f.spells[editingSpell].catalogId;}
+    }
     else f.spells.push(sp);
     f.spells.sort((a, b) => a.level - b.level);
   });
