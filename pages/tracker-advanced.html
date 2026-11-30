@@ -43,6 +43,7 @@
           <button class="btn sm" onclick="sortByInitiative()">
             <i class="ti ti-arrows-sort"></i> Ordenar
           </button>
+          <button class="btn sm primary" id="finishCombat" type="button" disabled><i class="ti ti-chart-bar"></i> Encerrar / Relatório</button>
           <button class="btn sm danger" onclick="confirmResetCombat()">
             <i class="ti ti-refresh"></i> Resetar
           </button>
@@ -179,6 +180,7 @@
     <label>Metros/célula <input id="gridMeters" type="number" min="0.1" max="1000" step="0.1" value="1.5"></label>
     <label>Zoom <input id="mapZoom" type="range" min="10" max="250" value="100"><span id="zoomLabel">100%</span></label>
   </div>
+  <div class="movement-controls"><label><input type="checkbox" id="freePlacement"> Reposicionar sem custo (mestre)</label><span id="freePlacementNote">Movimento limitado ao turno e à velocidade.</span></div>
   <div class="map-tools map-image-tools">
     <label class="btn sm primary map-upload" for="mapFile"><i class="ti ti-photo"></i> Importar PNG</label><input id="mapFile" type="file" accept="image/png,.png" hidden>
     <button class="btn sm" id="mapAlign" type="button" aria-pressed="false" disabled><i class="ti ti-arrows-move"></i> Alinhar imagem</button>
@@ -279,6 +281,7 @@
               ><input type="number" id="newQty" value="1" min="1" max="30" />
             </div>
           </div>
+          <div class="form-field"><label for="newSpeed">Deslocamento (m)</label><input id="newSpeed" type="number" min="0" step="0.1" value="9"></div>
           <button
             class="btn primary"
             style="width: 100%; margin-top: 2px"
@@ -368,6 +371,7 @@
             <label>CA</label><input type="number" id="editAC" min="1" />
           </div>
         </div>
+        <div class="form-field"><label for="editSpeed">Deslocamento (m)</label><input id="editSpeed" type="number" min="0" step="0.1" value="9"></div>
         <div class="modal-actions">
           <button class="btn" onclick="closeModal('editModal')">
             Cancelar
@@ -439,7 +443,24 @@
       </div>
     </div>
 
+    <dialog id="sourceModal" class="advanced-dialog" aria-labelledby="sourceTitle">
+      <h3 id="sourceTitle">Quem causou o dano?</h3>
+      <p id="sourceDesc"></p>
+      <div id="sourceList" class="source-list"></div>
+      <div class="modal-actions"><button class="btn" id="sourceCancel" type="button">Cancelar</button></div>
+    </dialog>
+    <dialog id="reportModal" class="advanced-dialog report-dialog" aria-labelledby="reportTitle">
+      <div class="report-heading"><div><div class="panel-title">Resultado do encontro</div><h2 id="reportTitle">Relatório de combate</h2></div><i class="ti ti-trophy" aria-hidden="true"></i></div>
+      <p class="report-muted">Resumo da batalha atual. Fechar o relatório não apaga nem bloqueia o combate.</p>
+      <div id="reportSummary" class="report-summary"></div>
+      <div id="reportRankings" class="report-rankings"></div>
+      <h3>Desempenho individual</h3>
+      <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Combatente</th><th>Tipo</th><th>Dano causado</th><th>Dano recebido</th><th>Cura realizada</th><th>Cura recebida</th><th>Finalizações</th><th>Estado</th></tr></thead><tbody id="reportTable"></tbody></table></div>
+      <p id="reportDetails" class="report-muted"></p>
+      <div class="modal-actions"><button class="btn primary" id="reportClose" type="button">Voltar ao combate</button></div>
+    </dialog>
     <script src="../js/tracker.js"></script>
+    <script src="../js/tracker-advanced-combat.js"></script>
     <script src="../js/tracker-advanced.js"></script>
   <script src="../js/navigation.js"></script>
 </body>
