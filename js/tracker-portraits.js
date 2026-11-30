@@ -31,12 +31,21 @@
   }
   function put(element,id){
     if(!id)return;
+    if(element.dataset.portraitFallback===undefined)element.dataset.portraitFallback=element.textContent;
     read(id).then(src=>{
-      if(!src||!element.isConnected||element.dataset.portrait!==id)return;
-      if(element.querySelector('img'))return;
-      const img=document.createElement('img');img.alt='';img.src=src;
+      if(!element.isConnected||element.dataset.portrait!==id)return;
+      const old=element.querySelector('img');
+      if(!src){if(old)element.textContent=element.dataset.portraitFallback||'?';return;}
+      if(old?.getAttribute('src')===src||element.dataset.portraitLoading===src)return;
+      element.dataset.portraitLoading=src;
+      const img=document.createElement('img');img.alt='';
       img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;pointer-events:none';
-      img.addEventListener('load',()=>{if(element.isConnected&&element.dataset.portrait===id){element.replaceChildren(img);element.style.overflow='hidden';}},{once:true});
+      img.addEventListener('load',()=>{
+        if(element.dataset.portraitLoading===src)delete element.dataset.portraitLoading;
+        if(element.isConnected&&element.dataset.portrait===id&&cache.get(id)===src){element.replaceChildren(img);element.style.overflow='hidden';}
+      },{once:true});
+      img.addEventListener('error',()=>{if(element.dataset.portraitLoading===src)delete element.dataset.portraitLoading;cache.set(id,null);if(old)element.textContent=element.dataset.portraitFallback||'?';window.dispatchEvent(new Event('tracker-portraits-ready'));},{once:true});
+      img.src=src;
     });
   }
   function refresh(){document.querySelectorAll('[data-portrait]').forEach(e=>put(e,e.dataset.portrait));}
@@ -47,5 +56,5 @@
     const track=document.getElementById('initiativeTrack');if(track)observer.observe(track,{childList:true,subtree:true});
   }
   refresh();
-  window.addEventListener('focus',()=>{cache.clear();refresh();});
+  window.addEventListener('focus',()=>{cache.clear();refresh();window.dispatchEvent(new Event('tracker-portraits-ready'));});
 })();
