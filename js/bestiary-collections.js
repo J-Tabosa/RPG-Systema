@@ -1,0 +1,59 @@
+/* Coleções locais: o código é público, os arquivos dos livros pertencem ao usuário. */
+(function(){
+  'use strict';
+  const schema='rpg-systema-bestiario-v1';
+  const folders=[
+    {id:'manual_monstros_expanded',nome:'Manual dos Monstros — Expanded 5.5e',collection:true},
+    {id:'multiverso_mordenkainen',nome:'Multiverso Mordenkainen',collection:true}
+  ];
+  const allowed=new Set(folders.map(f=>f.id));
+  const keys=['ca','hpmax','hpcur','vel','init'];
+  const sizes=new Set(['Miúdo','Pequeno','Médio','Grande','Enorme','Imenso']);
+  function ensureFolders(list){
+    const next=Array.isArray(list)?list.slice():[];
+    if(!next.some(x=>x.id==='base'))next.unshift({id:'base',nome:'Base'});
+    for(const folder of folders)if(!next.some(x=>x.id===folder.id))next.push({...folder});
+    return next;
+  }
+  function validate(pack){
+    if(!pack||pack.schema!==schema||!Array.isArray(pack.monstros)||!pack.monstros.length)throw Error('Pacote de coleção inválido.');
+    const ids=new Set(),counts={};
+    for(const m of pack.monstros){
+      if(!m||typeof m.id!=='string'||!allowed.has(m.folder)||!m.id.startsWith(m.folder+'-')||!/^[a-z0-9_-]+$/.test(m.id)||ids.has(m.id)||typeof m.name!=='string'||!m.name.trim()||m.type!=='monster'||!sizes.has(m.tamanho))throw Error('Registro inválido ou duplicado: '+String(m?.name||'sem nome'));
+      if(!Array.isArray(m.attrs)||m.attrs.length!==6||m.attrs.some(a=>!Number.isInteger(a.val)||a.val<0||a.val>30)||!Array.isArray(m.combat)||keys.some(k=>!m.combat.some(c=>c.id===k))||!Array.isArray(m.habilidades)||!Array.isArray(m.spells)||!Array.isArray(m.equipment))throw Error('Ficha incompleta: '+m.name);
+      const number=k=>m.combat.find(c=>c.id===k)?.val;
+      if(!Number.isInteger(number('ca'))||!Number.isInteger(number('hpmax'))||number('hpmax')<1||!Number.isInteger(number('hpcur'))||!Number.isInteger(number('init'))||typeof number('vel')!=='string')throw Error('Estatísticas inválidas: '+m.name);
+      if(!m.statblock?.source||!Number.isInteger(m.statblock?.page)||m.statblock.page<1)throw Error('Fonte ausente: '+m.name);
+      ids.add(m.id);counts[m.folder]=(counts[m.folder]||0)+1;
+    }
+    return counts;
+  }
+  function merge(pack,existing,oldFolders){
+    const counts=validate(pack),list=Array.isArray(existing)?existing.slice():[],index=new Map(list.map((m,i)=>[m.id,i]));
+    let added=0,skipped=0;
+    for(const m of pack.monstros){
+      if(index.has(m.id)){skipped++;continue;}
+      const row=JSON.parse(JSON.stringify(m));
+      // Keep the structured mechanics and provenance in localStorage, not duplicate raw source text.
+      if(row.statblock)delete row.statblock.originalText;
+      index.set(row.id,list.length);list.push(row);added++;
+    }
+    return {list,folders:ensureFolders(oldFolders),added,skipped,counts};
+  }
+  function importLocal(pack,storage=localStorage){
+    let original=storage.getItem('rpg_fichas_v1'),originalFolders=storage.getItem('rpg_monstros_pastas');
+    const result=merge(pack,JSON.parse(original||'[]'),JSON.parse(originalFolders||'[]'));
+    // Write the large collection first; if it exceeds browser quota, no existing data is replaced.
+    storage.setItem('rpg_fichas_v1',JSON.stringify(result.list));
+    try{storage.setItem('rpg_monstros_pastas',JSON.stringify(result.folders));}
+    catch(e){if(original===null)storage.removeItem('rpg_fichas_v1');else storage.setItem('rpg_fichas_v1',original);throw e;}
+    return result;
+  }
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function sourceHtml(m){
+    const s=m.statblock;if(!s)return '';
+    const fields=[['Fonte',s.source+' · página PDF '+s.page],['Tipo original',s.originalType],['CA original',s.armor],['Dados de vida',s.hitPoints],['Deslocamento original',s.speed],['Iniciativa original',s.initiative],['Nível de desafio',s.challenge],['Salvaguardas',s.saves],['Perícias',s.skills],['Vulnerabilidades',s.vulnerabilities],['Resistências',s.resistances],['Imunidades',s.immunities],['Imunidades a condições',s.conditionImmunities],['Sentidos',s.senses],['Idiomas',s.languages],['Equipamento original',s.gear],['Modificadores de salvaguarda',s.savingThrowModifiers?Object.entries(s.savingThrowModifiers).map(([k,v])=>k+' '+v).join(', '):''],['Conjuração da fonte',s.spellcastingText]];
+    return '<div class="dnd-section"><div class="dnd-section-title">Dados da fonte</div>'+fields.filter(x=>x[1]).map(([k,v])=>'<div class="dnd-desc-item"><strong>'+esc(k)+':</strong> '+esc(v)+'</div>').join('')+(s.audit?.length?'<p class="loadout-empty">Atenção: importação do livro. Revise a página original quando indicado no relatório de extração.</p>':'')+'</div>';
+  }
+  window.RPGMonsterCollections={schema,folders,ensureFolders,validate,merge,importLocal,sourceHtml,esc};
+})();
