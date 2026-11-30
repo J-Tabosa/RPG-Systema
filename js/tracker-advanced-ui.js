@@ -22,7 +22,7 @@
   document.querySelectorAll('[data-map-panel]').forEach(b=>b.addEventListener('click',()=>togglePanel(b.dataset.mapPanel)));
   // Mark the active tool while its settings are open.
   function toolIndicators(){
-    const states={terrain:['terrainPaint','terrainErase'],image:['mapAlign'],cover:['coverPaint'],move:['mapHand']};
+    const states={terrain:['terrainPaint','terrainErase','coverPaint'],image:['mapAlign'],zones:[],move:['mapHand']};
     for(const [k,ids] of Object.entries(states)){const b=document.querySelector('[data-map-panel="'+k+'"]');b?.classList.toggle('tool-active',ids.some(id=>el(id).getAttribute('aria-pressed')==='true')||(k==='move'&&el('freePlacement').checked));}
   }
   const toolObserver=new MutationObserver(toolIndicators);
