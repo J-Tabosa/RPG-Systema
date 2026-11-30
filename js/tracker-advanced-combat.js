@@ -20,6 +20,7 @@
   function sync(){
     for(const c of combatants){
       if(c.advancedSpeed===undefined)c.advancedSpeed=c.fichaId?fichaSpeed(c.fichaId):9;
+      if(c.advancedSize===undefined)c.advancedSize=1;
       let p=participants.get(c.id);
       if(!p){p={id:c.id,name:c.name,type:c.type,down:false,everDown:false};participants.set(c.id,p);}
       p.name=c.name;p.type=c.type;p.down=Number(c.hpCur)<=0;
@@ -82,20 +83,20 @@
   el('freePlacement').addEventListener('change',updateOverride);
   const oldAdd=addCombatant;
   addCombatant=function(){
-    const before=new Set(combatants.map(c=>c.id)), val=speedValue(el('newSpeed').value);
+    const before=new Set(combatants.map(c=>c.id)), val=speedValue(el('newSpeed').value), size=Number(el('newCreatureSize').value)||1;
     oldAdd();
-    for(const c of combatants)if(!before.has(c.id))c.advancedSpeed=val;
+    for(const c of combatants)if(!before.has(c.id)){c.advancedSpeed=val;c.advancedSize=size;}
     render();
   };
   const oldEdit=openEdit, oldSave=saveEdit;
   openEdit=function(id){
     oldEdit(id);
     const c=combatants.find(c=>c.id===id);
-    if(c)el('editSpeed').value=speed(c);
+    if(c){el('editSpeed').value=speed(c);el('editCreatureSize').value=String(c.advancedSize||1);}
   };
   saveEdit=function(){
     const c=combatants.find(c=>c.id===editId);
-    if(c)c.advancedSpeed=speedValue(el('editSpeed').value,speed(c));
+    if(c){c.advancedSpeed=speedValue(el('editSpeed').value,speed(c));c.advancedSize=Number(el('editCreatureSize').value)||1;}
     oldSave();
   };
   const oldRender=render;
@@ -125,6 +126,11 @@
   function commitAction(sourceId){
     if(!pending)return;
     const a=pending;pending=null;el('sourceModal').close();
+    recordAction(sourceId,a.id,a.amt,a.heal);
+  }
+  function recordAction(sourceId,id,amt,heal,spellName=''){
+    amt=Number(amt);if(!Number.isFinite(amt)||amt<=0)return false;
+    const a={id,amt,heal};
     const c=combatants.find(c=>c.id===a.id);
     if(!c)return;
     if(sourceId!==null&&!combatants.some(c=>c.id===sourceId))return;
@@ -134,11 +140,12 @@
     legacyDamage(a.id,a.amt,a.heal);
     const hp=a.heal?Math.max(0,c.hpCur-before.hp):Math.max(0,before.hp-c.hpCur);
     const absorbed=a.heal?0:Math.max(0,before.temp-c.hpTemp);
-    events.push({sourceId,targetId:c.id,kind:a.heal?'heal':'damage',requested:a.amt,effective:hp+absorbed,hp,absorbed,defeat:!a.heal&&before.hp>0&&c.hpCur===0,round});
+    events.push({sourceId,targetId:c.id,kind:a.heal?'heal':'damage',requested:a.amt,effective:hp+absorbed,hp,absorbed,defeat:!a.heal&&before.hp>0&&c.hpCur===0,round,spellName});
     const source=participants.get(sourceId);
     // Safe markup for the legacy log.
     const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-    addLog(esc(source?.name||'Ambiente / sem autor')+' → '+esc(c.name)+': '+fmt(hp+absorbed)+' '+(a.heal?'cura efetiva':'dano efetivo'));
+    addLog(esc(source?.name||'Ambiente / sem autor')+' → '+esc(c.name)+': '+fmt(hp+absorbed)+' '+(a.heal?'cura efetiva':'dano efetivo')+(spellName?' · '+esc(spellName):''));
+    return true;
   }
   applyDmg=openSource;
   el('sourceCancel').addEventListener('click',()=>el('sourceModal').close());
@@ -216,6 +223,6 @@
     if(el('reportModal').open)el('reportModal').close();
     el('freePlacement').checked=false;updateOverride();oldReset();
   };
-  window.AdvancedCombat={speed,maxSpeed,remaining,canMove,consume,fmt,action,chooseAction,isFree:()=>override};
+  window.AdvancedCombat={speed,maxSpeed,remaining,canMove,consume,fmt,action,chooseAction,recordAction,isFree:()=>override};
   sync();
 })();
