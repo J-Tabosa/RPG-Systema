@@ -1,0 +1,2232 @@
+{
+  "schemaVersion": 1,
+  "source": "data/magias.json",
+  "sourceSha": "76931a13114ae98fb9e08c58ffb5fc5f60e52ef6",
+  "total": 613,
+  "counts": {
+    "sem-alertas-automaticos": 528,
+    "revisar-fonte": 49,
+    "corrigido": 36
+  },
+  "method": "Varredura estrutural e heurística, não certifica fidelidade a livro. Correções pontuais em redação própria ou remoção de índices evidentes.",
+  "corrections": {
+    "resistencia": {
+      "descricaoCompleta": "Você toca uma criatura voluntária. Uma vez, antes da magia acabar, o alvo pode rolar um d4 e adicionar o valor jogado a um teste de resistência de sua escolha. Ele pode rolar o dado antes ou depois de realizar o teste de resistência. Então, a magia termina."
+    },
+    "taumaturgia": {
+      "descricaoCompleta": "Você manifesta pequenas maravilhas, um sinal de poder sobrenatural, dentro do alcance. Você cria um dos seguintes efeitos mágicos dentro do alcance: -Sua voz ressoa com o triplo do volume normal por 1 minuto. -Você provoca tremores inofensivos no solo por 1 minuto. -Você cria, instantaneamente, um som que se origina de um ponto, à sua escolha, dentro do alcance, como o barulho de um trovão, o gralhar de um corvo ou sussurros sinistros. -Você, instantaneamente, faz uma porta ou janela destrancada se abrir ou se fechar. -Você altera a aparência dos seus olhos por 1 minuto. Se você conjurar essa magia diversas vezes, você pode ter até três dos efeitos de 1 minuto ativos por vez, e você pode dissipar um desses efeitos com uma ação."
+    },
+    "toque-arrepiante": {
+      "descricaoCompleta": "Você cria uma mão esquelética fantasmagórica no espaço de uma criatura, dentro do alcance. Realize um ataque à distância com magia contra a criatura para afetá-la com o frio sepulcral. Se atingir, a criatura sofre 1d8 de dano necrótico e não poderá recuperar pontos de vida até o início do seu próximo turno. Até lá, a mão ficará presa ao alvo. Se você atingir um alvo morto-vivo, ele terá desvantagem nas jogadas de ataque contra você até o final do seu próximo turno. O dano dessa magia aumenta em 1d8 quando você alcança o 5° nível (2d8), 11° nível (3d8) e 17° nível (4d8)."
+    },
+    "toque-chocante": {
+      "descricaoCompleta": "Eletricidade surge da sua mão para transmitir um choque em uma criatura que você tentar tocar. Faça um ataque corpo-a-corpo com magia contra o alvo. Você tem vantagem na jogada de ataque se o alvo estiver vestindo qualquer armadura de metal. Se atingir, o alvo sofre 1d8 de dano elétrico e não pode usar reações até o início do próximo turno dele. O dano da magia aumenta em 1d8 quando você alcança o 5° nível (2d8), 11° nível (3d8) e 17° nível (4d8)."
+    },
+    "zombaria-viciosa": {
+      "descricaoCompleta": "Você libera uma série de insultos atados com encantamentos sutis numa criatura que você possa ver, dentro do alcance. Se o alvo puder ouvir você (apesar de não precisar compreende-lo), ele deve ser bem sucedido num teste de resistência de Sabedoria ou sofrerá 1d4 de dano psíquico e terá desvantagem na próxima jogada de ataque que ele fizer antes do final do próximo turno dele. O dano dessa magia aumenta em 1d4 quando você alcança o 5° nível (2d4), 11° nível (3d4) e 17° nível (4d4)."
+    },
+    "faca-de-gelo": {
+      "descricaoCompleta": "Arremesse um fragmento de gelo contra uma criatura dentro do alcance, realizando um ataque mágico à distância. Em um acerto, o alvo sofre 1d10 de dano perfurante. Independentemente do resultado do ataque, o fragmento explode: o alvo e todas as criaturas a até 1,5 metro do ponto da explosão devem realizar uma salvaguarda de Destreza. Quem falhar sofre 2d6 de dano de frio."
+    },
+    "lance-livre": {
+      "descricaoCompleta": "Como parte da conjuração desta magia, você arremessa um objeto portátil pesando 5 libras ou menos. Pela duração da magia, você escolhe a trajetória exata do objeto, até 45 metros de distância. O objeto pode contornar obstáculos e cantos, e ignora metade e três quartos da cobertura se for direcionado a uma criatura. Se o objeto atingir uma criatura, essa criatura deve fazer um teste de resistência de Destreza ou sofrerá 4d4 de dano de concussão, ou metade em caso de sucesso. O objeto para de se mover após atingir uma criatura ou objeto."
+    },
+    "purificar-alimentos": {
+      "descricaoCompleta": "Toda comida e bebida não-mágica dentro de uma esfera de 1,5 metro de raio centrada num ponto, à sua escolha, dentro do alcance é purificada e se livrada de venenos ou doenças."
+    },
+    "salto": {
+      "descricaoCompleta": "Você toca uma criatura. A distância de salto da criatura é triplicada até a magia acabar."
+    },
+    "santuario": {
+      "descricaoCompleta": "Você protege uma criatura, dentro do alcance, contra ataques. Até a magia acabar, qualquer criatura que tentar atacar ou usar magias que causem dano contra criatura protegida deve, primeiro, realizar um teste de resistência de Sabedoria. Se falhar na resistência, a criatura deve escolher um novo alvo ou perderá o ataque ou magia. Essa magia não protege a criatura contra efeitos de área, como a explosão de uma bola de fogo. Se a criatura protegida realizar um ataque ou conjurar uma magia que afete uma criatura inimiga, essa magia acaba."
+    },
+    "servo-invisivel": {
+      "descricaoCompleta": "Essa magia cria uma força invisível, sem mente e sem forma que realiza tarefas simples, ao seu comando, até a magia acabar. O servo aparece do nada em um espaço desocupado no chão, dentro do alcance. Ele tem CA 10,1 ponto de vida, Força 2 e não pode atacar. Se ele cair a 0 pontos de vida, a magia acaba. Uma vez em cada um dos seus turnos, com uma ação bônus, você pode comandar, mentalmente, o servo para se mover até 4,5 metros e interagir com um objeto. O servo pode realizar tarefas simples que um serviçal humano faria, como buscar coisas, limpar, consertar, dobrar roupas, acender chamas, servir comida ou derramar vinho. Uma vez que um comando seja dado, o servo realiza a tarefa da melhor forma possível, até completar a tarefa, então esperará o seu próximo comando. Se você comandar o servo a realizar uma tarefa que poderia afasta-lo a mais de 18 metros de você, a magia termina."
+    },
+    "agarrao-da-terra": {
+      "descricaoCompleta": "Escolha uma criatura visível dentro do alcance. Laços mágicos envolvem o alvo, que deve realizar uma salvaguarda de Força. Se falhar, seu deslocamento de voo, caso possua, fica reduzido a 0 pela duração. Uma criatura voadora afetada desce 18 metros por rodada de maneira segura, até chegar ao solo ou a magia terminar."
+    },
+    "sugestao": {
+      "descricaoCompleta": "Você sugere um curso de atividade (limitado a uma ou duas sentenças) e, magicamente, influencia um criatura que você possa ver, dentro do alcance, e que possa ouvir e compreender você. Criaturas que não podem ser enfeitiçadas são imunes a esse efeito. A sugestão deve ser formulada de modo que o curso de ação soe razoável. Dizer para a criatura se esfaquear, se arremessar em uma lança, tocar fogo em si mesma ou fazer algum outro ato obviamente nocivo anulará o efeito da magia. O alvo deve realizar um teste de resistência de Sabedoria. Se falhar na resistência, ele seguirá o curso de ação que você descreveu, da melhor forma possível. O curso de ação sugerido pode continuar por toda a duração. Se a atividade sugerida puder ser completada em um tempo menor, a magia termina quando o alvo completar o que lhe foi dito para que fizesse. Você pode, também, especificar condições que irão ativar uma atividade especial pela duração. Por exemplo, você poderia sugerir a um cavaleiro que entregasse seu cavalo de guerra ao primeiro mendigo que ele encontrar. Se a condição não for satisfeita antes da magia expirar, a atividade não será concluída. Se você ou um dos seus companheiros causar dano a uma criatura afetada por essa magia, a magia termina."
+    },
+    "ver-o-invisivel": {
+      "descricaoCompleta": "Pela duração, você vê criaturas e objetos invisíveis como se eles fossem visíveis e você pode ver no Plano Etéreo. Criaturas e objetos etéreos parecem espectrais e translúcidos."
+    },
+    "visao-no-escuro": {
+      "descricaoCompleta": "Você toca uma criatura voluntária para conceder a ela a habilidade de ver nas trevas. Pela duração, a criatura terá visão no escuro com alcance de 18 metros."
+    },
+    "zona-da-verdade": {
+      "descricaoCompleta": "Você cria uma zona mágica protegida contra enganação, numa esfera com 4,5 metros de raio, centrada num ponto, à sua escolha, dentro do alcance. Até a magia acabar, uma criatura que entrar na área da magia pela primeira vez num turno ou começar seu turno nela, deve realizar um teste de resistência de Carisma. Se falhar na resistência, a criatura não poderá mentir deliberadamente enquanto estiver no raio. Você saberá cada criatura que passou ou falhou nesse teste de resistência. Uma criatura afetada está ciente da magia e pode, portanto, evitar responder perguntas as quais ela normalmente responderia com uma mentira. Tais criaturas podem ser evasivas em suas respostas, contanto que permaneçam dentro dos limites da verdade."
+    },
+    "erupcao-de-terra": {
+      "descricaoCompleta": "Escolha um ponto visível no solo dentro do alcance. Terra e pedras irrompem em um cubo de 6 metros de lado centrado nesse ponto. Cada criatura na área faz uma salvaguarda de Destreza: sofre 3d12 de dano de concussão se falhar, ou metade em caso de sucesso. O solo torna-se terreno difícil até ser limpo; limpar manualmente cada quadrado de 1,5 metro exige pelo menos 1 minuto.",
+      "escalonamento": "O dano aumenta em 1d12 para cada círculo de magia acima do 3º utilizado na conjuração."
+    },
+    "respirar-na-agua": {
+      "descricaoCompleta": "Essa magia concede a até dez criaturas voluntária que você possa ver, dentro do alcance, a habilidade de respirar embaixo d’água até a magia acabar. As criaturas afetadas também mantém sua forma normal de respiração."
+    },
+    "revivificar": {
+      "descricaoCompleta": "Você toca uma criatura que tenha morrido dentro do último minuto. Essa criatura volta a vida com 1 ponto de vida. Essa magia não pode trazer de volta a vida criaturas que tenham morrido de velhice nem pode restaurar quaisquer partes do corpo perdidas."
+    },
+    "encontrar-montaria-maior": {
+      "descricaoCompleta": "Você invoca um espírito que assume a forma de uma montaria leal em um espaço desocupado dentro do alcance. Escolha um grifo, pégaso, peritão, lobo atroz, rinoceronte ou tigre dentes-de-sabre, ou outra montaria aprovada pelo mestre. A criatura usa as estatísticas da forma escolhida, mas é celestial, feérica ou corruptora (à sua escolha). Se sua Inteligência for 5 ou menos, ela passa a ter Inteligência 6 e entende um idioma que você fala.\n\nVocê controla a montaria em combate e pode comunicar-se telepaticamente com ela enquanto estiver a até 1,5 km. Enquanto estiver montado, uma magia que você conjurar e que tenha apenas você como alvo também pode afetar a montaria. Ela desaparece ao chegar a 0 PV ou quando você a dispensa como ação; conjurar novamente a magia pode restaurar a mesma montaria com todos os PV. Você não pode manter mais de uma montaria vinculada a Encontrar Montaria ou Encontrar Montaria Maior ao mesmo tempo; pode liberar o vínculo como ação.",
+      "descricao": "Invoca um espírito na forma de uma montaria leal de grande porte.",
+      "escalonamento": ""
+    },
+    "protecao-contra-a-morte": {
+      "descricaoCompleta": "Você toca uma criatura e concede a ela uma certa proteção contra a morte. A primeira vez que o alvo cair a 0 pontos de vida, como resultado de ter sofrido dano, o alvo, ao invés disso, cai a 1 ponto de vida e a magia termina. Se a magia ainda estiver funcionando quando o alvo for afetado por um efeito que poderia matá-lo instantaneamente sem causar dano, o efeito, ao invés disso, não funciona no alvo e a magia termina."
+    },
+    "terreno-alucinogeno": {
+      "descricaoCompleta": "Você faz com que um terreno natural num cubo de 45 metros dentro do alcance, pareça, soe e cheire com outro tipo de terreno natural. Portanto, campos abertos ou uma estrada podem ser modificados para se assemelharem a um pântano, colina, fenda ou algum outro tipo de terreno difícil ou intransponível. Uma lagoa pode ser modificada para se parecer com um prado, um precipício com um declive suave ou um barranco pedregoso com uma estrada larga e lisa. Estruturas manufaturadas, equipamentos e criaturas dentro da área não tem suas aparências modificadas. As características táteis do terreno são inalteradas, portanto, as criaturas que adentrarem na área estão susceptíveis de ver através da ilusão. Se a diferença não for óbvia ao toque, uma criatura que examine a ilusão cuidadosamente, pode realizar um teste de Inteligência (Investigação) contra a CD da magia para desacreditá-la. Uma criatura que discernir a ilusão do que ela é, a enxerga como uma imagem vaga sobrepondo o terreno."
+    },
+    "vinha-esmagadora": {
+      "descricaoCompleta": "Você conjura uma vinha que brota do chão em um espaço desocupado, à sua escolha, que você possa ver dentro do alcance. Quando você conjura essa magia, você pode direcionar a vinha para que ela enlace uma criatura a até 9 metros dela que você possa ver. Essa criatura deve ser bem sucedida num teste de resistência de Destreza ou será arrastada 6 metros na direção da vinha. Até o fim da magia, você pode direcionar a vinha para enlaçar a mesma criatura ou uma diferente, com uma ação bônus, em cada um dos seus turnos."
+    },
+    "telecinesia": {
+      "descricaoCompleta": "Você adquire a habilidade de mover ou manipular criaturas ou objetos através do pensamento. Quando você conjura a magia e, com sua ação a cada turno, pela duração, você pode exercer sua vontade sobre uma criatura ou objeto que você possa ver, dentro do alcance, causando os efeitos apropriados abaixo. Você pode afetar o mesmo alvo rodada após rodada, ou escolher um novo a qualquer momento. Se você mudar de alvos, o alvo anterior não será mais afetado pela magia. -Criatura. Você pode tentar mover uma criatura Enorme ou menor. Faça um teste de habilidade com sua habilidade de conjuração resistido por um teste Força da criatura. Se você vencer a disputa, você move a criatura até 9 metros em qualquer direção, incluindo para cima, mas não além do alcance da magia. Até o final do seu próximo turno, a criatura estará impedida pelo seu agarrão telecinético. Uma criatura erguida para cima estará suspensa no ar. Em rodadas subsequente, você pode usar sua ação para tentar manter seu agarrão telecinético na criatura repetindo o teste resistido. -Objeto. Você pode tentar mover um objeto pesando até 500 quilos. Se o objeto não estiver sendo vestido ou carregado, você o move, automaticamente, até 9 metros em qualquer direção, mas não além do alcance dessa magia. Se o objeto estiver sendo vestido ou carregado por uma criatura, você deve realizar um teste de habilidade com sua habilidade de conjuração resistido por um teste de Força da criatura. Se você for bem sucedido, você arranca o objeto da criatura e o move até 9 metros, em qualquer direção, mas não além do alcance dessa magia. Você pode exercer um controle refinado sobre os objetos com seu agarrão telecinético, como manipular ferramentas simples, abrir uma porta ou um recipiente, guardar ou recuperar um item de um recipiente aberto ou derramar o conteúdo de um frasco."
+    },
+    "videncia": {
+      "descricaoCompleta": "Você pode ver e ouvir uma criatura em particular, à sua escolha, que esteja no mesmo plano de existência que você. O alvo deve realizar um teste de resistência de Sabedoria, que é modificado de acordo com o quão bem você conhece o alvo e o tipo de conexão física que você tem com ele. Se um alvo souber que você está conjurando essa magia, ele pode falhar no teste de resistência voluntariamente, se ele quiser ser observado. Com um sucesso na resistência, o alvo não é afetado e você não pode usar essa magia contra ele novamente por 24 horas. Se falhar na resistência, a magia cria um sensor invisível a até 3 metros do alvo. Você pode ver e ouvir através do sensor, como se você estivesse onde ele está. O sensor se move com o alvo, permanecendo a 3 metros dele pela duração. Uma criatura que puder ver objetos invisíveis verá o sensor como um globo luminoso do tamanho de um punho. Ao invés de focar em uma criatura, você pode escolher um local que você já tenha visto antes como alvo dessa magia. Quando fizer isso, o sensor aparece no local e não se move."
+    },
+    "prisao-mental": {
+      "descricaoCompleta": "Escolha uma criatura visível dentro do alcance. Ela faz uma salvaguarda de Inteligência, obtendo sucesso automático se for imune à condição enfeitiçado. Em caso de sucesso, sofre 5d10 de dano psíquico e a magia termina. Se falhar, sofre 5d10 de dano psíquico e percebe uma prisão ilusória ao seu redor, ficando impedida e sem enxergar ou ouvir além dela pela duração. Se for retirada da ilusão, realizar um ataque corpo a corpo através dela ou estender parte do corpo para fora, sofre mais 10d10 de dano psíquico e a magia termina."
+    },
+    "teletransporte-por-arvores": {
+      "descricaoCompleta": "Essa magia cria uma ligação mágica entre uma planta inanimada Grande ou maior, dentro do alcance, e outra planta a qualquer distância, no mesmo plano de existência. Você deve ter visto ou tocado a planta de destino, pelo menos uma vez antes. Pela duração, qualquer criatura pode entrar na planta alvo e sair da planta destino usando 1,5 metro de movimento."
+    },
+    "visao-da-verdade": {
+      "descricaoCompleta": "Essa magia concede a uma criatura voluntária tocada a habilidade de ver as coisas como elas realmente são. Pela duração, a criatura terá visão verdadeira, percebendo portas secretas escondidas por magia e podendo ver no Plano Etéreo, tudo num alcance de até 36 metros."
+    },
+    "teletransporte": {
+      "descricaoCompleta": "Essa magia, instantaneamente, transporta você e até oito criaturas voluntárias, à sua escolha, que você possa ver dentro do alcance ou um único objeto que você possa ver no alcance, para um destino que você selecionou. Se você for afetar um objeto, ele deve ser capaz de caber inteiro dentro de um cubo de 3 metros e não pode estar sendo empunhado ou carregado por uma criatura involuntária. O destino que você escolher deve ser conhecido por você e deve ser no mesmo plano de existência que você está. Sua familiaridade com o destino determina se você chegará nele com sucesso. O Mestre rola um d100 e consulta a tabela. -Familiaridade. “Círculo permanente” significa um círculo de teletransporte permanente o qual você conhece a sequência de selos. “Objeto associado” significa que você possui um objeto retirado do destino desejado nos últimos seis meses, como um livro da biblioteca do mago, roupa de cama de uma suíte real ou um pedaço de mármore da tumba secreta do lich. “Muito familiar” é um lugar que você já tenha ido muitas vezes, um lugar que você estudou cuidadosamente ou um local que você possa ver enquanto conjura a magia. “Visto casualmente” é algum lugar que você tenha visto mais de uma vez, mas que não seja muito familiar. “Visto uma vez” é um lugar que você só viu uma vez, possivelmente através de magia. “Descrição” é um lugar cuja localização e aparência você conhece através da descrição de outrem, talvez através de um mapa. “Destino falso” é um local que não existe. Talvez você tenha tentado espionar o santuário de um inimigo, mas, ao invés, viu uma ilusão ou você está tentando se teletransportar para um local familiar que não existe mais. -No Alvo. Você e seu grupo (ou objeto alvo) aparecem onde você queria. -Fora do Alvo. Você e seu grupo (ou objeto alvo) aparecem a uma distância aleatória fora do destino em uma direção aleatória. A distância do alvo é 1d10 x 1d10 por cento da distância que você viajou. Por exemplo, se você tentou viajar 180 quilômetros, mas apareceu fora do alvo e rolou um 5 e um 3 nos dois d10s, então você saiu do alvo 15 por cento ou 27 quilômetros. O Mestre determina a direção de fora do alvo aleatoriamente rolando um d8 e designando 1 como norte, 2 como nordeste, 3 como leste e assim por diante ao redor dos pontos cardeais. Se você seria teletransportado para uma cidade costeira, podendo cair a 27 quilômetros dela, no mar, você poderia ter problemas. -Área Similar. Você e seu grupo (ou objeto alvo) aparecem em uma área diferente que, visualmente ou tematicamente, é similar a área alvo. Se você estava indo para o laboratório na sua casa, por exemplo, você pode parar em outro laboratório de mago ou em uma loja de suprimentos alquímicos que terá muitas ferramentas iguais às encontradas no seu laboratório. Geralmente, você aparecerá no local similar mais próximo, mas já que a magia não tem limite de alcance, você pode, concebivelmente, viajar para qualquer lugar no plano. -Fiasco. A mágica imprevisível da magia resulta em uma jornada difícil. Cada criatura teletransportada (ou o objeto alvo) sofrem 3d10 de dano de energia e o Mestre rola novamente a tabela para ver onde você foi parar (fiascos múltiplos podem ocorrer, causando dano a cada vez)."
+    },
+    "viagem-planar": {
+      "descricaoCompleta": "Você e até oito criaturas voluntárias, que estejam de mãos dadas em um círculo, são transportadas para um plano de existência diferente. Você pode especificar o destino alvo em termos gerais, como a Cidade de Bronze do Plano Elemental do Fogo ou o palácio de Dispater na segunda camada dos Nove Infernos e você aparece no ou perto do destino. Se você estiver tentando chegar a Cidade de Bronze, por exemplo, você poderia chegar na Estrada de Aço dela, em frente aos Portões de Cinzas ou contemplando a cidade do outro lado do Mar de Fogo, à critério do Mestre. Alternativamente, se você conhecer a sequência de selos do círculo de teletransporte em outro plano de existência, essa magia pode leva-lo para esse círculo. Se o círculo de teletransporte for muito pequeno para comportar as criaturas que você está transportando, elas aparecerão no espaço desocupado mais próximo do círculo. Você pode usar essa magia para banir uma criatura involuntária para outro plano. Escolha uma criatura ao seu alcance e realize um ataque corpo-a-corpo com magia contra ela. Se atingir, a criatura deve realizar um teste de resistência de Carisma. Se a criatura falhar na resistência, ela é transportada para um local aleatório no plano de existência que você especificou. Uma criatura, uma vez transportada, deve encontrar seu próprio meio de retornar para seu plano de existência atual."
+    },
+    "palavra-de-poder-atordoar": {
+      "descricaoCompleta": "Você pronuncia uma palavra de poder que pode oprimir a mente de uma criatura que você possa ver, dentro do alcance, deixando-a estupefata. Se o alvo escolhido estiver com 150 pontos de vida ou menos, ele ficará atordoado. Do contrário, essa magia não produz efeito. O alvo atordoado deve realizar um teste de resistência de Constituição no final de cada um dos turnos dele. Se obtiver sucesso na resistência, o efeito de atordoamento termina."
+    },
+    "semiplano": {
+      "descricaoCompleta": "Você cria uma porta umbral em uma superfície sólida e lisa que você possa ver, dentro do alcance. A porta é grande o suficiente para permitir a passagem de criaturas Médias sem dificuldade. Quando aberta, a porta levará a um semiplano que parece uma sala vazia de 9 metros quadrados de dimensão, feita de madeira ou pedra. Quando a magia termina, a porta desaparece e, qualquer criatura ou objeto dentro do semiplano, permanecerá preso lá, a medida que a porta desaparece do outro lado. Cada vez que você conjura essa magia, você pode criar um novo semiplano ou fazer a porta umbral se conectar a um semiplano que você tenha criado em uma conjuração anterior dessa magia. Além disso, se você conhecer a natureza e conteúdo do semiplano criado através da conjuração dessa magia por outra criatura, você pode fazer com que a porta umbral se conecte a esse semiplano."
+    },
+    "telepatia": {
+      "descricaoCompleta": "Você cria uma ligação telepática entre você e uma criatura voluntária com a qual você seja familiarizado. A criatura pode estar em qualquer lugar no mesmo plano de existência que você. A magia termina se você ou o alvo não estiver mais no mesmo plano. Até a magia acabar, você e o alvo podem, instantaneamente, compartilhar palavras, imagens, sons e outras mensagens sensoriais uma com a outra através da ligação e o alvo reconhece que é você a criatura que está se comunicando com ele. A magia permite que uma criatura com valor de Inteligência mínimo de 1 compreenda o sentido das suas palavras e capta o sentido geral de qualquer mensagem sensorial que você enviar."
+    },
+    "terremoto": {
+      "descricaoCompleta": "Você cria um distúrbio sísmico num ponto no solo, que você possa ver dentro do alcance. Pela duração, um tremor intenso rompe o solo em um círculo com 30 metros de raio centrado no ponto e sacode criaturas e estruturas em contato com o chão na área. O solo na área torna-se terreno difícil. Cada criatura no solo que estiver se concentrando, deve realizar um teste de resistência de Constituição. Se falha na resistência, a concentração da criatura é interrompida. Quando você conjura essa magia, e ao final de cada turno que você gastar se concentrando nela, cada criatura no solo na área deve realizar um teste de resistência de Destreza. Se falhar na resistência, a criatura será derrubada no chão. Essa magia pode ter efeitos adicionais a depender do terreno na área, como determinado pelo Mestre. -Fissuras. Fissuras se abrem por toda área da magia, no começo do seu próximo turno, após você conjurar a magia. Um total de 1d6 dessas fissuras se abrem em locais escolhidos pelo Mestre. Cada um tem 1d10 x 3 metros de profundidade, 3 metros de largura e se estende de uma extremidade até o lado oposto da área da magia. Uma criatura que estiver em um ponto onde uma fissura se abriu deve ser bem sucedido num teste de resistência de Destreza ou cairá dentro dela. Uma criatura que obtenha sucesso na resistência se move com a margem da fissura, à medida que ela se abre. Uma fissura que se abra abaixo de uma estrutura faz com que ela, automaticamente, desmorone (veja abaixo). -Estruturas. O tremor causa 50 de dano de concussão a qualquer estrutura em contato com o solo na área, quando você conjurar a magia e, no início de cada turno até a magia terminar. Se a estrutura cair a 0 pontos de vida, ela desmorona e, potencialmente, fere criaturas próximas. Uma criatura a uma distância inferior a metade da altura da estrutura deve realizar um teste de resistência de Destreza. Se falhar na resistência, a criatura sofrerá 5d6 de dano de concussão, cairá no chão e estará soterrada nos escombros, precisando de um teste de Força (Atletismo) com CD 20, usando uma ação, para escapar. O Mestre pode ajustar a CD para cima ou para baixo, dependendo da natureza dos escombros. Se obtiver sucesso na resistência, a criatura sofre metade do dano e não estará caída ou soterrada."
+    },
+    "tsunami": {
+      "descricaoCompleta": "Uma muralha de água aparece do nada num ponto, à sua escolha, dentro do alcance. Você pode fazer a muralha ter até 90 metros de comprimento, 90 metro de altura e 15 metros de espessura. A muralha permanece pela duração. Quando a muralha aparece, cada criatura dentro da área deve realizar um teste de resistência de Força. Se falhar na resistência, uma criatura sofrerá 6d10 de dano de concussão ou metade desse dano se passar na resistência. No início de cada um dos seus turnos, após a muralha aparecer, ela, junto com qualquer criatura nela, se afasta 15 metros de você. Qualquer criatura Enorme ou menor dentro da muralha ou no espaço que a muralha entrar quando ela se mover, deve ser bem sucedida num teste de resistência de Força ou sofrerá 5d6 de dano de concussão. Uma criatura pode sofrer esse dano apenas uma vez por rodada. No final do turno, a altura da muralha é reduzida em 15 metros e o dano que as criaturas sofrem da magia nas rodadas subsequentes é reduzido em 1d10. Quando a muralha chegar a 0 metro de altura, a magia acaba. Uma criatura pega pela muralha, pode se mover nadando. Devido à força da onda, no entanto, a criatura deve realizar um teste de Força (Atletismo) contra a CD da magia para conseguir se mover. Se ela falhar no teste, não conseguirá se mover. Uma criatura que se mova para fora da área, cairá no chão."
+    },
+    "grito-psiquico": {
+      "descricaoCompleta": "Escolha até dez criaturas visíveis dentro do alcance. Criaturas com Inteligência 2 ou menor não são afetadas. Cada alvo faz uma salvaguarda de Inteligência: em uma falha sofre 14d6 de dano psíquico e fica atordoado; em sucesso sofre metade do dano e não fica atordoado. Se o dano matar um alvo que possua cabeça, ela explode. Um alvo atordoado repete a salvaguarda ao fim de cada turno, encerrando o atordoamento se obtiver sucesso."
+    },
+    "ressurreicao-verdadeira": {
+      "descricaoCompleta": "Você toca uma criatura morta que não esteja assim a mais de 200 anos e que tenha morrido por qualquer motivo, exceto velhice. Se a alma da criatura estiver disposta e livre, o alvo volta a vida com todos os seus pontos de vida. Essa magia fecha todos os ferimentos, neutraliza quaisquer venenos, cura todas as doenças e suspende quaisquer maldições que afligiam a criatura quando ela morreu. A magia recupera órgão e membros danificados ou perdidos. Essa magia pode, até mesmo, prover um novo corpo, se o original não existir mais, nesse caso, você deve falar o nome da criatura. Ela aparece em um espaço desocupado, à sua escolha, a até 3 metros de você."
+    }
+  },
+  "audit": {
+    "amizade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "arma-de-forca": {
+      "status": "sem-alertas-automaticos"
+    },
+    "armas-de-dedo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ataque-certeiro": {
+      "status": "sem-alertas-automaticos"
+    },
+    "bordao-mistico": {
+      "status": "sem-alertas-automaticos"
+    },
+    "buckler-de-forca": {
+      "status": "sem-alertas-automaticos"
+    },
+    "chama-sagrada": {
+      "status": "sem-alertas-automaticos"
+    },
+    "chicote-de-espinhos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "chicote-eletrico": {
+      "status": "sem-alertas-automaticos"
+    },
+    "consertar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "controlar-chamas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "criar-chamas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "criar-fogueira": {
+      "status": "sem-alertas-automaticos"
+    },
+    "criptograma": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dagas-magicas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dardo-de-forca": {
+      "status": "sem-alertas-automaticos"
+    },
+    "distorcao-trouvosa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "druidismo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "eldritch-orb": {
+      "status": "sem-alertas-automaticos"
+    },
+    "espirro-acido": {
+      "status": "sem-alertas-automaticos"
+    },
+    "estabilizar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "estragador-de-carne": {
+      "status": "sem-alertas-automaticos"
+    },
+    "explosao-de-doces": {
+      "status": "sem-alertas-automaticos"
+    },
+    "faisca-da-vida": {
+      "status": "sem-alertas-automaticos"
+    },
+    "farpa-mental": {
+      "status": "sem-alertas-automaticos"
+    },
+    "globos-de-luz": {
+      "status": "sem-alertas-automaticos"
+    },
+    "golpe-trovejante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "grapel-fantasma": {
+      "status": "sem-alertas-automaticos"
+    },
+    "hocus-pocus": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ilusao-menor": {
+      "status": "sem-alertas-automaticos"
+    },
+    "infestacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "lamina-ardente": {
+      "status": "sem-alertas-automaticos"
+    },
+    "lamina-caustica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "lamina-da-chama-esverdeada": {
+      "status": "sem-alertas-automaticos"
+    },
+    "lamina-de-arco": {
+      "status": "sem-alertas-automaticos"
+    },
+    "lamina-estrondosa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "lamina-figida": {
+      "status": "sem-alertas-automaticos"
+    },
+    "libacao-lendaria": {
+      "status": "sem-alertas-automaticos"
+    },
+    "lufada": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "luz": {
+      "status": "sem-alertas-automaticos"
+    },
+    "maos-magicas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "marcacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "mensagem": {
+      "status": "sem-alertas-automaticos"
+    },
+    "mola-de-mola": {
+      "status": "sem-alertas-automaticos"
+    },
+    "moldar-agua": {
+      "status": "sem-alertas-automaticos"
+    },
+    "moldar-terra": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "momento-de-pensar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "olho-de-anubis": {
+      "status": "sem-alertas-automaticos"
+    },
+    "olho-de-ra": {
+      "status": "sem-alertas-automaticos"
+    },
+    "orientacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "palavra-do-esplendor": {
+      "status": "sem-alertas-automaticos"
+    },
+    "passo-rapido": {
+      "status": "sem-alertas-automaticos"
+    },
+    "pedra-encantada": {
+      "status": "sem-alertas-automaticos"
+    },
+    "pequeno-roubo-de-vida": {
+      "status": "sem-alertas-automaticos"
+    },
+    "picada-congelante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "prestidigitacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "protecao-contra-laminas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "pulso-sonico": {
+      "status": "sem-alertas-automaticos"
+    },
+    "raio-de-fogo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "raio-de-gelo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "rajada-de-veneno": {
+      "status": "sem-alertas-automaticos"
+    },
+    "rajada-mistica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "relampago-valda": {
+      "status": "sem-alertas-automaticos"
+    },
+    "resistencia": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "rompante-de-espadas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "selvageria-primitiva": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "caracteres-ou-marcadores-de-ocr"
+      ]
+    },
+    "soar-os-mortos": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "caracteres-ou-marcadores-de-ocr"
+      ]
+    },
+    "taumaturgia": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "tiro-escondido": {
+      "status": "sem-alertas-automaticos"
+    },
+    "toque-arrepiante": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "toque-chocante": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "trair": {
+      "status": "sem-alertas-automaticos"
+    },
+    "truque-de-cartas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "zombaria-viciosa": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "absorver-elementos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "acao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "acelerar-desacelerar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "alarme": {
+      "status": "sem-alertas-automaticos"
+    },
+    "amizade-animal": {
+      "status": "sem-alertas-automaticos"
+    },
+    "anomalia-arcana": {
+      "status": "sem-alertas-automaticos"
+    },
+    "area-escorregadia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "armadura-arcana": {
+      "status": "sem-alertas-automaticos"
+    },
+    "armadura-consagrada": {
+      "status": "sem-alertas-automaticos"
+    },
+    "armadura-de-agathys": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ato-maldito": {
+      "status": "sem-alertas-automaticos"
+    },
+    "auxilio-divino": {
+      "status": "sem-alertas-automaticos"
+    },
+    "bala-cromatica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "baluarte-transitorio": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "texto-curto-igual-resumo-verificar"
+      ]
+    },
+    "beberagem-caustica-de-tasha": {
+      "status": "sem-alertas-automaticos"
+    },
+    "bencao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "boato": {
+      "status": "sem-alertas-automaticos"
+    },
+    "bom-fruto": {
+      "status": "sem-alertas-automaticos"
+    },
+    "boomering": {
+      "status": "sem-alertas-automaticos"
+    },
+    "bracos-de-hadar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "bruxaria": {
+      "status": "sem-alertas-automaticos"
+    },
+    "cabelo-preensil": {
+      "status": "sem-alertas-automaticos"
+    },
+    "capa-conjure": {
+      "status": "sem-alertas-automaticos"
+    },
+    "carga-rotina": {
+      "status": "sem-alertas-automaticos"
+    },
+    "catapulta": {
+      "status": "sem-alertas-automaticos"
+    },
+    "causar-medo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "caveira-gritante-de-gahoul": {
+      "status": "sem-alertas-automaticos"
+    },
+    "cerimonia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "comando": {
+      "status": "sem-alertas-automaticos"
+    },
+    "compreender-idiomas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "constricao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "convocar-familiar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "criar-ou-destruir-agua": {
+      "status": "sem-alertas-automaticos"
+    },
+    "curar-ferimentos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dardo-de-sincelo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dead-mist-lash": {
+      "status": "sem-alertas-automaticos"
+    },
+    "destruicao-colerica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "destruicao-lancinante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "destruicao-trovejante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "detectar-magia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "detectar-o-bem-e-mal": {
+      "status": "sem-alertas-automaticos"
+    },
+    "detectar-veneno-e-doenca": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "disco-flutuante-de-tenser": {
+      "status": "sem-alertas-automaticos"
+    },
+    "disfarcar-se": {
+      "status": "sem-alertas-automaticos"
+    },
+    "duelo-compelido": {
+      "status": "sem-alertas-automaticos"
+    },
+    "enfeiticar-pessoa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "escrita-ilusoria": {
+      "status": "sem-alertas-automaticos"
+    },
+    "escudo-arcano": {
+      "status": "sem-alertas-automaticos"
+    },
+    "escudo-da-fe": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "texto-curto-igual-resumo-verificar"
+      ]
+    },
+    "exumar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "faca-de-gelo": {
+      "status": "corrigido",
+      "alteracoes": [
+        "reconstrucao-em-redacao-propria"
+      ]
+    },
+    "falar-com-animais": {
+      "status": "sem-alertas-automaticos"
+    },
+    "falar-com-plantas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "fogo-das-fadas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ganhos-de-amarracao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "golpe-constritor": {
+      "status": "sem-alertas-automaticos"
+    },
+    "golpe-de-zephyr": {
+      "status": "sem-alertas-automaticos"
+    },
+    "heroismo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "identificacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "imagem-silenciosa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "impressao-de-sangue": {
+      "status": "sem-alertas-automaticos"
+    },
+    "indenizar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "infligir-ferimentos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "laco": {
+      "status": "sem-alertas-automaticos"
+    },
+    "lance-livre": {
+      "status": "corrigido",
+      "alteracoes": [
+        "texto-alheio-removido"
+      ]
+    },
+    "leque-cromatico": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "final-sem-pontuacao-verificar-corte"
+      ]
+    },
+    "maldicao-das-correntes": {
+      "status": "sem-alertas-automaticos"
+    },
+    "maldicao-de-fuga": {
+      "status": "sem-alertas-automaticos"
+    },
+    "maos-flamejantes": {
+      "status": "sem-alertas-automaticos"
+    },
+    "marca-do-cacador": {
+      "status": "sem-alertas-automaticos"
+    },
+    "memorizar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "misseis-guiados": {
+      "status": "sem-alertas-automaticos"
+    },
+    "misseis-magicos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "nevoa-obscurecente": {
+      "status": "sem-alertas-automaticos"
+    },
+    "oferta-queimada": {
+      "status": "sem-alertas-automaticos"
+    },
+    "onda-trovejante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "orbe-cromatica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "palavra-curativa": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "final-sem-pontuacao-verificar-corte"
+      ]
+    },
+    "passos-longos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "pena-de-zephyr": {
+      "status": "sem-alertas-automaticos"
+    },
+    "perdicao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "poder-do-abismo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "protecao-contra-o-bem-e-mal": {
+      "status": "sem-alertas-automaticos"
+    },
+    "psicodelicos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "purificar-alimentos": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "texto-curto-igual-resumo-verificar"
+      ],
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "queda-suave": {
+      "status": "sem-alertas-automaticos"
+    },
+    "raio-adoecente": {
+      "status": "sem-alertas-automaticos"
+    },
+    "raio-de-bruxa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "raio-de-caos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "raio-guiador": {
+      "status": "sem-alertas-automaticos"
+    },
+    "reconstrucao-defeito": {
+      "status": "sem-alertas-automaticos"
+    },
+    "recuo-acelerado": {
+      "status": "sem-alertas-automaticos"
+    },
+    "replay-instantaneo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "repreensao-infernal": {
+      "status": "sem-alertas-automaticos"
+    },
+    "riso-histerico-de-tasha": {
+      "status": "sem-alertas-automaticos"
+    },
+    "salto": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "salto-de-tempo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "santuario": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "saraivada-de-espinhos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "servo-invisivel": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "seta-do-tempo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "sono": {
+      "status": "sem-alertas-automaticos"
+    },
+    "sussurros-dissonantes": {
+      "status": "sem-alertas-automaticos"
+    },
+    "tremor-de-terra": {
+      "status": "sem-alertas-automaticos"
+    },
+    "vento-sussurrando": {
+      "status": "sem-alertas-automaticos"
+    },
+    "vinculo-com-a-besta": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "vitalidade-falsa": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "texto-curto-igual-resumo-verificar"
+      ]
+    },
+    "aberrar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "abraco-terrestre-de-maximilian": {
+      "status": "sem-alertas-automaticos"
+    },
+    "acalmar-emocoes": {
+      "status": "sem-alertas-automaticos"
+    },
+    "agarrao-da-terra": {
+      "status": "corrigido",
+      "alteracoes": [
+        "reconstrucao-em-redacao-propria"
+      ]
+    },
+    "ajuda": {
+      "status": "sem-alertas-automaticos"
+    },
+    "alacridade-aerea": {
+      "status": "sem-alertas-automaticos"
+    },
+    "alterar-se": {
+      "status": "sem-alertas-automaticos"
+    },
+    "aprimorar-habilidade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "arma-espiritual": {
+      "status": "sem-alertas-automaticos"
+    },
+    "arma-jam": {
+      "status": "sem-alertas-automaticos"
+    },
+    "arma-magica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "arrombar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "atraso": {
+      "status": "sem-alertas-automaticos"
+    },
+    "augurio": {
+      "status": "sem-alertas-automaticos"
+    },
+    "aumentar-reduzir": {
+      "status": "sem-alertas-automaticos"
+    },
+    "aura-magica-de-nystul": {
+      "status": "sem-alertas-automaticos"
+    },
+    "bafo-de-dragao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "boca-encantada": {
+      "status": "sem-alertas-automaticos"
+    },
+    "cativar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "cegueira-surdez": {
+      "status": "sem-alertas-automaticos"
+    },
+    "chama-continua": {
+      "status": "sem-alertas-automaticos"
+    },
+    "chicote-mental-de-tasha": {
+      "status": "sem-alertas-automaticos"
+    },
+    "chuva-de-bolas-de-neve-de-snilloc": {
+      "status": "sem-alertas-automaticos"
+    },
+    "contador-nao-visto": {
+      "status": "sem-alertas-automaticos"
+    },
+    "convocar-montaria": {
+      "status": "sem-alertas-automaticos"
+    },
+    "cordao-de-flechas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "coroa-da-loucura": {
+      "status": "sem-alertas-automaticos"
+    },
+    "crescer-espinhos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "defenestracao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "despedacar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "detectar-pensamentos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "diabo-da-poeira": {
+      "status": "sem-alertas-automaticos"
+    },
+    "encontrar-armadilhas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "escrita-celeste": {
+      "status": "sem-alertas-automaticos"
+    },
+    "escuridao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "esfera-flamejante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "espinho-mental": {
+      "status": "sem-alertas-automaticos"
+    },
+    "espirito-curativo": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "caracteres-ou-marcadores-de-ocr"
+      ]
+    },
+    "esquentar-metal": {
+      "status": "sem-alertas-automaticos"
+    },
+    "flecha-acida-de-melf": {
+      "status": "sem-alertas-automaticos"
+    },
+    "forca-fantasmagorica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "guarda-de-maldicoes": {
+      "status": "sem-alertas-automaticos"
+    },
+    "halo-de-chama": {
+      "status": "sem-alertas-automaticos"
+    },
+    "imobilizar-pessoa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "invisibilidade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "invocar-fera": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "verificar-tabela-ou-bloco-externo"
+      ]
+    },
+    "lamina-flamejante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "lamina-sombria": {
+      "status": "sem-alertas-automaticos"
+    },
+    "levitacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "limite-de-protecao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "localizar-animais-ou-plantas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "localizar-objeto": {
+      "status": "sem-alertas-automaticos"
+    },
+    "lufada-de-vento": {
+      "status": "sem-alertas-automaticos"
+    },
+    "marca-da-punicao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "mensageiro-animal": {
+      "status": "sem-alertas-automaticos"
+    },
+    "nao-descrito": {
+      "status": "sem-alertas-automaticos"
+    },
+    "nublar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "nuvem-de-adagas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "o-karaoke-coacionado-de-tyra": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "final-sem-pontuacao-verificar-corte",
+        "final-truncado-confirmar-no-livro"
+      ]
+    },
+    "oracao-curativa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ossos-de-pedra": {
+      "status": "sem-alertas-automaticos"
+    },
+    "passo-nebuloso": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "texto-curto-igual-resumo-verificar"
+      ]
+    },
+    "passos-sem-pegadas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "patas-de-aranha": {
+      "status": "sem-alertas-automaticos"
+    },
+    "pele-de-arvore": {
+      "status": "sem-alertas-automaticos"
+    },
+    "pensamento-intrusivo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "pirotecnia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "protecao-contra-balistica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "protecao-contra-veneno": {
+      "status": "sem-alertas-automaticos"
+    },
+    "queimadura-de-aganazzar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "raio-ardente": {
+      "status": "sem-alertas-automaticos"
+    },
+    "raio-do-enfraquecimento": {
+      "status": "sem-alertas-automaticos"
+    },
+    "raio-lunar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "recarga-instantanea-do-jethro": {
+      "status": "sem-alertas-automaticos"
+    },
+    "reflexos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "repouso-tranquilo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ressaca": {
+      "status": "sem-alertas-automaticos"
+    },
+    "restauracao-menor": {
+      "status": "sem-alertas-automaticos"
+    },
+    "sentido-bestial": {
+      "status": "sem-alertas-automaticos"
+    },
+    "silencio": {
+      "status": "sem-alertas-automaticos"
+    },
+    "smite-perfurante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "sugestao": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "teia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "tempestade-de-petalas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "tranca-arcana": {
+      "status": "sem-alertas-automaticos"
+    },
+    "truque-de-corda": {
+      "status": "sem-alertas-automaticos"
+    },
+    "vento-protetor": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ver-o-invisivel": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "vinculo-protetor": {
+      "status": "sem-alertas-automaticos"
+    },
+    "visao-no-escuro": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "voo-swift": {
+      "status": "sem-alertas-automaticos"
+    },
+    "zona-da-verdade": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "ampliar-plantas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "andar-na-agua": {
+      "status": "sem-alertas-automaticos"
+    },
+    "animar-mortos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "aperto-enferrujado": {
+      "status": "sem-alertas-automaticos"
+    },
+    "arma-elemental": {
+      "status": "sem-alertas-automaticos"
+    },
+    "aura-de-vitalidade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "beleza-fantastica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "bola-de-fogo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "circulo-magico": {
+      "status": "sem-alertas-automaticos"
+    },
+    "clarividencia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "coluna-de-sal": {
+      "status": "sem-alertas-automaticos"
+    },
+    "conjura-bola-de-canhao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "conjurar-animais": {
+      "status": "sem-alertas-automaticos"
+    },
+    "conjurar-rajada": {
+      "status": "sem-alertas-automaticos"
+    },
+    "contramagica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "convocar-relampagos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "criar-alimentos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "depois-da-imagem": {
+      "status": "sem-alertas-automaticos"
+    },
+    "desmembramento-benigno": {
+      "status": "sem-alertas-automaticos"
+    },
+    "destruicao-cegante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dificultar-deteccao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "discernimento-geomantico": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dissipar-magia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "enviar-mensagem": {
+      "status": "sem-alertas-automaticos"
+    },
+    "erupcao-de-terra": {
+      "status": "corrigido",
+      "alteracoes": [
+        "reconstrucao-em-redacao-propria"
+      ]
+    },
+    "escaramuca": {
+      "status": "sem-alertas-automaticos"
+    },
+    "espiritos-guardioes": {
+      "status": "sem-alertas-automaticos"
+    },
+    "falar-com-os-mortos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "flecha-relampejante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "flechas-flamejantes": {
+      "status": "sem-alertas-automaticos"
+    },
+    "fome-de-hadar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "forjar-morte": {
+      "status": "sem-alertas-automaticos"
+    },
+    "forma-gasosa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "fortaleza-intelectual": {
+      "status": "sem-alertas-automaticos"
+    },
+    "glifo-de-vigilancia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "gliterdust": {
+      "status": "sem-alertas-automaticos"
+    },
+    "idiomas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "imagem-maior": {
+      "status": "sem-alertas-automaticos"
+    },
+    "infestar-de-inimigos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "invocar-demonios-menores": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "verificar-tabela-ou-bloco-externo"
+      ]
+    },
+    "invocar-feerico": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "verificar-tabela-ou-bloco-externo"
+      ]
+    },
+    "invocar-morto-vivo": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "verificar-tabela-ou-bloco-externo"
+      ]
+    },
+    "invocar-prole-sombria": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "verificar-tabela-ou-bloco-externo"
+      ]
+    },
+    "lentidao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "luz-do-dia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "maldicao-das-laminas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "maldicao-do-olho-de-rubi": {
+      "status": "sem-alertas-automaticos"
+    },
+    "manto-do-cruzado": {
+      "status": "sem-alertas-automaticos"
+    },
+    "maremoto": {
+      "status": "sem-alertas-automaticos"
+    },
+    "medo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "mesclar-se-as-rochas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "meteoros-momentaneos-de-melf": {
+      "status": "sem-alertas-automaticos"
+    },
+    "montaria-fantasmagorica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "mortalha-espiritual": {
+      "status": "sem-alertas-automaticos"
+    },
+    "muralha-de-agua": {
+      "status": "sem-alertas-automaticos"
+    },
+    "muralha-de-areia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "muralha-de-vento": {
+      "status": "sem-alertas-automaticos"
+    },
+    "nevasca": {
+      "status": "sem-alertas-automaticos"
+    },
+    "nevoa-fetida": {
+      "status": "sem-alertas-automaticos"
+    },
+    "nevoa-morta": {
+      "status": "sem-alertas-automaticos"
+    },
+    "padrao-hipnotico": {
+      "status": "sem-alertas-automaticos"
+    },
+    "palavra-curativa-em-massa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "passo-trovejante": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "pequena-cabana-de-leomund": {
+      "status": "sem-alertas-automaticos"
+    },
+    "pequeno-servo": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "final-sem-pontuacao-verificar-corte",
+        "verificar-tabela-ou-bloco-externo"
+      ]
+    },
+    "piscar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "polibraquia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "prisao-de-garra-de-gelo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "protecao-contra-energia": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "texto-curto-igual-resumo-verificar"
+      ]
+    },
+    "relampago": {
+      "status": "sem-alertas-automaticos"
+    },
+    "remover-maldicao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "respirar-na-agua": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "revivificar": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "rogar-maldicao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "seance": {
+      "status": "sem-alertas-automaticos"
+    },
+    "serpente": {
+      "status": "sem-alertas-automaticos"
+    },
+    "sinal-de-esperanca": {
+      "status": "sem-alertas-automaticos"
+    },
+    "soneca": {
+      "status": "sem-alertas-automaticos"
+    },
+    "toque-vampirico": {
+      "status": "sem-alertas-automaticos"
+    },
+    "transferencia-de-vida": {
+      "status": "sem-alertas-automaticos"
+    },
+    "velocidade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "voo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "adivinhacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "arca-secreta-de-leomund": {
+      "status": "sem-alertas-automaticos"
+    },
+    "assassino-fantasmagorico": {
+      "status": "sem-alertas-automaticos"
+    },
+    "aura-de-pureza": {
+      "status": "sem-alertas-automaticos"
+    },
+    "aura-de-vida": {
+      "status": "sem-alertas-automaticos"
+    },
+    "aviso-direto": {
+      "status": "sem-alertas-automaticos"
+    },
+    "banimento": {
+      "status": "sem-alertas-automaticos"
+    },
+    "cao-fiel-de-mordenkainen": {
+      "status": "sem-alertas-automaticos"
+    },
+    "carro-encantado-de-mandy": {
+      "status": "sem-alertas-automaticos"
+    },
+    "compulsao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "confusao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "conjurar-elementais-menores": {
+      "status": "sem-alertas-automaticos"
+    },
+    "conjurar-seres-da-floresta": {
+      "status": "sem-alertas-automaticos"
+    },
+    "controlar-a-agua": {
+      "status": "sem-alertas-automaticos"
+    },
+    "destruicao-elemental": {
+      "status": "sem-alertas-automaticos"
+    },
+    "destruicao-estonteante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dire-charm": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dominar-besta": {
+      "status": "sem-alertas-automaticos"
+    },
+    "encontrar-montaria-maior": {
+      "status": "corrigido",
+      "alteracoes": [
+        "reconstrucao-em-redacao-propria"
+      ]
+    },
+    "enfeiticar-monstro": {
+      "status": "sem-alertas-automaticos"
+    },
+    "escudo-de-fogo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "esfera-aquosa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "esfera-caustica": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "esfera-resiliente-de-otiluke": {
+      "status": "sem-alertas-automaticos"
+    },
+    "esfera-tempestuosa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "fabricar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "falsa-visao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "fome-da-terra": {
+      "status": "sem-alertas-automaticos"
+    },
+    "garra-da-tumula": {
+      "status": "sem-alertas-automaticos"
+    },
+    "gravidade-de-distorcao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "guardiao-da-fe": {
+      "status": "sem-alertas-automaticos"
+    },
+    "guardiao-da-natureza": {
+      "status": "sem-alertas-automaticos"
+    },
+    "inseto-gigante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "intensificar-a-gravidade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "invisibilidade-maior": {
+      "status": "sem-alertas-automaticos"
+    },
+    "invocar-aberracao": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "verificar-tabela-ou-bloco-externo"
+      ]
+    },
+    "invocar-construto": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "verificar-tabela-ou-bloco-externo"
+      ]
+    },
+    "invocar-demonio-maior": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "invocar-elemental": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "verificar-tabela-ou-bloco-externo"
+      ]
+    },
+    "localizar-criatura": {
+      "status": "sem-alertas-automaticos"
+    },
+    "malogro": {
+      "status": "sem-alertas-automaticos"
+    },
+    "metamorfose": {
+      "status": "sem-alertas-automaticos"
+    },
+    "moldar-rochas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "movimentacao-livre": {
+      "status": "sem-alertas-automaticos"
+    },
+    "muralha-de-fogo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "o-bode-expiatorio-de-gahoul": {
+      "status": "sem-alertas-automaticos"
+    },
+    "o-maravilhoso-vestido-de-mandy": {
+      "status": "sem-alertas-automaticos"
+    },
+    "olho-arcano": {
+      "status": "sem-alertas-automaticos"
+    },
+    "pele-de-pedra": {
+      "status": "sem-alertas-automaticos"
+    },
+    "porta-dimensional": {
+      "status": "sem-alertas-automaticos"
+    },
+    "protecao-contra-a-morte": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "purga-de-invisibilidade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "resplendor-enjoativo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "santuario-particular-de-mordenkainen": {
+      "status": "sem-alertas-automaticos"
+    },
+    "seguidora-feral-de-mandy": {
+      "status": "sem-alertas-automaticos"
+    },
+    "sombra-de-transtorno": {
+      "status": "sem-alertas-automaticos"
+    },
+    "tempestade-de-gelo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "tentaculos-aquosos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "tentaculos-negros-de-evard": {
+      "status": "sem-alertas-automaticos"
+    },
+    "terreno-alucinogeno": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "vinha-esmagadora": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "a-maldicao-do-farao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "aljava-veloz": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ancora-planar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "animar-objetos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "arma-sagrada": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ataque-do-vento-de-aco": {
+      "status": "sem-alertas-automaticos"
+    },
+    "aurora": {
+      "status": "sem-alertas-automaticos"
+    },
+    "caminhar-em-arvores": {
+      "status": "sem-alertas-automaticos"
+    },
+    "chamado-infernal": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "circulo-de-poder": {
+      "status": "sem-alertas-automaticos"
+    },
+    "circulo-de-teletransporte": {
+      "status": "sem-alertas-automaticos"
+    },
+    "coluna-de-chamas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "comunhao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "comunhao-com-a-natureza": {
+      "status": "sem-alertas-automaticos"
+    },
+    "cone-de-frio": {
+      "status": "sem-alertas-automaticos"
+    },
+    "conhecimento-lendario": {
+      "status": "sem-alertas-automaticos"
+    },
+    "conjurar-elemental": {
+      "status": "sem-alertas-automaticos"
+    },
+    "conjurar-saraivada": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-indice-incorporado"
+      ]
+    },
+    "consagrar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "contato-extraplanar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "controlar-os-ventos": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr",
+        "caracteres-ou-marcadores-de-ocr"
+      ]
+    },
+    "criacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "criar-passagem": {
+      "status": "sem-alertas-automaticos"
+    },
+    "cupula-antivida": {
+      "status": "sem-alertas-automaticos"
+    },
+    "curar-ferimentos-em-massa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "danca-macabra": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "despertar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "despistar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "destruicao-banidora": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dissipar-o-bem-e-mal": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dominar-pessoa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "enervacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "estatica-sinaptica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "evasividade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "examinar-inimigo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "fonte-brincante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "fortalecimento-de-pericia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "imobilizar-monstro": {
+      "status": "sem-alertas-automaticos"
+    },
+    "imolacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "inundacao-de-energia-negativa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "invocar-celestial": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "verificar-tabela-ou-bloco-externo"
+      ]
+    },
+    "ira-da-natureza": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr",
+        "caracteres-ou-marcadores-de-ocr"
+      ]
+    },
+    "ligacao-telepatica-de-rary": {
+      "status": "sem-alertas-automaticos"
+    },
+    "mao-de-bigby": {
+      "status": "sem-alertas-automaticos"
+    },
+    "missao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "modificar-memoria": {
+      "status": "sem-alertas-automaticos"
+    },
+    "muralha-de-energia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "muralha-de-pedra": {
+      "status": "sem-alertas-automaticos"
+    },
+    "nevoa-mortal": {
+      "status": "sem-alertas-automaticos"
+    },
+    "onda-destrutiva": {
+      "status": "sem-alertas-automaticos"
+    },
+    "parede-de-luz": {
+      "status": "sem-alertas-automaticos"
+    },
+    "passo-distante": {
+      "status": "sem-alertas-automaticos"
+    },
+    "praga": {
+      "status": "sem-alertas-automaticos"
+    },
+    "praga-de-insetos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "redemoinho": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "reencarnacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "restauracao-maior": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "final-sem-pontuacao-verificar-corte"
+      ]
+    },
+    "reviver-os-mortos": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-indice-incorporado"
+      ]
+    },
+    "similaridade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "sonho": {
+      "status": "sem-alertas-automaticos"
+    },
+    "telecinesia": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "transmutar-pedra": {
+      "status": "sem-alertas-automaticos"
+    },
+    "videncia": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "aliado-planar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ataque-visual": {
+      "status": "sem-alertas-automaticos"
+    },
+    "banquete-de-herois": {
+      "status": "sem-alertas-automaticos"
+    },
+    "barreira-de-laminas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "bosque-de-druida": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "caminhar-no-vento": {
+      "status": "sem-alertas-automaticos"
+    },
+    "campo-antibalistico": {
+      "status": "sem-alertas-automaticos"
+    },
+    "capacitor-arcano": {
+      "status": "sem-alertas-automaticos"
+    },
+    "carne-para-pedra": {
+      "status": "sem-alertas-automaticos"
+    },
+    "circulo-da-morte": {
+      "status": "sem-alertas-automaticos"
+    },
+    "conjurar-fada": {
+      "status": "sem-alertas-automaticos"
+    },
+    "contingencia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "corrente-de-relampagos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "criar-homunculo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "criar-mortos-vivos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "cura-completa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "danca-irresistivel-de-otto": {
+      "status": "sem-alertas-automaticos"
+    },
+    "demanda": {
+      "status": "sem-alertas-automaticos"
+    },
+    "desintegrar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "disfarce-sobrenatural-de-tasha": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dispersao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "doenca-plena": {
+      "status": "sem-alertas-automaticos"
+    },
+    "encontrar-o-caminho": {
+      "status": "sem-alertas-automaticos"
+    },
+    "esfera-congelante-de-otiluke": {
+      "status": "sem-alertas-automaticos"
+    },
+    "flor-de-inverno": {
+      "status": "sem-alertas-automaticos"
+    },
+    "foice-espectral-de-gahoul": {
+      "status": "sem-alertas-automaticos"
+    },
+    "frenesi": {
+      "status": "sem-alertas-automaticos"
+    },
+    "gaiola-da-alma": {
+      "status": "sem-alertas-automaticos"
+    },
+    "globo-de-invulnerabilidade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ilusao-programada": {
+      "status": "sem-alertas-automaticos"
+    },
+    "invocacao-instantanea-de-drawmij": {
+      "status": "sem-alertas-automaticos"
+    },
+    "invocar-corruptor": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "verificar-tabela-ou-bloco-externo"
+      ]
+    },
+    "jogo-do-destino": {
+      "status": "sem-alertas-automaticos"
+    },
+    "maldicao-da-corrupcao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "maldicao-elemental": {
+      "status": "sem-alertas-automaticos"
+    },
+    "manto-de-chamas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "manto-de-gelo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "manto-de-pedra": {
+      "status": "sem-alertas-automaticos"
+    },
+    "manto-de-vento": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "mover-terra": {
+      "status": "sem-alertas-automaticos"
+    },
+    "muralha-de-espinhos": {
+      "status": "sem-alertas-automaticos"
+    },
+    "muralha-de-gelo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ossos-da-terra": {
+      "status": "sem-alertas-automaticos"
+    },
+    "palavra-de-recordacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "portal-arcano": {
+      "status": "sem-alertas-automaticos"
+    },
+    "prisao-mental": {
+      "status": "corrigido",
+      "alteracoes": [
+        "reconstrucao-em-redacao-propria"
+      ]
+    },
+    "proibicao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "protecao-primordial": {
+      "status": "sem-alertas-automaticos"
+    },
+    "proteger-fortaleza": {
+      "status": "sem-alertas-automaticos"
+    },
+    "raio-solar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "recipiente-arcano": {
+      "status": "sem-alertas-automaticos"
+    },
+    "sarcofago-inexoravel": {
+      "status": "sem-alertas-automaticos"
+    },
+    "sugestao-em-massa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "teletransporte-por-arvores": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "transformacao-de-tenser": {
+      "status": "sem-alertas-automaticos"
+    },
+    "visao-da-verdade": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "abdutar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "bola-de-fogo-controlavel": {
+      "status": "sem-alertas-automaticos"
+    },
+    "conjurar-celestial": {
+      "status": "sem-alertas-automaticos"
+    },
+    "coroa-de-estrelas": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dedo-da-morte": {
+      "status": "sem-alertas-automaticos"
+    },
+    "espada-de-mordenkainen": {
+      "status": "sem-alertas-automaticos"
+    },
+    "forma-eterea": {
+      "status": "sem-alertas-automaticos"
+    },
+    "impressoes-do-passado": {
+      "status": "sem-alertas-automaticos"
+    },
+    "inverter-a-gravidade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "isolamento": {
+      "status": "sem-alertas-automaticos"
+    },
+    "maldicao-da-ligacao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "mansao-magnifica-de-mordenkainen": {
+      "status": "sem-alertas-automaticos"
+    },
+    "miragem": {
+      "status": "sem-alertas-automaticos"
+    },
+    "palavra-de-poder-dor": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "palavra-divina": {
+      "status": "sem-alertas-automaticos"
+    },
+    "pedra-inevitavel": {
+      "status": "sem-alertas-automaticos"
+    },
+    "prisao-de-energia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "projetar-imagem": {
+      "status": "sem-alertas-automaticos"
+    },
+    "rajada-prismatica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "regeneracao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ressurreicao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "simbolo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "simulacro": {
+      "status": "sem-alertas-automaticos"
+    },
+    "skirmish-em-massa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "sonho-do-veu-azul": {
+      "status": "sem-alertas-automaticos"
+    },
+    "teletransporte": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "tempestade-de-fogo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "templo-dos-deuses": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "vendaval": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "viagem-planar": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "antipatia-simpatia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "aura-sagrada": {
+      "status": "sem-alertas-automaticos"
+    },
+    "campo-antimagia": {
+      "status": "sem-alertas-automaticos"
+    },
+    "clone": {
+      "status": "sem-alertas-automaticos"
+    },
+    "controlar-o-clima": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "final-sem-pontuacao-verificar-corte",
+        "verificar-tabela-ou-bloco-externo"
+      ]
+    },
+    "dominar-monstro": {
+      "status": "sem-alertas-automaticos"
+    },
+    "dragao-ilusorio": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-ocr"
+      ]
+    },
+    "enfraquecer-intelecto": {
+      "status": "sem-alertas-automaticos"
+    },
+    "escuridao-enlouquecedora": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "caracteres-ou-marcadores-de-ocr"
+      ]
+    },
+    "evaporacao-de-abi-dalzim": {
+      "status": "sem-alertas-automaticos"
+    },
+    "explosao-solar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "formas-animais": {
+      "status": "sem-alertas-automaticos"
+    },
+    "fortaleza-poderosa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "gotico-glorioso-de-gahoul": {
+      "status": "sem-alertas-automaticos"
+    },
+    "incendios": {
+      "status": "sem-alertas-automaticos"
+    },
+    "labirinto": {
+      "status": "sem-alertas-automaticos"
+    },
+    "limpar-a-mente": {
+      "status": "sem-alertas-automaticos"
+    },
+    "loquacidade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "nuvem-incendiaria": {
+      "status": "sem-alertas-automaticos"
+    },
+    "palavra-de-poder-atordoar": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "semiplano": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "telepatia": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "terremoto": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "tsunami": {
+      "status": "corrigido",
+      "alteracoes": [
+        "cabecalho-de-nivel-removido"
+      ]
+    },
+    "alterar-forma": {
+      "status": "sem-alertas-automaticos"
+    },
+    "aprisionamento": {
+      "status": "sem-alertas-automaticos"
+    },
+    "chuva-de-meteoros": {
+      "status": "sem-alertas-automaticos"
+    },
+    "coracao-de-escuridao": {
+      "status": "sem-alertas-automaticos"
+    },
+    "cura-completa-em-massa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "desejo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "encarnacao-fantasmagorica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "grito-psiquico": {
+      "status": "corrigido",
+      "alteracoes": [
+        "reconstrucao-em-redacao-propria"
+      ]
+    },
+    "invulnerabilidade": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "texto-curto-igual-resumo-verificar"
+      ]
+    },
+    "lamina-do-desastre": {
+      "status": "sem-alertas-automaticos"
+    },
+    "maldicao-de-identidade": {
+      "status": "sem-alertas-automaticos"
+    },
+    "metamorfose-em-massa": {
+      "status": "sem-alertas-automaticos"
+    },
+    "metamorfose-verdadeira": {
+      "status": "sem-alertas-automaticos"
+    },
+    "muralha-prismatica": {
+      "status": "sem-alertas-automaticos"
+    },
+    "palavra-de-poder-curar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "palavra-de-poder-matar": {
+      "status": "sem-alertas-automaticos"
+    },
+    "paradoxo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "parar-o-tempo": {
+      "status": "sem-alertas-automaticos"
+    },
+    "portal": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-indice-incorporado"
+      ]
+    },
+    "projecao-astral": {
+      "status": "sem-alertas-automaticos"
+    },
+    "ressurreicao-verdadeira": {
+      "status": "corrigido",
+      "alteracoes": [
+        "indice-removido"
+      ]
+    },
+    "sexto-sentido": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-indice-incorporado"
+      ]
+    },
+    "tempestade-da-vinganca": {
+      "status": "revisar-fonte",
+      "motivos": [
+        "possivel-indice-incorporado"
+      ]
+    }
+  }
+}
