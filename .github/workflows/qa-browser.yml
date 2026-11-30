@@ -11,6 +11,14 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Export exact tested source
+        run: git archive --format=zip --output=/tmp/rpg-v06-source.zip 12c81b4a7ef9120c149594290797221d1c6863b7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpg-v06-source
+          path: /tmp/rpg-v06-source.zip
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
