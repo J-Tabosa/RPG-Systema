@@ -145,6 +145,7 @@
     el('gridPatternLines').setAttribute('stroke-width',Math.min(settings.size*.09,1/settings.zoom));
     el('gridLines').style.display=settings.size*settings.zoom<3?'none':'';
     updateClip();drawTerrain();
+    window.dispatchEvent(new Event('advanced-map-view'));
   }
   function visibleRange(){
     const v=viewportSize(),s=settings.size,rowSize=settings.type==='hex'?s*Math.sqrt(3)/2:s;
@@ -241,7 +242,8 @@
       ordered.forEach((c,i)=>{
         const p=positions.get(c.id), mid=center(p.col,p.row), s=settings.size;
         const count=ordered.length, shown=Math.min(count,8), angle=2*Math.PI*(i%8)/shown;
-        const offset=count===1?0:s*.23, radius=count===1?s*.34:count<=4?s*.20:s*.14;
+        const size=Math.max(1,Number(c.advancedSize)||1);
+        const offset=count===1?0:s*.23, radius=count===1?s*.34*size:count<=4?s*.20:s*.14;
         const x=mid.x+Math.cos(angle)*offset,y=mid.y+Math.sin(angle)*offset;
         const g=node('g',{class:'map-token'+(c.dead?' dead':'')+(combatants[currentTurn]?.id===c.id?' active':'')+(c.id===selected?' selected':''),
           'data-id':c.id,transform:'translate('+x+' '+y+')',tabindex:0,role:'button','aria-label':c.name+'; HP '+c.hpCur+'/'+c.hpMax+'; coluna '+(p.col+1)+', linha '+(p.row+1)});
@@ -264,6 +266,7 @@
       if(avatar){avatar.title='Selecionar ficha no mapa';avatar.setAttribute('role','button');avatar.setAttribute('tabindex','0');avatar.setAttribute('aria-label','Selecionar '+c.name+' no mapa');}
     });
     updateStatus();
+    window.dispatchEvent(new Event('advanced-map-tokens'));
   }
   function select(id) {
     if(!combatants.some(c=>c.id===id))return;
@@ -450,5 +453,6 @@
   render=function(){renderOriginal();syncPositions();lastMove='';drawTokens();};
   window.addEventListener('advanced-movement-change',()=>{lastMove='';updateStatus();});
   drawGrid();
+  window.AdvancedMap={settings,positions,center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;}};
   requestAnimationFrame(fit);
 })();
