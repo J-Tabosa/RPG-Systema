@@ -12,13 +12,15 @@
   function button(icon,label,cls,fn){const b=make('button','btn sm '+cls);b.type='button';b.append(glyph(icon),document.createTextNode(' '+label));b.addEventListener('click',fn);return b;}
   let tab=null;
   function togglePanel(next){
+    // Changing or closing a settings tab must end the previous drawing/alignment mode.
+    map.setTool('move');spells.setCover(false);spells.cancelCast();
     tab=tab===next?null:next;
     for(const b of document.querySelectorAll('[data-map-panel]')){
       const active=b.dataset.mapPanel===tab;b.setAttribute('aria-expanded',String(active));el('mapPanel-'+b.dataset.mapPanel).hidden=!active;
     }
   }
   document.querySelectorAll('[data-map-panel]').forEach(b=>b.addEventListener('click',()=>togglePanel(b.dataset.mapPanel)));
-  // A separate tool can remain active after its settings panel is hidden; show it on the tab.
+  // Mark the active tool while its settings are open.
   function toolIndicators(){
     const states={terrain:['terrainPaint','terrainErase'],image:['mapAlign'],cover:['coverPaint'],move:['mapHand']};
     for(const [k,ids] of Object.entries(states)){const b=document.querySelector('[data-map-panel="'+k+'"]');b?.classList.toggle('tool-active',ids.some(id=>el(id).getAttribute('aria-pressed')==='true')||(k==='move'&&el('freePlacement').checked));}
@@ -40,7 +42,7 @@
   function openQuick(id,kind){
     const c=get(id);if(!c)return;
     pending={id,kind,mode:'attack'};
-    el('quickCombatTitle').textContent=({damage:'Dano',heal:'Cura',shield:'Escudo'})[kind]+' — '+c.name;
+    el('quickCombatTitle').textContent=({damage:'Ataque',heal:'Cura',shield:'Escudo'})[kind]+' — '+c.name;
     el('quickCombatMode').hidden=kind!=='damage';
     el('quickSourceLabel').hidden=kind==='shield';
     const src=el('quickSource');src.replaceChildren();
@@ -68,11 +70,11 @@
     el('quickEffectsTitle').textContent='Efeitos — '+c.name;
     const list=el('quickEffectsList');list.replaceChildren();
     for(const [name] of [...effects,...(c.conditions||[]).filter(x=>!effects.some(v=>v[0]===x)).map(x=>[x])]){
-      const l=make('label','quick-effect-option'),input=make('input');input.type='checkbox';input.value=name;input.checked=(c.conditions||[]).includes(name);l.append(input,effectIcon(name),make('span','',name));list.append(l);
+      const l=make('label','quick-effect-option'),input=make('input');input.type='checkbox';input.value=name;input.checked=(c.conditions||[]).includes(name);l.style.setProperty('--effect-color',(effects.find(x=>x[0]===name)||[])[2]||'var(--gold)');l.append(input,effectIcon(name),make('span','',name));list.append(l);
     }
     const actions=el('quickTurnActions');actions.replaceChildren();
     for(const [key,icon,label] of [['dash','ti-run','Disparada'],['disengage','ti-shield-off','Desengajar'],['dodge','ti-shield','Esquivar']]){
-      const b=button(icon,label,'action-toggle',()=>{if(rules.chooseAction(id,key)){for(const a of actions.children)a.setAttribute('aria-pressed',String(a.dataset.action===rules.action(id)));}});b.dataset.action=key;b.setAttribute('aria-pressed',String(rules.action(id)===key));b.disabled=combatants[currentTurn]?.id!==id||c.dead||Number(c.hpCur)<=0;actions.append(b);
+      const b=button(icon,label,'action-toggle',()=>{if(rules.chooseAction(id,key)){for(const a of actions.children)a.setAttribute('aria-pressed',String(a.dataset.action===rules.action(id)));}});b.dataset.action=key;b.setAttribute('aria-pressed',String(rules.action(id)===key));b.disabled=c.dead||Number(c.hpCur)<=0;actions.append(b);
     }
     el('quickEffectsModal').showModal();
   }
@@ -90,7 +92,7 @@
       const c=combatants[i];if(!c)return;
       card.querySelector('.c-meta')?.remove();card.querySelector('.conditions')?.remove();
       // Keep the movement budget element for the engine's indexed live updates, but not visible.
-      card.querySelector('.move-budget')?.setAttribute('hidden','');
+      const budget=card.querySelector('.move-budget');if(budget){budget.classList.add('compact-budget');budget.textContent=rules.fmt(rules.remaining(c.id))+'/'+rules.fmt(rules.maxSpeed(c.id))+' m';}
       card.querySelector('.advanced-actions')?.remove();
       const name=card.querySelector('.c-name');
       if(name){
@@ -100,7 +102,7 @@
         if(icons.childNodes.length)name.append(icons);
       }
       const holder=card.querySelector('.hp-actions');if(!holder)return;
-      holder.replaceChildren(button('ti-swords','Dano','danger',()=>openQuick(c.id,'damage')),button('ti-heart','Cura','quick-heal',()=>openQuick(c.id,'heal')),button('ti-shield','Escudo','quick-shield',()=>openQuick(c.id,'shield')),button('ti-sparkles','Efeito','quick-effect',()=>openEffects(c.id)));
+      holder.replaceChildren(button('ti-swords','Ataque','danger',()=>openQuick(c.id,'damage')),button('ti-heart','Cura','quick-heal',()=>openQuick(c.id,'heal')),button('ti-shield','Escudo','quick-shield',()=>openQuick(c.id,'shield')),button('ti-sparkles','Efeito','quick-effect',()=>openEffects(c.id)));
     });
   }
   const oldRender=render;render=function(){oldRender();simplify();toolIndicators();};
@@ -110,4 +112,6 @@
     if(e.key==='Enter'&&el('quickEffectsModal').open&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='SUMMARY'){e.preventDefault();el('quickEffectsForm').requestSubmit();}
   },true);
   simplify();toolIndicators();
+  // A single focus selector and explicit round counter; no turn gate on movement.
+  const oldBar=renderBar;renderBar=function(){oldBar();const c=combatants[currentTurn];el('turnInfo').textContent=c?'Foco: '+c.name+' · movimento livre por rodada':'Nenhum combate ativo';};renderBar();
 })();
