@@ -10,7 +10,7 @@
   let tool='move';
   const rules=window.AdvancedCombat;
   const settings = { type: 'square', cols: 16, rows: 12, size: 48, meters: 1.5, zoom: 1 };
-  let image = null, align = false, selected = null, drag = null, lastMove = '', loadVersion = 0;
+  let image = null, align = false, selected = null, rangeSelected = false, drag = null, lastMove = '', loadVersion = 0;
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
   const number = (id, fallback, min, max, integer = false) => {
     const raw = el(id).value.trim();
@@ -231,7 +231,7 @@
   function syncPositions() {
     const ids=new Set(combatants.map(c=>c.id));
     for(const id of positions.keys())if(!ids.has(id))positions.delete(id);
-    if(selected&&!ids.has(selected)){selected=null;lastMove='';}
+    if(selected&&!ids.has(selected)){selected=null;rangeSelected=false;lastMove='';}
     const occupied=new Set();
     for(const [id,p] of positions){
       const w=tokenWidth(id);
@@ -286,17 +286,8 @@
         const color=getCombatantColor(c),fill=/^#[0-9a-f]{3,8}$/i.test(color)?color:({player:'#4a9c2e',monster:'#c05050',neutral:'#2a5080'}[c.type]||'#655a44');
         const title=node('title');title.textContent=c.name+' — '+(c.advancedSizeName||'Médio')+' — HP '+c.hpCur+'/'+c.hpMax;
         g.append(title);
-        let kind='circle',attrs={r:radius},w=radius*2,h=radius*2,ix=-radius,iy=-radius;
-        if(size>1){
-          if(settings.type==='square'){
-            w=h=size*s;ix=iy=-w/2;kind='rect';attrs={x:ix,y:iy,width:w,height:h,rx:Math.min(5,s*.07)};
-          }else{
-            const cells=footprint(c.id,p),points=cells.map(q=>center(q.col,q.row)),hr=s/Math.sqrt(3);
-            ix=Math.min(...points.map(q=>q.x))-s/2-x;iy=Math.min(...points.map(q=>q.y))-hr-y;
-            w=Math.max(...points.map(q=>q.x))+s/2-x-ix;h=Math.max(...points.map(q=>q.y))+hr-y-iy;
-            kind='path';attrs={d:cells.map(q=>shape(q.col,q.row)).join(' '),transform:'translate('+(-x)+' '+(-y)+')'};
-          }
-        }
+        // Visual shape is independent of the mechanical footprint (square or hex).
+        const kind='circle',attrs={r:radius},w=radius*2,h=radius*2,ix=-radius,iy=-radius;
         g.append(node(kind,{...attrs,fill,class:'token-ring'}));
         const portrait=window.TrackerPortraits?.get(c.fichaId);
         const label=node('text',{'font-size':Math.max(7,radius*.9)});label.textContent=(c.name.trim()[0]||'?').toUpperCase();g.append(label);
@@ -352,7 +343,7 @@
   }
   function drawMovementRange(){
     const root=el('movementRange');if(!root)return;root.replaceChildren();
-    if(!selected||tool!=='move'||align||window.AdvancedSpells?.isCasting()||window.AdvancedSpells?.isPainting())return;
+    if(!selected||!rangeSelected||tool!=='move'||align||window.AdvancedSpells?.isCasting()||window.AdvancedSpells?.isPainting())return;
     const reach=reachable(selected);if(!reach)return;
     const v=visibleRange(),paths=[];
     for(const k of reach.costs.keys()){const [col,row]=k.split(',').map(Number);if(col>=v.c0&&col<=v.c1&&row>=v.r0&&row<=v.r1)paths.push(shape(col,row));}
@@ -362,10 +353,22 @@
     if(!p||!inside(p.col,p.row))return;if(erase)terrain.delete(cellKey(p));else terrain.add(cellKey(p));
   }
   function refreshTerrain(){drawTerrain();drawMovementRange();}
-  function select(id) {
+  function select(id,showRange=false) {
     if(!combatants.some(c=>c.id===id))return;
     if(selected!==id)lastMove='';
-    selected=id;drawTokens();
+    selected=id;rangeSelected=showRange;drawTokens();
+  }
+  function deselect(){
+    if(!selected&&!rangeSelected)return;
+    selected=null;rangeSelected=false;lastMove='';target(null);drawTokens();
+  }
+  function clickDestination(id,cell){
+    if(!id||!cell||!fitsToken(id,cell)){deselect();return;}
+    const reach=reachable(id),old=positions.get(id);
+    if(!old){deselect();return;}
+    // Do not attempt a move when a click is outside the available movement area.
+    if(!rules.isFree()&&(reach?!reach.costs.has(cellKey(cell)):Boolean(rules.canMove(id,movementCost(id,old,cell).cost)))){deselect();return;}
+    move(id,cell);
   }
   function move(id,p) {
     const old=positions.get(id);if(!old||!p)return;
@@ -477,6 +480,7 @@
   el('mapAlign').addEventListener('click',()=>setAlign(!align));
   function setTool(next,keepAlign=false){
     tool=next;
+    if(next!=='move'||align)rangeSelected=false;
     if(!keepAlign&&align)setAlign(false);
     for(const [id,mode] of [['mapHand','hand'],['terrainPaint','paint'],['terrainErase','erase']])el(id).setAttribute('aria-pressed',String(tool===mode));
     svg.classList.toggle('hand-mode',tool==='hand');
@@ -570,7 +574,7 @@
       const cell=cellAt(p.x,p.y);
       drag={pointer:event.pointerId,kind:'paint',last:cell,touchPending:event.pointerType==='touch'};if(!drag.touchPending)paintCell(cell,null);
     }else if(token){
-      const id=token.getAttribute('data-id');select(id);
+      const id=token.getAttribute('data-id');select(id,true);
       const anchor=positions.get(id),mid=center(anchor.col,anchor.row);
       drag={pointer:event.pointerId,kind:'token',id,start:p,last:anchor,grabX:p.x-mid.x,grabY:p.y-mid.y,cells:0,cost:0,difficult:0};
     }else{drag=pan();drag.clickCell=true;drag.id=selected;}
@@ -599,7 +603,7 @@
     const p=point(event),cell=p&&cellAt(p.x,p.y);
     if(active.kind==='paint'){if(!cancel)tracePointer(active,event);return;}
     if(active.kind==='pan'){
-      if(!cancel&&!active.moved&&active.clickCell&&active.id&&cell)move(active.id,cell);
+      if(!cancel&&!active.moved&&active.clickCell)clickDestination(active.id,cell);
       return;
     }
     if(!cancel)tracePointer(active,event);
@@ -610,8 +614,8 @@
   svg.addEventListener('lostpointercapture',e=>{if(drag&&drag.pointer===e.pointerId)finish(e,true);});
   svg.addEventListener('keydown',event=>{
     const token=event.target.closest('.map-token');
-    if(token&&(event.key==='Enter'||event.key===' ')){event.preventDefault();select(token.getAttribute('data-id'));svg.focus();return;}
-    if(event.key==='Escape'){setAlign(false);setTool('move');selected=null;lastMove='';drawTokens();return;}
+    if(token&&(event.key==='Enter'||event.key===' ')){event.preventDefault();select(token.getAttribute('data-id'),true);svg.focus();return;}
+    if(event.key==='Escape'){setAlign(false);setTool('move');deselect();return;}
     if(!selected||align||tool!=='move')return;
     const p=positions.get(selected);
     const shifts={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
@@ -619,6 +623,8 @@
       event.preventDefault();const [dc,dr]=shifts[event.key];move(selected,{col:p.col+dc,row:p.row+dr});
     }
   });
+  // UI clicks away from the battlefield clear the selection. Avatar selection may focus a token, but only the token itself reveals movement range.
+  document.addEventListener('pointerdown',event=>{if(!svg.contains(event.target)&&!event.target.closest('.c-avatar'))deselect();},true);
   const cards=el('combatantList');
   function cardSelect(event){
     const avatar=event.target.closest('.c-avatar');if(!avatar)return;
