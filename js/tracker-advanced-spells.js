@@ -10,7 +10,7 @@
   const key=p=>p.col+','+p.row;
   const get=id=>combatants.find(c=>c.id===id);
   const n=x=>Math.max(0,Number(x)||0);
-  const unit=(v,u)=>n(v)*(u==='km'?1000:u==='quadrados'?settings.meters:u==='ft'||u==='pes'?.3:1);
+  const unit=(v,u)=>n(v)*(u==='km'?1000:u==='quadrados'?settings.meters:(u==='ft'||u==='pes')?.3:1);
   const scale=()=>settings.size/settings.meters;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const pointFor=id=>{const p=positions.get(id);return p?map.center(p.col,p.row):null;};
@@ -75,6 +75,8 @@
   function openSetup(sp){
     chosen=sp;el('spellPicker').close();
     el('spellSetupTitle').textContent=sp.nome||'Magia';
+    el('castEffectName').value=sp.nome||'Magia';
+    el('spellSetupRules').textContent=sp.descricaoCompleta||sp.descricao||sp.desc||'Sem descrição disponível.';
     const a=sp.area||{},r=sp.alcance||{};
     el('spellSetupNote').textContent=sp.geometriaStatus==='revisar-variante'?'Área variável ou pendente de revisão. Confira as regras e ajuste as dimensões.':'Confirme alcance, forma e dimensões. O mapa representa a projeção horizontal.';
     el('castRangeType').value=r.tipo||'especial';el('castRange').value=unit(r.distancia,r.unidade);
@@ -88,9 +90,10 @@
     const radius=n(el('castRadius').value),length=n(el('castLength').value),width=n(el('castWidth').value);
     if(['esfera','cilindro','emanacao'].includes(form)&&!radius||['cone','linha','cubo','quadrado','retangulo'].includes(form)&&!length||['linha','retangulo'].includes(form)&&!width){alert('Preencha as dimensões necessárias para a área.');return;}
     if(rangeType==='distancia'&&!n(el('castRange').value)){alert('Informe o alcance da conjuração.');return;}
-    cast={id:pickerId,spell:chosen,form,origin,rangeType,range:n(el('castRange').value),radius,length,width};
+    cast={id:pickerId,spell:{...chosen,nome:el('castEffectName').value.trim()||chosen.nome},form,origin,rangeType,range:n(el('castRange').value),radius,length,width};
+    el('castRotation').value=0;
     el('spellSetup').close();map.setTool('move');setCover(false);map.select(pickerId);
-    el('castBar').hidden=false;el('castName').textContent=chosen.nome;
+    el('castBar').hidden=false;el('castName').textContent=cast.spell.nome;
     aim=positions.get(pickerId);redraw();
   }
   function cancelCast(){
@@ -162,8 +165,8 @@
     const world=(x,y)=>({x:origin.x+x*ux-y*uy,y:origin.y+x*uy+y*ux});
     if(['esfera','cilindro','emanacao'].includes(c.form))return {test:p=>distance(p,origin)<=radius+1e-6,element:svgNode('circle',{cx:origin.x,cy:origin.y,r:radius})};
     if(c.form==='cone'){
-      const halfAngle=Math.atan(.5),left=world(length*Math.cos(halfAngle),-length*Math.sin(halfAngle)),right=world(length*Math.cos(halfAngle),length*Math.sin(halfAngle));
-      return {test:p=>{const q=local(p);return q.x>=0&&Math.abs(Math.atan2(q.y,q.x))<=halfAngle+1e-6&&Math.hypot(q.x,q.y)<=length+1e-6;},element:svgNode('path',{d:'M'+origin.x+' '+origin.y+'L'+left.x+' '+left.y+'A'+length+' '+length+' 0 0 1 '+right.x+' '+right.y+'Z'})};
+      const left=world(length,-length/2),right=world(length,length/2);
+      return {test:p=>{const q=local(p);return q.x>=-1e-6&&q.x<=length+1e-6&&Math.abs(q.y)<=Math.max(0,q.x)/2+1e-6;},element:svgNode('polygon',{points:[origin,left,right].map(p=>p.x+','+p.y).join(' ')})};
     }
     if(['linha','retangulo','cubo','quadrado'].includes(c.form)){
       const directional=c.form==='linha'||c.origin==='conjurador';
@@ -191,9 +194,16 @@
     const requiresPoint=!self;
     const pointCover=requiresPoint?traceCover(origin,target,[cast.id]):0;
     const valid=(!requiresPoint||rangeDistance<=limit+1e-7)&&pointCover!==100&&!(caster.dead||Number(caster.hpCur)<=0);
-    if(Number.isFinite(limit)&&limit>0){root.append(svgNode('circle',{cx:origin.x,cy:origin.y,r:limit*scale(),fill:'#c8a86b','fill-opacity':.04,stroke:'#a87f33','stroke-dasharray':settings.size*.18,'stroke-width':Math.max(1,settings.size*.025)}));}
+    if(Number.isFinite(limit)&&limit>0){
+      const cells=Math.floor(limit/settings.meters+1e-8),r=(cells+.5)*settings.size;
+      const common={fill:'#c8a86b','fill-opacity':.04,stroke:'#a87f33','stroke-dasharray':settings.size*.18,'stroke-width':Math.max(1,settings.size*.025)};
+      if(settings.type==='square')root.append(svgNode('rect',{x:origin.x-r,y:origin.y-r,width:2*r,height:2*r,...common}));
+      else root.append(svgNode('polygon',{points:Array.from({length:6},(_,i)=>{const a=i*Math.PI/3;return (origin.x+r*Math.cos(a))+','+(origin.y+r*Math.sin(a));}).join(' '),...common}));
+    }
     const base=self?origin:target;
-    const g=geometry(base,directional&&self?target:{x:base.x+1,y:base.y},cast);
+    const angle=Number(el('castRotation').value||0)*Math.PI/180;
+    el('castRotationLabel').hidden=!directional||self;
+    const g=geometry(base,directional&&self?target:{x:base.x+Math.cos(angle),y:base.y+Math.sin(angle)},cast);
     if(g){const e=g.element;e.setAttribute('fill',valid?'#ca7a36':'#b63838');e.setAttribute('fill-opacity','.33');e.setAttribute('stroke',valid?'#e6ad50':'#cf4444');e.setAttribute('stroke-width',Math.max(1,settings.size*.04));root.append(e);}
     else root.append(svgNode('path',{d:map.shape(self?originCell.col:aim.col,self?originCell.row:aim.row),fill:valid?'#ca7a36':'#b63838','fill-opacity':.4,stroke:'#e6ad50','stroke-width':2}));
     results=[];
@@ -244,6 +254,7 @@
   el('spellPickerClose').addEventListener('click',()=>el('spellPicker').close());
   el('spellSetupCancel').addEventListener('click',()=>el('spellSetup').close());
   el('spellSetupStart').addEventListener('click',startCast);
+  el('castRotation').addEventListener('input',redraw);
   el('castCancel').addEventListener('click',cancelCast);el('castConfirm').addEventListener('click',resolve);
   el('spellResolveCancel').addEventListener('click',()=>el('spellResolve').close());el('spellApply').addEventListener('click',apply);
   el('spellFillAmounts').addEventListener('click',()=>el('spellTargets').querySelectorAll('input[type=number]').forEach(x=>x.value=n(el('spellAmount').value)));
