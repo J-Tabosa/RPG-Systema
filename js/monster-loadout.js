@@ -65,7 +65,7 @@
     const ver=++inspectVersion;
     el('monsterInspectTitle').textContent=s.name;el('monsterInspectMeta').textContent=[circle(s.level),s.school,s.cast,s.range,s.aoe,s.duration].filter(Boolean).join(' · ');el('monsterInspectBody').textContent=s.desc||s.descricaoCompleta||'Sem descrição.';el('monsterInspectModal').showModal();
     if(s.manualDescription)return;
-    try{const list=await RPGCatalogo.getMagias(),sp=list.find(x=>x.id===s.catalogId)||list.filter(x=>RPGCaster.norm(x.nome)===RPGCaster.norm(s.name)&&Number(x.nivel)===Number(s.level||0)).reduce((a,x)=>a===undefined?x:null,undefined);if(sp&&ver===inspectVersion&&el('monsterInspectModal').open)el('monsterInspectBody').textContent=RPGCatalogo.formatSpellDescription(sp);}catch(e){}
+    try{const list=await RPGCatalogo.getMagias(),matches=list.filter(x=>RPGCaster.norm(x.nome)===RPGCaster.norm(s.name)&&Number(x.nivel)===Number(s.level||0)),sp=list.find(x=>x.id===s.catalogId)||(matches.length===1?matches[0]:null);if(sp&&ver===inspectVersion&&el('monsterInspectModal').open)el('monsterInspectBody').textContent=RPGCatalogo.formatSpellDescription(sp);}catch(e){}
   }
   window.MonsterLoadout={renderEditor,readHtml,remove,qty,equip,open,renderCatalog,add,manual,saveManual,inspect};
 })();
