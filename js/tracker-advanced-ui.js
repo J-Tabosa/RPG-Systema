@@ -119,7 +119,7 @@
   const normal=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   const folderOf=f=>f.folder||f.pasta||'base';
   function folderLabels(){
-    const labels={base:'Base',manual_monstros_expanded:'Manual dos Monstros — Expanded 5.5e',multiverso_mordenkainen:'Multiverso Mordenkainen'};
+    const labels={base:'Base',manual_monstros_expanded:'Manual dos Monstros — Expanded 5.5e',multiverso_mordenkainen:'Multiverso Mordenkainen',manual_monstros_2014:'Manual dos Monstros — 5e (2014)'};
     try{for(const p of JSON.parse(localStorage.getItem('rpg_monstros_pastas')||'[]'))labels[p.id]=p.nome||p.id;}catch(e){}
     return labels;
   }
