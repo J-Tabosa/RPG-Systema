@@ -91,22 +91,24 @@
     window.dispatchEvent(new Event('advanced-movement-change'));
   }
   el('freePlacement').addEventListener('change',updateOverride);
+  const readLevel=id=>{const raw=el(id).value.trim(),v=Number(raw);return raw!==''&&Number.isInteger(v)&&v>=0?v:null;};
   const oldAdd=addCombatant;
   addCombatant=function(){
-    const before=new Set(combatants.map(c=>c.id)), val=speedValue(el('newSpeed').value), size=el('newCreatureSize').value;
+    const before=new Set(combatants.map(c=>c.id)), val=speedValue(el('newSpeed').value), size=el('newCreatureSize').value,level=readLevel('newLevel');
     oldAdd();
-    for(const c of combatants)if(!before.has(c.id)){c.advancedSpeed=val;setSize(c,size);}
+    for(const c of combatants)if(!before.has(c.id)){c.advancedSpeed=val;setSize(c,size);c.advancedLevel=level;}
+    if(combatants.some(c=>!before.has(c.id)))el('newLevel').value='';
     render();
   };
   const oldEdit=openEdit, oldSave=saveEdit;
   openEdit=function(id){
     oldEdit(id);
     const c=combatants.find(c=>c.id===id);
-    if(c){el('editSpeed').value=speed(c);el('editCreatureSize').value=sizeName(c.advancedSizeName||c.advancedSize);}
+    if(c){el('editSpeed').value=speed(c);el('editCreatureSize').value=sizeName(c.advancedSizeName||c.advancedSize);el('editLevel').value=c.advancedLevel??c.fichaLevel??'';}
   };
   saveEdit=function(){
     const c=combatants.find(c=>c.id===editId);
-    if(c){c.advancedSpeed=speedValue(el('editSpeed').value,speed(c));setSize(c,el('editCreatureSize').value);}
+    if(c){c.advancedSpeed=speedValue(el('editSpeed').value,speed(c));setSize(c,el('editCreatureSize').value);c.advancedLevel=readLevel('editLevel');const init=el('editInit').value.trim();if(init!==''&&Number.isInteger(Number(init)))c.init=Number(init);}
     oldSave();
   };
   // No advanced tracker, initiative is a focus selector, not a movement gate.

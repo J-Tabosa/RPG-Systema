@@ -3,11 +3,11 @@
   'use strict';
   const el=id=>document.getElementById(id),rules=window.AdvancedCombat,map=window.AdvancedMap,spells=window.AdvancedSpells;
   const effects=[
-    ['Maldição','ti-skull','#c58de8'],['Sangramento','ti-droplet-filled','#ef5350'],['Envenenado','ti-droplet-filled','#60bd4f'],['Paralisado','ti-bolt','#eac94e'],['Atordoado','ti-spiral','#e8ad60'],['Assustado','ti-ghost','#bc91dc'],['Caído','ti-arrow-down','#c3ab80'],['Cego','ti-eye-off','#acb5cc'],['Surdo','ti-ear-off','#acb5cc'],['Encantado','ti-heart','#ec82b3'],['Agarrado','ti-hand-stop','#dbb779'],['Invisível','ti-eye-closed','#aab4c1'],['Contido','ti-lock','#c2b5a0'],['Incapacitado','ti-ban','#d98e79'],['Inconsciente','ti-zzz','#92b6dc'],['Petrificado','ti-stone','#acaaa3'],['Exaustão','ti-battery-1','#d9a65d'],['Queimando','ti-flame','#f78647'],['Congelado','ti-snowflake','#78c9ed'],['Silenciado','ti-volume-off','#b2b9c5'],['Concentração','ti-focus-2','#9abce9'],['Protegido','ti-shield','#77b7ed']
+    ['Maldição','ti-skull','#c58de8'],['Sangramento','ti-droplet-filled','#ef5350'],['Envenenado','ti-droplet-filled','#60bd4f'],['Paralisado','ti-bolt','#eac94e'],['Atordoado','ti-spiral','#e8ad60'],['Assustado','ti-ghost','#bc91dc'],['Caído','ti-arrow-down','#c3ab80'],['Cego','ti-eye-off','#acb5cc'],['Surdo','ti-ear-off','#acb5cc'],['Encantado','ti-heart','#ec82b3'],['Agarrado','ti-hand-stop','#dbb779'],['Invisível','ti-eye-closed','#aab4c1'],['Contido','ti-lock','#c2b5a0'],['Incapacitado','ti-ban','#d98e79'],['Inconsciente','ti-zzz','#92b6dc'],['Petrificado','rock','#acaaa3'],['Exaustão','ti-battery-1','#d9a65d'],['Queimando','ti-flame','#f78647'],['Congelado','ti-snowflake','#78c9ed'],['Silenciado','ti-volume-off','#b2b9c5'],['Concentração','ti-focus-2','#9abce9'],['Protegido','ti-shield','#77b7ed']
   ];
   const get=id=>combatants.find(c=>c.id===id);
   function make(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
-  function glyph(icon,color){const i=make('i','ti '+icon);if(color)i.style.color=color;i.setAttribute('aria-hidden','true');return i;}
+  function glyph(icon,color){const i=icon==='rock'?make('span','rock-effect','🪨'):make('i','ti '+icon);if(color)i.style.color=color;i.setAttribute('aria-hidden','true');return i;}
   function effectIcon(name){const [,,color]=effects.find(x=>x[0]===name)||[name,'ti-sparkles','#b8a5e4'];const icon=(effects.find(x=>x[0]===name)||[name,'ti-sparkles'])[1];return glyph(icon,color);}
   function button(icon,label,cls,fn){const b=make('button','btn sm '+cls);b.type='button';b.append(glyph(icon),document.createTextNode(' '+label));b.addEventListener('click',fn);return b;}
   let tab=null;
@@ -90,7 +90,7 @@
   function simplify(){
     [...document.querySelectorAll('#combatantList .c-card')].forEach((card,i)=>{
       const c=combatants[i];if(!c)return;
-      card.querySelector('.c-meta')?.remove();card.querySelector('.conditions')?.remove();
+      const meta=card.querySelector('.c-meta');if(meta){meta.classList.add('quick-stats');const level=c.advancedLevel??c.fichaLevel??null;meta.textContent='CA '+c.ac+' · Nível '+(level??'—')+' · Iniciativa '+c.init;}card.querySelector('.c-init-badge')?.remove();card.querySelector('.conditions')?.remove();
       // Keep the movement budget element for the engine's indexed live updates, but not visible.
       const budget=card.querySelector('.move-budget');if(budget){budget.classList.add('compact-budget');budget.textContent=rules.fmt(rules.remaining(c.id))+'/'+rules.fmt(rules.maxSpeed(c.id))+' m';}
       card.querySelector('.advanced-actions')?.remove();
@@ -170,4 +170,22 @@
   showMonstersInFolder=function(folder){go('folder-detail',folder);};
   refreshImportModalView=function(){renderSelector();};
   search.addEventListener('input',renderSelector);
+  const main=document.querySelector('.advanced-main'),sidebar=document.querySelector('.advanced-sidebar'),split=el('sidebarResizer');
+  let resize=null,preferred=365;
+  try{const saved=Number(localStorage.getItem('rpg_tracker_sidebar_width'));if(saved>0)preferred=saved;}catch(e){}
+  const desktop=()=>!matchMedia('(max-width:768px)').matches;
+  function layoutSidebar(value){
+    if(!desktop())return;
+    const max=Math.max(260,Math.min(1000,main.clientWidth-270)),min=Math.min(260,max);
+    const width=Math.round(Math.max(min,Math.min(max,value)));
+    main.style.setProperty('--sidebar-width',width+'px');
+    split.setAttribute('aria-valuemin',min);split.setAttribute('aria-valuemax',max);split.setAttribute('aria-valuenow',width);
+  }
+  function saveSidebar(){try{localStorage.setItem('rpg_tracker_sidebar_width',String(preferred));}catch(e){}}
+  split.addEventListener('pointerdown',e=>{if(!desktop()||e.button!==0)return;resize={id:e.pointerId,x:e.clientX,width:sidebar.getBoundingClientRect().width};split.setPointerCapture(e.pointerId);document.body.classList.add('resizing-sidebar');e.preventDefault();});
+  split.addEventListener('pointermove',e=>{if(resize?.id!==e.pointerId)return;layoutSidebar(resize.width+resize.x-e.clientX);preferred=sidebar.getBoundingClientRect().width;});
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])split.addEventListener(type,e=>{if(resize?.id!==e.pointerId)return;resize=null;document.body.classList.remove('resizing-sidebar');saveSidebar();});
+  split.addEventListener('keydown',e=>{if(!desktop()||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();layoutSidebar(e.key==='Home'?260:e.key==='End'?1000:sidebar.getBoundingClientRect().width+(e.key==='ArrowLeft'?24:-24));preferred=sidebar.getBoundingClientRect().width;saveSidebar();});
+  window.addEventListener('resize',()=>layoutSidebar(preferred));layoutSidebar(preferred);
+
 })();

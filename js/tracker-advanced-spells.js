@@ -5,7 +5,7 @@
   if(!map||!rules)return;
   const {svg,settings,positions}=map, NS='http://www.w3.org/2000/svg';
   const cover=new Map(),zones=[];let zoneSequence=0,zoneCache=[];
-  let library=null,pickerId=null,chosen=null,cast=null,aim=null,coverMode=false,stroke=null,request=0,results=[];
+  let library=null,pickerId=null,chosen=null,cast=null,aim=null,castLocked=false,coverMode=false,stroke=null,request=0,results=[];
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const key=p=>p.col+','+p.row;
   const get=id=>combatants.find(c=>c.id===id);
@@ -100,12 +100,12 @@
     el('castRotation').value=0;
     el('spellSetup').close();map.setTool('move');setCover(false);map.select(pickerId);
     el('castBar').hidden=false;el('castName').textContent=cast.spell.nome;
-    aim=positions.get(pickerId);redraw();
+    aim={...positions.get(pickerId)};castLocked=false;redraw();
     // Return to the map after selecting a spell from cards below it on a phone.
     if(window.matchMedia('(max-width: 768px)').matches)requestAnimationFrame(()=>el('castBar').scrollIntoView({block:'start',behavior:'auto'}));
   }
   function cancelCast(){
-    cast=null;aim=null;results=[];el('castBar').hidden=true;el('spellLayer').replaceChildren();map.drawMovementRange();
+    cast=null;aim=null;castLocked=false;results=[];el('castBar').hidden=true;el('spellLayer').replaceChildren();map.drawMovementRange();
     if(el('spellResolve').open)el('spellResolve').close();
   }
   function setCover(value){
@@ -275,8 +275,13 @@
       const cov=targetCover(g?base:origin,c);results.push({id:c.id,cover:cov});
       root.append(svgNode('path',{d:map.footprint(c.id).map(q=>map.shape(q.col,q.row)).join(' '),fill:'none',stroke:cov===100?'#888':'#f6ca68','stroke-width':Math.max(2,settings.size*.045),'stroke-dasharray':cov?settings.size*.12:0}));
     }
-    el('castInfo').textContent=(valid?'':'Fora do alcance ou cobertura total · ')+(self?'Origem no conjurador':rules.fmt(rangeDistance)+' m'+(Number.isFinite(limit)?' / '+limit+' m':''))+' · '+results.length+' alvo(s) na prévia';
+    el('castInfo').textContent=(valid?'':'Fora do alcance ou cobertura total · ')+(self?'Origem no conjurador':rules.fmt(rangeDistance)+' m'+(Number.isFinite(limit)?' / '+limit+' m':''))+' · '+results.length+' alvo(s)'+(castLocked?' · Área fixada (clique em outro ponto para alterar)':' · Clique no mapa para fixar');
     el('castConfirm').disabled=!valid;
+  }
+  function syncBaseAmounts(){
+    const base=Number(el('spellAmount').value),shared=Number.isFinite(base)&&base>0;
+    for(const input of el('spellTargets').querySelectorAll('input[type=number]')){input.disabled=shared;input.value=shared?String(base):(input.dataset.individual??'0');}
+    el('spellBaseHint').textContent=shared?'Cada alvo marcado recebe '+base+' pontos.':'Base 0: use os valores individuais.';
   }
   function resolve(){
     if(!cast||el('castConfirm').disabled)return;
@@ -298,18 +303,20 @@
       const line=make('div',undefined,'spell-target');line.dataset.id=t.id;
       const checkbox=make('input');checkbox.type='checkbox';checkbox.checked=previewIds.has(t.id)&&t.cover!==100;checkbox.setAttribute('aria-label','Selecionar '+c.name);
       const label=make('span');label.append(make('strong',c.name),make('small',coverLabel(t.cover)+' · HP '+c.hpCur+'/'+c.hpMax));
-      const amount=make('input');amount.type='number';amount.min='0';amount.step='1';amount.value='0';amount.setAttribute('aria-label','Valor final para '+c.name);
+      const amount=make('input');amount.type='number';amount.min='0';amount.step='1';amount.value='0';amount.setAttribute('aria-label','Valor final para '+c.name);amount.dataset.individual='0';amount.addEventListener('input',()=>{amount.dataset.individual=amount.value;if(Number(amount.value)>0&&el('spellEffect').value==='effect')el('spellEffect').value='damage';});
       line.append(checkbox,label,amount);root.append(line);
     }
     if(!options.length)root.append(make('p','Nenhum combatente na área. Você ainda pode registrar a conjuração.'));
-    el('spellResolve').showModal();
+    syncBaseAmounts();el('spellResolve').showModal();
   }
   function apply(){
     if(!cast||!get(cast.id))return;
     const mode=el('spellEffect').value,name=cast.spell.nome||'Efeito',id=cast.id;
     const chosenRows=[...el('spellTargets').querySelectorAll('.spell-target')].filter(row=>row.querySelector('input[type=checkbox]').checked);
-    if(mode!=='effect'&&chosenRows.some(row=>{const x=Number(row.querySelector('input[type=number]').value);return !Number.isFinite(x)||x<0;})){alert('Informe valores válidos.');return;}
-    for(const row of chosenRows)if(mode!=='effect')rules.recordAction(id,row.dataset.id,Number(row.querySelector('input[type=number]').value),mode==='heal',name);
+    const base=Number(el('spellAmount').value);
+    const amounts=chosenRows.map(row=>({id:row.dataset.id,value:base>0?base:Number(row.querySelector('input[type=number]').value)}));
+    if(mode!=='effect'&&(!Number.isFinite(base)||base<0||amounts.some(a=>!Number.isFinite(a.value)||a.value<0))){alert('Informe valores válidos.');return;}
+    for(const a of amounts)if(mode!=='effect')rules.recordAction(id,a.id,a.value,mode==='heal',name);
     const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
     addLog('✦ '+escape(get(id).name)+' conjurou '+escape(name)+' · '+chosenRows.length+' alvo(s) selecionado(s)');
     registerZone();el('spellResolve').close();cancelCast();map.drawMovementRange();
@@ -320,7 +327,7 @@
   el('castRotation').addEventListener('input',redraw);
   el('castCancel').addEventListener('click',cancelCast);el('castConfirm').addEventListener('click',resolve);
   el('spellResolveCancel').addEventListener('click',()=>el('spellResolve').close());el('spellApply').addEventListener('click',apply);
-  el('spellFillAmounts').addEventListener('click',()=>el('spellTargets').querySelectorAll('input[type=number]').forEach(x=>x.value=n(el('spellAmount').value)));
+  el('spellAmount').addEventListener('input',()=>{if(Number(el('spellAmount').value)>0&&el('spellEffect').value==='effect')el('spellEffect').value='damage';syncBaseAmounts();});
   el('coverPaint').addEventListener('click',()=>setCover(!coverMode));
   el('coverClear').addEventListener('click',()=>{if(confirm('Apagar toda a cobertura pintada?')){cover.clear();coverDraw();redraw();}});
   for(const id of ['mapHand','mapAlign','terrainPaint','terrainErase'])el(id).addEventListener('click',()=>{setCover(false);cancelCast();});
@@ -329,7 +336,7 @@
     e.stopImmediatePropagation();e.preventDefault();
     const p=map.point(e),cell=p&&map.cellAt(p.x,p.y);
     if(coverMode){if(settings.size*settings.zoom<3)return;stroke={id:e.pointerId,last:cell,touchPending:e.pointerType==='touch'};if(!stroke.touchPending)paint(cell,null);}
-    else if(cell){aim=cell;redraw();stroke={id:e.pointerId,last:null};}
+    else if(cell){aim=cell;castLocked=true;redraw();stroke={id:e.pointerId,last:null};}
     if(stroke)svg.setPointerCapture(e.pointerId);
   },true);
   svg.addEventListener('pointermove',e=>{
@@ -346,7 +353,7 @@
         stroke.last=next;
       }
     }
-    else if(cast&&cell){aim=cell;redraw();}
+    else if(cast&&cell&&!castLocked){aim=cell;redraw();}
   },true);
   for(const event of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(event,e=>{
     if(!stroke||stroke.id!==e.pointerId)return;
