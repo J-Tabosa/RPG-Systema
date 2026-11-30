@@ -96,6 +96,8 @@ def equip():
     ev("(id)=>importarRegistroCatalogo('item',id)",it["id"])
     wait_expr("JSON.parse(localStorage.getItem('rpg_fichas_v1')).find(f=>f.name==='QA Arannis').equipment.some(s=>s.name==='QA Cajado')")
     go("pages/ficha.html?id="+f["id"]);page.locator(".char-name-header").wait_for()
+    page.locator(".spell-item-name").filter(has_text="QA Pulso Arcano").scroll_into_view_if_needed()
+    page.screenshot(path=str(OUT/"04-ficha-inteira.png"),full_page=True,animations="disabled")
     return "Magia e cajado importados na ficha. Inventário verificado."
 def inspect():
     f=find("rpg_fichas_v1","QA Arannis");check(f,"ficha ausente")
@@ -104,11 +106,21 @@ def inspect():
     ev("(i)=>inspectSpell(i)",i);page.locator("#spellInspectModal").wait_for()
     wait_expr("document.getElementById('spellInspectBody').textContent.includes('salvaguarda de Destreza')")
     return page.locator("#spellInspectBody").inner_text()
-def monster():
+def monster_upload_regression():
     go("pages/monstros.html");ev("abrirCriadorNovo()");page.locator("#mFormName").wait_for()
     fill("mFormName","QA Ogro");sel("mFormSize","Grande");fill("mFormRace","Gigante")
     fill("mFormHP","50");fill("mFormCA","12");fill("mFormVel","12m, voo 24m")
     page.locator("#mAvatarFileInput").set_input_files(str(OUT/"ogro.png"));page.wait_for_timeout(800)
+    fields={i:page.locator("#"+i).input_value() for i in ["mFormName","mFormSize","mFormHP","mFormVel"]}
+    check(fields["mFormName"]=="QA Ogro" and fields["mFormSize"]=="Grande" and fields["mFormHP"]=="50" and fields["mFormVel"]=="12m, voo 24m","Produto: upload do avatar apagou o rascunho: "+str(fields))
+    return str(fields)
+def monster():
+    # Keep the avatar already uploaded by the previous regression test. Re-enter the draft fields.
+    if not page.locator("#mFormName").count():
+        go("pages/monstros.html");ev("abrirCriadorNovo()");page.locator("#mFormName").wait_for()
+        page.locator("#mAvatarFileInput").set_input_files(str(OUT/"ogro.png"));page.wait_for_timeout(800)
+    fill("mFormName","QA Ogro");sel("mFormSize","Grande");fill("mFormRace","Gigante")
+    fill("mFormHP","50");fill("mFormCA","12");fill("mFormVel","12m, voo 24m")
     ev("abrirModalAcao()");fill("actionName","Clava");fill("actionDesc","Ataque de teste.");sel("actionType","action");ev("salvarAcaoCustomizada()")
     page.locator('[onclick="salvarCriatura(false)"]').click()
     wait_expr("JSON.parse(localStorage.getItem('rpg_fichas_v1')||'[]').some(f=>f.name==='QA Ogro')")
@@ -116,8 +128,8 @@ def monster():
     page.wait_for_timeout(800)
     return "Monstro Grande, 50 HP, 12m de caminhada, ação Clava."
 def import_combat(advanced=True):
-    f=find("rpg_fichas_v1","QA Arannis");m=find("rpg_fichas_v1","QA Ogro");check(f and m,"dependências: ficha e monstro")
     go("pages/tracker-advanced.html" if advanced else "pages/tracker.html")
+    f=find("rpg_fichas_v1","QA Arannis");m=find("rpg_fichas_v1","QA Ogro");check(f and m,"dependências: ficha e monstro")
     ev("([p,m])=>{importFicha(p,'player');importFicha(m,'monster');}",[f["id"],m["id"]])
     wait_expr("combatants.length===2")
     page.wait_for_timeout(1000)
@@ -126,7 +138,9 @@ def import_combat(advanced=True):
         check(ev("combatants.find(c=>c.type==='monster').advancedSize===2"),"tamanho monstro")
         check(ev("AdvancedMap.footprint(combatants.find(c=>c.type==='monster').id).length===4"),"4 células")
     check(page.locator("#combatantList .c-card").count()==2,"cards")
-    return "Dois combatentes importados; ficha, HP e iniciativa."
+    check(page.locator("#combatantList .c-avatar img").count()==2,"retratos dos combatentes não carregaram")
+    if advanced:check(page.locator("#mapTokens image").count()==2,"retratos SVG não carregaram")
+    return "Dois combatentes importados; ficha, HP, iniciativa e retratos. Ogro com 12m e 4 células (avançado)."
 def map_upload():
     page.locator("#mapFile").set_input_files(str(OUT/"mapa.png"))
     wait_expr("document.getElementById('mapImage').getAttribute('href')?.startsWith('blob:')")
@@ -189,6 +203,31 @@ def cover():
     check(page.locator("#coverLayer path").count()==3,"pintura cobertura")
     page.locator("#coverPaint").click()
     return "Três células de cobertura total pintadas."
+def grid_tests():
+    if page.locator("#reportModal").is_visible():page.locator("#reportClose").click()
+    sel("gridType","hex");page.locator("#mapFit").click()
+    check(ev("AdvancedMap.settings.type==='hex'"),"grid hex não ativo")
+    check(ev("AdvancedMap.footprint(combatants.find(c=>c.type==='monster').id).length===4"),"ocupação hex incorreta")
+    shot("15a-hexagonal")
+    sel("gridType","square");page.locator("#mapFit").click()
+    return "Hexagonal e quadrado; ogro ocupa quatro células."
+def generator():
+    go("pages/gerador.html");wait_expr("typeof DB!=='undefined' && DB!==null");ev("gerarAleatorio()");page.locator("#npcSheet").wait_for()
+    shot("17a-npc-gerado")
+    ev("selFolder('npc')");ev("document.getElementById('saveName').value='QA NPC';confirmarSalvar()")
+    check(find("rpg_fichas_v1","QA NPC"),"NPC não salvo")
+    return "Gerador: NPC criado e salvo."
+def campaign():
+    go("pages/campanha.html");ev("abrirModalNovaCampanha()");fill("cNome","QA Expedição");fill("cDesc","Campanha fictícia.")
+    cb=page.locator(".chk-part").first
+    if cb.count():cb.check()
+    ev("salvarCampanha()");wait_expr("campanhas.some(c=>c.nome==='QA Expedição')")
+    ev("abrirCampanha(campanhas.find(c=>c.nome==='QA Expedição').id)");page.wait_for_timeout(500)
+    return "Campanha criada e aberta com participante."
+def content_preset():
+    go("pages/conteudo.html");wait_expr("typeof DB!=='undefined' && DB!==null");ev("abrirModalPreset()");fill("presetInputName","QA Preset");ev("salvarPreset()")
+    wait_expr("presets.some(p=>p.nome==='QA Preset'||p.name==='QA Preset')")
+    return "Preset personalizado criado e persistido."
 def smoke(path):
     before=len(errors);go(path);check(len(errors)==before,"erro JS: "+str(errors[before:]))
     return page.title()
@@ -199,10 +238,10 @@ with sync_playwright() as pw:
     page.on("pageerror",lambda e:errors.append({"step":active,"error":str(e)}))
     page.on("dialog",lambda d:d.accept())
     for name,fn in [
-      ("01-ficha",player),("02-magia",spell),("03-item",item),("04-equipamentos-e-grimorio",equip),("05-inspecao",inspect),("06-bestiario",monster),
+      ("01-ficha",player),("02-magia",spell),("03-item",item),("04-equipamentos-e-grimorio",equip),("05-inspecao",inspect),("06-upload-monstro-regressao",monster_upload_regression),("06b-bestiario",monster),
       ("07-importar-combate",import_combat),("08-mapa",map_upload),("09-movimento-jogador",move_drag),("10-terreno",terrain),("11-movimento-monstro",monster_move),
-      ("12-conjuracao",cast),("13-relatorio",report),("14-cobertura",cover),("15-tracker-normal",lambda:import_combat(False)),
-      ("16-home",lambda:smoke("index.html")),("17-gerador",lambda:smoke("pages/gerador.html")),("18-campanha",lambda:smoke("pages/campanha.html")),("19-conteudo",lambda:smoke("pages/conteudo.html"))]:
+      ("12-conjuracao",cast),("13-relatorio",report),("14-cobertura",cover),("14b-grids",grid_tests),("15-tracker-normal",lambda:import_combat(False)),
+      ("16-home",lambda:smoke("index.html")),("17-gerador",generator),("18-campanha",campaign),("19-conteudo",content_preset)]:
         step(name,fn)
     browser.close()
 (OUT/"resultados.json").write_text(json.dumps({"results":results,"page_errors":errors},ensure_ascii=False,indent=2))
