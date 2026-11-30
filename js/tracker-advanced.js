@@ -257,7 +257,7 @@
   }
   function updateStatus() {
     const c=combatants.find(c=>c.id===selected), p=positions.get(selected);
-    el('mapStatus').textContent=align?'Modo alinhamento: arraste o PNG; as fichas e o grid ficam fixos.':tool==='hand'?'Modo mão: arraste para navegar pelo mapa.':tool==='paint'||tool==='erase'?(tool==='paint'?'Pintar terreno difícil':'Apagar terreno difícil')+' · Clique e arraste sobre as células.':
+    el('mapStatus').textContent=align?'Modo alinhamento: arraste a imagem; as fichas e o grid ficam fixos.':tool==='hand'?'Modo mão: arraste para navegar pelo mapa.':tool==='paint'||tool==='erase'?(tool==='paint'?'Pintar terreno difícil':'Apagar terreno difícil')+' · Clique e arraste sobre as células.':
       c&&p?c.name+' · Coluna '+(p.col+1)+', linha '+(p.row+1)+' · '+rules.fmt(rules.remaining(c.id))+'/'+rules.fmt(rules.maxSpeed(c.id))+' m restantes'+(lastMove?' · '+lastMove:' · Clique em uma célula para mover.'):
       combatants.length?'Selecione uma ficha no mapa ou no painel.':'Nenhum combatente. Use Adicionar combatentes.';
   }
@@ -453,11 +453,17 @@
     const file=event.target.files[0];event.target.value='';
     if(!file)return;
     const version=++loadVersion;
-    const sig=new Uint8Array(await file.slice(0,8).arrayBuffer());
-    if([137,80,78,71,13,10,26,10].some((v,i)=>sig[i]!==v)){alert('Escolha uma imagem PNG válida.');return;}
+    // Let the browser decode the actual image rather than requiring a PNG signature.
     const url=URL.createObjectURL(file), img=new Image();
     img.src=url;
-    try{await img.decode();}catch(e){URL.revokeObjectURL(url);alert('Não foi possível abrir o PNG.');return;}
+    try{
+      await img.decode();
+      if(!img.naturalWidth||!img.naturalHeight)throw new Error('Imagem sem dimensões válidas');
+    }catch(e){
+      URL.revokeObjectURL(url);
+      if(version===loadVersion)alert('Não foi possível abrir esta imagem. Verifique se o arquivo é válido e se o navegador suporta seu formato.');
+      return;
+    }
     if(version!==loadVersion){URL.revokeObjectURL(url);return;}
     if(image)URL.revokeObjectURL(image.url);
     const {w,h}=bounds();
