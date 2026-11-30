@@ -885,6 +885,7 @@ function renderCards() {
         </div>
         <div class="c-init-badge">${c.init}</div>
         <div class="c-actions">
+          ${c.fichaId?`<a class="btn sm" href="${c.type==='monster'?'monstros':'ficha'}.html?id=${encodeURIComponent(c.fichaId)}" target="_blank" rel="noopener" title="Abrir ficha" aria-label="Abrir ficha"><i class="ti ti-scroll"></i></a>`:''}
           <button class="btn sm" onclick="openEdit('${
             c.id
           }')"><i class="ti ti-edit"></i></button>
