@@ -3,7 +3,7 @@
   'use strict';
   const el=id=>document.getElementById(id);
   const fmt=n=>Number(n.toFixed(3)).toLocaleString('pt-BR');
-  const participants=new Map(), spent=new Map(), events=[];
+  const participants=new Map(), spent=new Map(), actions=new Map(), events=[];
   let pending=null, override=false;
   function speedValue(value,fallback=9){
     if(value===null||value===undefined||String(value).trim()==='')return fallback;
@@ -31,14 +31,33 @@
       const meta=card.querySelector('.c-meta');
       if(meta){
         const line=document.createElement('div');line.className='move-budget';
-        line.textContent='Deslocamento: '+fmt(remaining(c.id))+' / '+fmt(speed(c))+' m';
+        line.textContent=budgetText(c);
         meta.after(line);
+        const name=card.querySelector('.c-name');
+        if(name){const controls=document.createElement('span');controls.className='advanced-actions';
+          for(const [type,icon,label] of [['dash','ti-run','Disparada'],['disengage','ti-shield-off','Desengajar'],['dodge','ti-shield','Esquivar']]){
+            const button=document.createElement('button');button.type='button';button.className='btn xs action-toggle';button.title=label;button.setAttribute('aria-label',label+' — '+c.name);button.setAttribute('aria-pressed',String(action(c.id)===type));
+            button.disabled=combatants[currentTurn]?.id!==c.id||c.dead||Number(c.hpCur)<=0;
+            const glyph=document.createElement('i');glyph.className='ti '+icon;button.append(glyph);button.addEventListener('click',()=>chooseAction(c.id,type));controls.append(button);
+          }name.append(controls);
+        }
       }
     });
   }
   function key(id){return round+':'+id;}
   function used(id){return spent.get(key(id))||0;}
-  function remaining(id){return Math.max(0,speed(combatants.find(c=>c.id===id))-used(id));}
+  function action(id){return actions.get(key(id))||null;}
+  function maxSpeed(id){return speed(combatants.find(c=>c.id===id))*(action(id)==='dash'?2:1);}
+  function remaining(id){return Math.max(0,maxSpeed(id)-used(id));}
+  function budgetText(c){const labels={dash:'Disparada',disengage:'Desengajar',dodge:'Esquivar'};return 'Deslocamento: '+fmt(remaining(c.id))+' / '+fmt(maxSpeed(c.id))+' m'+(action(c.id)?' · '+labels[action(c.id)]:'');}
+  function chooseAction(id,type){
+    const c=combatants.find(c=>c.id===id);
+    if(!c||c.dead||Number(c.hpCur)<=0||combatants[currentTurn]?.id!==id||!['dash','disengage','dodge'].includes(type))return false;
+    const next=action(id)===type?null:type;
+    if(action(id)==='dash'&&next!=='dash'&&used(id)>speed(c)+1e-7){alert('Não é possível cancelar a disparada: o deslocamento extra já foi utilizado.');return false;}
+    if(next)actions.set(key(id),next);else actions.delete(key(id));
+    render();return true;
+  }
   function canMove(id,cost){
     const c=combatants.find(c=>c.id===id);
     if(!c)return 'Combatente não encontrado.';
@@ -52,7 +71,7 @@
     if(!override&&cost>0)spent.set(key(id),used(id)+cost);
     // Refresh budget labels without replacing cards or clearing input fields.
     [...document.querySelectorAll('#combatantList .move-budget')].forEach((line,i)=>{
-      const c=combatants[i];if(c)line.textContent='Deslocamento: '+fmt(remaining(c.id))+' / '+fmt(speed(c))+' m';
+      const c=combatants[i];if(c)line.textContent=budgetText(c);
     });
   }
   function updateOverride(){
@@ -192,11 +211,11 @@
   el('reportClose').addEventListener('click',()=>el('reportModal').close());
   const oldReset=resetCombat;
   resetCombat=function(){
-    participants.clear();spent.clear();events.length=0;pending=null;
+    participants.clear();spent.clear();actions.clear();events.length=0;pending=null;
     if(el('sourceModal').open)el('sourceModal').close();
     if(el('reportModal').open)el('reportModal').close();
     el('freePlacement').checked=false;updateOverride();oldReset();
   };
-  window.AdvancedCombat={speed,remaining,canMove,consume,fmt,isFree:()=>override};
+  window.AdvancedCombat={speed,maxSpeed,remaining,canMove,consume,fmt,action,chooseAction,isFree:()=>override};
   sync();
 })();
