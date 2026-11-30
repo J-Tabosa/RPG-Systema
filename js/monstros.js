@@ -561,12 +561,13 @@ function importarMonstroJSON(event) {
       const dados = JSON.parse(e.target.result);
       if(dados?.schema===RPGMonsterCollections.schema){
         const counts=RPGMonsterCollections.validate(dados);
-        if(!confirm('Importar '+dados.monstros.length+' criaturas das coleções locais? Fichas existentes com o mesmo ID serão preservadas.'))return;
+        const localized=dados.localization?.locale==='pt-BR'&&dados.localization?.version===1;
+        if(!confirm(localized?'Importar '+dados.monstros.length+' criaturas e atualizar nomes e campos traduzidos ainda iguais aos originais? Personalizações, imagens e estatísticas serão preservadas.':'Importar '+dados.monstros.length+' criaturas das coleções locais? Fichas existentes com o mesmo ID serão preservadas.'))return;
         const result=RPGMonsterCollections.importLocal(dados);
         pastas=result.folders;
         pastaAtiva=Object.keys(counts)[0]||'base';
         await carregarMonstros();renderizarPastas();await renderizarListaMonstros();
-        toast(result.added+' monstros adicionados; '+result.skipped+' existentes preservados.');return;
+        toast(result.added+' monstros adicionados; '+(result.updated||0)+' atualizados; '+result.skipped+' existentes preservados.');return;
       }
       
       if (dados && dados.monstros && Array.isArray(dados.monstros)) {
