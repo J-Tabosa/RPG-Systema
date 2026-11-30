@@ -8,6 +8,7 @@
   const itemUrl = new URL('../data/itens.json', scriptUrl).href;
   const itemSupplementUrl = new URL('../data/itens-suplementos.json', scriptUrl).href;
   const spellUrl = new URL('../data/magias.json', scriptUrl).href;
+  const geometryUrl = new URL('../data/magias-geometria.json', scriptUrl).href;
 
   const BASE_SCHOOLS = [
     { id:'abjuracao', label:'Abjuração', icon:'ti-shield', color:'#6f8fb3' },
@@ -98,8 +99,12 @@
   }
 
   async function getMagias() {
-    const [base, custom] = await Promise.all([readBase(spellUrl, 'spells'), Promise.resolve(readLocal(SPELL_KEY))]);
-    return mergeCatalog(base, custom);
+    const [base, custom, geometry] = await Promise.all([readBase(spellUrl, 'spells'), Promise.resolve(readLocal(SPELL_KEY)), fetch(geometryUrl,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Geometria indisponível');return r.json();}).catch(e=>{console.warn(e);return {entries:{}};})]);
+    const migrated=base.map(entry=>{
+      const g=geometry.entries?.[entry.id];
+      return g?{...entry,alcance:g.alcance,area:g.area,geometriaStatus:g.status}:entry;
+    });
+    return mergeCatalog(migrated, custom);
   }
 
   async function getSpellSchools() {
@@ -313,7 +318,7 @@
     if (!area || !area.forma || area.forma === 'nenhuma') return 'Sem área';
     const labels = {
       esfera: 'Esfera', cone: 'Cone', cubo: 'Cubo', cilindro: 'Cilindro',
-      linha: 'Linha', emanacao: 'Emanação', quadrado: 'Quadrado'
+      linha: 'Linha', emanacao: 'Emanação', quadrado: 'Quadrado', retangulo: 'Retângulo'
     };
     const parts = [labels[area.forma] || area.forma];
     const unit = area.unidade || 'm';
