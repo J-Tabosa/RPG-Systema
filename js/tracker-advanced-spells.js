@@ -282,12 +282,21 @@
     if(!stroke&&e.buttons)return; // Right/middle drag remains camera navigation.
     e.stopImmediatePropagation();
     const p=map.point(e),cell=p&&map.cellAt(p.x,p.y);
-    if(coverMode&&stroke&&stroke.id===e.pointerId&&cell){paint(cell,stroke.last);stroke.last=cell;}
+    if(coverMode&&stroke&&stroke.id===e.pointerId){
+      const samples=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[];
+      for(const sample of [...samples,e]){
+        const p=map.point(sample),next=p&&map.cellAt(p.x,p.y);
+        if(next&&(!stroke.last||key(next)!==key(stroke.last)))paint(next,stroke.last);
+        stroke.last=next;
+      }
+    }
     else if(cast&&cell){aim=cell;redraw();}
   },true);
   for(const event of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(event,e=>{
     if(!stroke||stroke.id!==e.pointerId)return;
-    e.stopImmediatePropagation();stroke=null;if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);
+    e.stopImmediatePropagation();
+    if(event==='pointerup'&&coverMode){const p=map.point(e),cell=p&&map.cellAt(p.x,p.y);if(cell&&(!stroke.last||key(cell)!==key(stroke.last)))paint(cell,stroke.last);}
+    stroke=null;if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);
   },true);
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&(cast||coverMode)&&!el('spellResolve').open){cancelCast();setCover(false);}
