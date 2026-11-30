@@ -224,6 +224,14 @@
   </div>
 </div>
 
+<dialog id="spellInspectModal" aria-labelledby="spellInspectTitle" style="width:min(720px,94vw);max-height:88dvh;overflow:auto;margin:auto;padding:22px;border:1px solid var(--gold);border-radius:8px;background:var(--card);color:var(--text)">
+  <h3 id="spellInspectTitle" style="color:var(--gold);font-family:Cinzel,serif;margin:0 0 8px"></h3>
+  <p id="spellInspectMeta" style="font-size:13px;color:var(--muted);margin:0 0 14px"></p>
+  <div id="spellInspectBody" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:16px"></div>
+  <p id="spellInspectNote" role="status" style="color:var(--muted);font-size:12px;margin-top:14px"></p>
+  <div class="modal-actions"><button class="btn primary" type="button" onclick="document.getElementById('spellInspectModal').close()">Fechar</button></div>
+</dialog>
+<style>#spellInspectModal::backdrop{background:rgba(0,0,0,.7)}</style>
 <script src="../js/catalogo.js" defer></script>
 <script src="../js/ficha.js" defer></script>
 <script src="../js/ficha-catalogos.js" defer></script>
