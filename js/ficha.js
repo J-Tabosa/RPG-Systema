@@ -830,9 +830,9 @@ async function renderEditor() {
         return `
         <div class="spell-item" id="spitem_${i}">
           <div class="spell-item-info">
-            <div class="spell-item-name" style="cursor:pointer" onclick="document.getElementById('spitem_${i}').classList.toggle('expanded')">${sp.name}</div>
-            <div class="spell-item-meta">${[sp.school, sp.cast, sp.range, sp.aoe, sp.duration].filter(Boolean).join(" · ")}</div>
-            ${sp.desc ? `<div class="spell-item-desc">${sp.desc}</div><span class="expand-toggle" onclick="document.getElementById('spitem_${i}').classList.toggle('expanded')">▸ detalhes</span>` : ""}
+            <div class="spell-item-name" style="cursor:pointer" role="button" tabindex="0" onclick="inspectSpell(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectSpell(${i})}">${spellSafeText(sp.name)}</div>
+            <div class="spell-item-meta">${spellSafeText([sp.school, sp.cast, sp.range, sp.aoe, sp.duration].filter(Boolean).join(" · "))}</div>
+            <button type="button" class="btn xs text print-hidden" onclick="inspectSpell(${i})"><i class="ti ti-book"></i> Inspecionar magia</button>
           </div>
           <div style="display:flex;gap:4px;flex-shrink:0">
             <button class="btn xs print-hidden" onclick="editSpell(${i})"><i class="ti ti-edit"></i></button>
@@ -1325,6 +1325,42 @@ function toggleSlot(si, di) {
 }
 
 // ── MAGIAS ──────────────────────────────────────────────────────────────────
+function spellSafeText(value) {
+  return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+let spellInspectionRequest=0;
+let spellInspectionLibrary=null;
+function spellIdentityText(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();}
+function resolveInspectionSpell(sp,items){
+  if(sp.catalogId){const direct=items.find(m=>m.id===sp.catalogId);if(direct)return direct;}
+  if(sp.manualDescription)return null;
+  const matches=items.filter(m=>spellIdentityText(m.nome)===spellIdentityText(sp.name)&&Number(m.nivel)===Number(sp.level||0));
+  if(matches.length===1)return matches[0];
+  return null;
+}
+async function inspectSpell(index){
+  const sp=getFicha()?.spells?.[index];if(!sp)return;
+  const request=++spellInspectionRequest;
+  const modal=document.getElementById('spellInspectModal'),title=document.getElementById('spellInspectTitle'),meta=document.getElementById('spellInspectMeta'),body=document.getElementById('spellInspectBody'),note=document.getElementById('spellInspectNote');
+  title.textContent=sp.name||'Magia';
+  meta.textContent=[Number(sp.level)?sp.level+'º nível':'Truque',sp.school,sp.cast,sp.range,sp.aoe,sp.duration].filter(Boolean).join(' · ');
+  const snapshot=sp.manualDescription?sp.desc:window.RPGCatalogo.formatSpellDescription(sp.structured||sp);
+  body.textContent=snapshot||sp.desc||'Sem descrição cadastrada.';
+  note.textContent='Consultando o glossário…';
+  if(!modal.open)modal.showModal();
+  if(sp.manualDescription){note.textContent='Descrição personalizada da ficha.';return;}
+  try{
+    if(!spellInspectionLibrary)spellInspectionLibrary=RPGCatalogo.getMagias().catch(e=>{spellInspectionLibrary=null;throw e;});
+    const items=await spellInspectionLibrary;
+    if(request!==spellInspectionRequest||!modal.open)return;
+    const found=resolveInspectionSpell(sp,items);
+    if(found){
+      body.textContent=RPGCatalogo.formatSpellDescription(found)||snapshot||'Sem descrição cadastrada.';
+      meta.textContent=[Number(found.nivel)?found.nivel+'º nível':'Truque',found.escola,RPGCatalogo.formatCasting(found.conjuracao),RPGCatalogo.formatRange(found.alcance),RPGCatalogo.formatArea(found.area),RPGCatalogo.formatDuration(found.duracao)].filter(Boolean).join(' · ');
+      note.textContent=found.textoStatus==='revisar-fonte'?'Atenção: texto com alerta de revisão ou referência a tabela/bloco do livro.':'Descrição do glossário · '+((found.fontes||[]).join(' · ')||found.origem||'Personalizada');
+    }else note.textContent='Descrição armazenada na ficha; nenhuma correspondência única no glossário.';
+  }catch(e){if(request===spellInspectionRequest&&modal.open)note.textContent='Glossário indisponível; exibindo a cópia armazenada na ficha.';}
+}
 function openAddSpell() {
   editingSpell = null;
   document.getElementById("mSpellTitle").textContent = "Adicionar Magia";
@@ -1369,9 +1405,10 @@ function confirmSpell() {
     if (editingSpell !== null) {
       const previous=f.spells[editingSpell];
       f.spells[editingSpell] = {...previous,...sp};
+      if(previous?.desc!==sp.desc){f.spells[editingSpell].manualDescription=true;f.spells[editingSpell].descricaoCompleta=sp.desc;f.spells[editingSpell].escalonamento='';}
       if(previous?.range!==sp.range||previous?.aoe!==sp.aoe){delete f.spells[editingSpell].alcance;delete f.spells[editingSpell].area;delete f.spells[editingSpell].catalogId;}
     }
-    else f.spells.push(sp);
+    else f.spells.push({...sp,manualDescription:true});
     f.spells.sort((a, b) => a.level - b.level);
   });
   closeM("mSpell"); renderEditor(); toast(editingSpell !== null ? "Magia atualizada!" : "Magia adicionada!"); editingSpell = null;
