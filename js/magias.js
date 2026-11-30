@@ -37,7 +37,7 @@ function escaparHTML(valor = '') {
 }
 function nivelLabel(nivel) { return Number(nivel) === 0 ? 'Truque' : `${nivel}º nível`; }
 function areaLabel(forma) {
-  return { nenhuma: 'Sem área', esfera: 'Esfera', cone: 'Cone', cubo: 'Cubo', cilindro: 'Cilindro', linha: 'Linha', emanacao: 'Emanação', quadrado: 'Quadrado' }[forma] || forma || 'Sem área';
+  return { nenhuma: 'Sem área', esfera: 'Esfera', cone: 'Cone', cubo: 'Cubo', cilindro: 'Cilindro', linha: 'Linha', emanacao: 'Emanação', quadrado: 'Quadrado', retangulo: 'Retângulo' }[forma] || forma || 'Sem área';
 }
 function schoolColor(escola) {
   return ESCOLAS.find(e => e.label === escola)?.color || SCHOOL_COLORS[escola] || '#9d76cf';
@@ -82,6 +82,9 @@ function magiaParaFormatoDaFicha(magia) {
     : descricao;
   return {
     catalogId: magia.id,
+    alcance: RPGCatalogo.clone(magia.alcance || {}),
+    area: RPGCatalogo.clone(magia.area || {}),
+    resolucao: RPGCatalogo.clone(magia.resolucao || {}),
     name: magia.nome,
     level: Math.max(0, Math.min(9, Number(magia.nivel) || 0)),
     school: magia.escola || '',
@@ -412,6 +415,7 @@ function abrirDetalhes(id) {
         <div><span>Dano</span><strong>${escaparHTML([res.dano, res.tipoDano].filter(Boolean).join(' ') || '—')}</strong></div>
         <div><span>Cura</span><strong>${escaparHTML(res.cura || '—')}</strong></div>
       </div>${res.efeito ? `<p style="margin-top:8px">${escaparHTML(res.efeito)}</p>` : ''}</section>
+      ${magia.geometriaStatus === 'revisar-variante' ? '<p style="color:var(--gold)">Geometria variável ou pendente de revisão: confirme as dimensões no texto da magia.</p>' : ''}
       <section class="detail-section spell-rules-section"><h3><i class="ti ti-notes"></i> Regras da magia</h3><p class="spell-rules-text">${escaparHTML(regrasCompletas)}</p></section>
       ${magia.escalonamento ? `<section class="detail-section"><h3><i class="ti ti-trending-up"></i> Em níveis superiores</h3><p>${escaparHTML(magia.escalonamento)}</p></section>` : ''}
       <section class="detail-section"><h3><i class="ti ti-info-circle"></i> Origem e classes</h3><p><strong>${escaparHTML((magia.fontes || []).join(' · ') || magia.origem || '—')}</strong><br>${escaparHTML((magia.classes || []).join(', ') || 'Classes não especificadas')}</p></section>
@@ -602,6 +606,7 @@ function lerMagiaEditor() {
       efeito: document.getElementById('spEdEfeito').value.trim()
     },
     area: areaDoEditor(),
+    geometriaStatus: 'personalizado',
     escalonamento: document.getElementById('spEdEscala').value.trim(),
     descricao: document.getElementById('spEdDescricao').value.trim(),
     descricaoCompleta: document.getElementById('spEdDescricaoCompleta').value.trim(),
