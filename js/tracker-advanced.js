@@ -82,13 +82,21 @@
       return;
     }
     const axial=p=>({q:p.col-(p.row-(p.row%2))/2,r:p.row});
-    const u=axial(a),v=axial(b);
+    const u=axial(a),v=axial(b),dirs=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+    let current=u;
     for(let i=1;i<=n;i++){
-      const t=i/n, q=u.q+(v.q-u.q)*t, r=u.r+(v.r-u.r)*t, z=-q-r;
-      let iq=Math.round(q),ir=Math.round(r),iz=Math.round(z);
-      const dq=Math.abs(iq-q),dr=Math.abs(ir-r),dz=Math.abs(iz-z);
-      if(dq>dr&&dq>dz)iq=-ir-iz;else if(dr>dz)ir=-iq-iz;
-      visit({col:iq+(ir-(ir%2))/2,row:ir});
+      const t=i/n, q=u.q+(v.q-u.q)*t, r=u.r+(v.r-u.r)*t;
+      let best=null,bestError=Infinity;
+      // Follow a shortest route near the straight line, but never leave the board at its staggered edges.
+      for(const [dq,dr] of dirs){
+        const next={q:current.q+dq,r:current.r+dr};
+        const p={col:next.q+(next.r-(next.r%2))/2,row:next.r};
+        if(!inside(p.col,p.row)||steps(p,b)!==n-i)continue;
+        const x=next.q-q,y=next.r-r,error=x*x+y*y+(x+y)*(x+y);
+        if(error<bestError){best={next,p};bestError=error;}
+      }
+      if(!best)throw new Error('Trajeto hexagonal inválido');
+      current=best.next;visit(best.p);
     }
   }
   function movementCost(id,a,b){
