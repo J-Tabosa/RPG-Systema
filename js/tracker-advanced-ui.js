@@ -114,4 +114,60 @@
   simplify();toolIndicators();
   // A single focus selector and explicit round counter; no turn gate on movement.
   const oldBar=renderBar;renderBar=function(){oldBar();const c=combatants[currentTurn];el('turnInfo').textContent=c?'Foco: '+c.name+' · movimento livre por rodada':'Nenhum combate ativo';};renderBar();
+  // Import selector: searchable across the entire collection or inside one folder.
+  const search=el('quickImportSearch'),wrap=el('quickImportSearchWrap'),root=el('importModalContent');
+  const normal=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const folderOf=f=>f.folder||f.pasta||'base';
+  function folderLabels(){
+    const labels={base:'Base',manual_monstros_expanded:'Manual dos Monstros — Expanded 5.5e',multiverso_mordenkainen:'Multiverso Mordenkainen'};
+    try{for(const p of JSON.parse(localStorage.getItem('rpg_monstros_pastas')||'[]'))labels[p.id]=p.nome||p.id;}catch(e){}
+    return labels;
+  }
+  function folderButton(folder,count,labels){const b=make('button','btn quick-folder');b.type='button';b.append(glyph('ti-folder'),make('span','',labels[folder]||folder),make('small','',String(count)));b.addEventListener('click',()=>{search.value='';showMonstersInFolder(folder);});return b;}
+  function renderImportResults(items,type){
+    const labels=folderLabels(),q=normal(search.value),hits=items.filter(f=>normal(f.name).includes(q)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt-BR'));
+    if(!hits.length){root.append(make('p','empty-state','Nenhuma ficha encontrada.'));return;}
+    for(const f of hits){
+      const actual=type||(f.type==='monster'?'monster':f.type==='npc'||f.type==='neutral'?'neutral':'player');
+      const color=actual==='monster'?'#c05050':actual==='neutral'?'#6698ce':'#4a9c2e';
+      const row=make('div','fii quick-import-row'),avatar=make('div','fii-av',String(f.name||'?')[0].toUpperCase());
+      avatar.dataset.portrait=String(f.id).replace(/[^a-zA-Z0-9_-]/g,'');avatar.style.color=color;avatar.style.borderColor=color;avatar.style.background=color+'22';
+      const info=make('div','fii-info'),name=make('div','fii-name',f.name);name.style.color=color;info.append(name,make('div','fii-sub',[f.race||f.class,actual==='monster'?(labels[folderOf(f)]||folderOf(f)):null].filter(Boolean).join(' · ')));
+      const count=combatants.filter(c=>c.fichaId===f.id).length,stats=make('span','quick-import-stats','HP '+(f.combat?.find(x=>x.id==='hpmax')?.val??20)+' · CA '+(f.combat?.find(x=>x.id==='ca')?.val??10));
+      info.append(stats);if(count)info.append(make('small','quick-import-count',count+'× no combate'));
+      const buttons=make('div','quick-import-buttons');
+      if(count){const minus=button('ti-minus','','danger',()=>removeImportedFicha(f.id));minus.setAttribute('aria-label','Remover '+f.name);buttons.append(minus);}
+      const plus=button('ti-plus','','',()=>importFicha(f.id,actual));plus.setAttribute('aria-label','Adicionar '+f.name);buttons.append(plus);row.append(avatar,info,buttons);root.append(row);
+    }
+  }
+  function renderSelector(){
+    const {screen,folderName}=lastModalState,all=loadAllFichas(),q=normal(search.value),labels=folderLabels();
+    root.replaceChildren();wrap.hidden=false;el('btnBackImport').style.display=screen==='menu'?'none':'inline-block';
+    if(screen==='menu'){
+      el('importModalDesc').textContent='Escolha o tipo de combatente ou pesquise pelo nome.';
+      if(q){renderImportResults(all);return;}
+      for(const [type,icon,fn] of [['Jogadores','ti-user',showPlayersImport],['NPCs','ti-users',showNpcsImport],['Monstros','ti-ghost',showMonstersFolders]])root.append(button(icon,type,'quick-folder',()=>{search.value='';fn();}));
+      return;
+    }
+    const monsters=all.filter(f=>f.type==='monster');
+    if(screen==='folders'){
+      el('importModalDesc').textContent='Coleções de monstros · pesquise em todas as pastas.';
+      if(q){renderImportResults(monsters,'monster');return;}
+      const folders=new Map(Object.keys(labels).map(k=>[k,0]));
+      for(const f of monsters){const k=folderOf(f);folders.set(k,(folders.get(k)||0)+1);}
+      for(const [k,count] of folders)root.append(folderButton(k,count,labels));
+      return;
+    }
+    if(screen==='folder-detail'){el('importModalDesc').textContent=labels[folderName]||folderName;root.append(button('ti-arrow-left','Voltar para coleções','',()=>{search.value='';showMonstersFolders();}));renderImportResults(monsters.filter(f=>folderOf(f)===folderName),'monster');return;}
+    const player=screen==='players';el('importModalDesc').textContent=player?'Fichas de jogadores':'Fichas de NPCs';
+    renderImportResults(all.filter(f=>player?(f.type==='player'||!f.type):['neutral','npc'].includes(f.type)),player?'player':'neutral');
+  }
+  function go(screen,folderName=null){if(lastModalState.screen!==screen||lastModalState.folderName!==folderName)search.value='';lastModalState={screen,folderName};renderSelector();}
+  renderImportSelection=function(){go('menu');};
+  showPlayersImport=function(){go('players');};
+  showNpcsImport=function(){go('npcs');};
+  showMonstersFolders=function(){go('folders');};
+  showMonstersInFolder=function(folder){go('folder-detail',folder);};
+  refreshImportModalView=function(){renderSelector();};
+  search.addEventListener('input',renderSelector);
 })();
