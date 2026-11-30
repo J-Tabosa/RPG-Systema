@@ -78,7 +78,7 @@
     const n=steps(a,b);
     if(!n)return;
     if(settings.type==='square'){
-      for(let i=1;i<=n;i++)visit({col:Math.round(a.col+(b.col-a.col)*i/n),row:Math.round(a.row+(b.row-a.row)*i/n)});
+      for(let i=1;i<=n;i++)if(visit({col:Math.round(a.col+(b.col-a.col)*i/n),row:Math.round(a.row+(b.row-a.row)*i/n)})===false)return;
       return;
     }
     const axial=p=>({q:p.col-(p.row-(p.row%2))/2,r:p.row});
@@ -96,7 +96,7 @@
         if(error<bestError){best={next,p};bestError=error;}
       }
       if(!best)throw new Error('Trajeto hexagonal inválido');
-      current=best.next;visit(best.p);
+      current=best.next;if(visit(best.p)===false)return;
     }
   }
   function movementCost(id,a,b){
@@ -284,6 +284,45 @@
     lastMove=n+' célula'+(n===1?'':'s')+' / '+rules.fmt(cost)+' m'+(rules.isFree()?' (reposicionamento livre)':' gastos')+(difficult?' · '+difficult+' célula(s) de terreno difícil':'');
     drawTokens();
   }
+  // A gesture is a sequence of steps, not a teleport to its final pointer position.
+  function walkSegment(state,p){
+    if(!p||!inside(p.col,p.row)||!positions.has(state.id))return;
+    const old=positions.get(state.id);
+    if(cellKey(old)===cellKey(p))return;
+    let blocked='';
+    routeCells(old,p,next=>{
+      const difficult=terrain.has(cellKey(next))&&!rules.isFree();
+      const cost=settings.meters*(difficult?2:1);
+      blocked=rules.canMove(state.id,cost);
+      if(blocked)return false;
+      positions.set(state.id,{col:next.col,row:next.row});
+      rules.consume(state.id,cost);
+      state.cells++;state.cost+=rules.isFree()?0:cost;
+      if(difficult)state.difficult++;
+      return true;
+    });
+    selected=state.id;
+    lastMove=state.cells+' célula(s) no trajeto · '+rules.fmt(state.cost)+' m gastos'+(state.difficult?' · '+state.difficult+' difícil(is)':'')+(blocked?' · '+blocked:'');
+    drawTokens();
+    const path=el('mapTarget');
+    set(path,{d:shape(p.col,p.row),fill:blocked?'#c0392b':'#d4a843',stroke:blocked?'#a02828':'#9b6913'});
+  }
+  function samples(event){
+    const coalesced=typeof event.getCoalescedEvents==='function'?event.getCoalescedEvents():[];
+    return coalesced.length?[...coalesced,event]:[event];
+  }
+  function tracePointer(state,event){
+    for(const sample of samples(event)){
+      const p=point(sample),cell=p&&cellAt(p.x,p.y);
+      if(!cell){if(state.kind==='paint')state.last=null;continue;}
+      if(state.kind==='paint'){
+        if(!state.last||cellKey(cell)!==cellKey(state.last))paintCell(cell,state.last);
+        state.last=cell;
+      }else if(state.kind==='token'){
+        if(!state.last||cellKey(state.last)!==cellKey(cell)){walkSegment(state,cell);state.last=cell;}
+      }
+    }
+  }
   function drawImage() {
     const n=el('mapImage');
     if(!image){n.removeAttribute('href');set(n,{width:0,height:0});return;}
@@ -381,7 +420,7 @@
       drag={pointer:event.pointerId,kind:'paint',last:cell};paintCell(cell,null);
     }else if(token){
       const id=token.getAttribute('data-id');select(id);
-      drag={pointer:event.pointerId,kind:'token',id,start:p};
+      drag={pointer:event.pointerId,kind:'token',id,start:p,last:positions.get(id),cells:0,cost:0,difficult:0};
     }else{drag=pan();drag.clickCell=true;drag.id=selected;}
     if(drag){svg.setPointerCapture(event.pointerId);event.preventDefault();}
   });
@@ -395,19 +434,7 @@
     const p=point(event);if(!p)return;
     if(drag.kind==='image'){
       image.x=drag.x+p.x-drag.start.x;image.y=drag.y+p.y-drag.start.y;drawImage();
-    }else if(drag.kind==='paint'){
-      const cell=cellAt(p.x,p.y);
-      if(cell&&(!drag.last||cellKey(cell)!==cellKey(drag.last)))paintCell(cell,drag.last);
-      drag.last=cell;
-    }else{
-      const cell=cellAt(p.x,p.y),old=positions.get(drag.id);
-      target(cell,drag.id);
-      const g=[...el('mapTokens').children].find(n=>n.getAttribute('data-id')===drag.id);
-      if(g&&old){
-        const dest=cell&&!rules.canMove(drag.id,movementCost(drag.id,old,cell).cost)?cell:old;
-        const mid=center(dest.col,dest.row);g.setAttribute('transform','translate('+mid.x+' '+mid.y+')');
-      }
-    }
+    }else tracePointer(drag,event);
   });
   function finish(event,cancel){
     if(!drag||drag.pointer!==event.pointerId)return;
@@ -418,13 +445,13 @@
       return;
     }
     const p=point(event),cell=p&&cellAt(p.x,p.y);
-    if(active.kind==='paint')return;
+    if(active.kind==='paint'){if(!cancel)tracePointer(active,event);return;}
     if(active.kind==='pan'){
       if(!cancel&&!active.moved&&active.clickCell&&active.id&&cell)move(active.id,cell);
       return;
     }
-    if(!cancel&&cell&&Math.hypot(p.x-active.start.x,p.y-active.start.y)>2)move(active.id,cell);
-    else drawTokens();
+    if(!cancel)tracePointer(active,event);
+    target(null);drawTokens();
   }
   svg.addEventListener('pointerup',e=>finish(e,false));
   svg.addEventListener('pointercancel',e=>finish(e,true));
