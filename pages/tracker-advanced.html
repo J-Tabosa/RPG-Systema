@@ -86,7 +86,7 @@
         <div class="round-badge" id="roundBadge">Rodada 1</div>
         <div class="turn-info" id="turnInfo">Nenhum combate ativo</div>
         <button class="btn sm" onclick="prevTurn()" id="btnPrev" disabled>
-          ← Voltar
+          ← Selecionar anterior
         </button>
         <button
           class="btn sm primary"
@@ -94,7 +94,7 @@
           id="btnNext"
           disabled
         >
-          Próximo →
+          Próxima rodada →
         </button>
       </div>
 
@@ -190,11 +190,11 @@
     <label>X <input id="imageX" type="number" step="1" value="0" disabled></label>
     <label>Y <input id="imageY" type="number" step="1" value="0" disabled></label>
     <label>Traçado <select id="gridColor"><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
-    <button class="btn sm danger" id="mapRemove" type="button" disabled>Retirar PNG</button>
+    <label class="image-auto-grid"><input type="checkbox" id="imageAutoGrid" checked> Ajustar grid ao importar PNG</label><button class="btn sm" id="imageFitGrid" type="button" disabled><i class="ti ti-maximize"></i> Ajustar grid à imagem</button><button class="btn sm danger" id="mapRemove" type="button" disabled>Retirar PNG</button>
   </div>
 </section>
     <section id="mapPanel-cover" class="map-config-panel" hidden><div class="map-tools terrain-tools"><button class="btn sm" id="coverPaint" type="button" aria-pressed="false"><i class="ti ti-wall"></i> Cobertura</button><select id="coverType" aria-label="Tipo de cobertura"><option value="2">Meia (+2)</option><option value="5">3/4 (+5)</option><option value="100">Total</option><option value="0">Apagar</option></select><button class="btn sm" id="coverClear" type="button">Limpar cobertura</button></div></section>
-    <section id="mapPanel-move" class="map-config-panel" hidden><div class="map-tools"><button class="btn sm" id="mapHand" type="button" aria-pressed="false" title="Arrastar a câmera"><i class="ti ti-hand-move"></i> Mão</button></div>  <div class="movement-controls"><label><input type="checkbox" id="freePlacement"> Reposicionar sem custo (mestre)</label><span id="freePlacementNote">Movimento limitado ao turno e à velocidade.</span></div>
+    <section id="mapPanel-move" class="map-config-panel" hidden><div class="map-tools"><button class="btn sm" id="mapHand" type="button" aria-pressed="false" title="Arrastar a câmera"><i class="ti ti-hand-move"></i> Mão</button></div>  <div class="movement-controls"><label><input type="checkbox" id="freePlacement"> Reposicionar sem custo (mestre)</label><span id="freePlacementNote">Cada combatente tem seu próprio deslocamento por rodada.</span></div>
 </section>
   </div>
   <div id="castBar" class="cast-bar" hidden><strong id="castName"></strong><span id="castInfo"></span><label id="castRotationLabel" hidden>Rotação <input id="castRotation" type="number" min="-360" max="360" step="15" value="0">°</label><button class="btn sm primary" id="castConfirm" disabled>Conjurar</button><button class="btn sm" id="castCancel">Cancelar</button></div><div id="mapViewport" class="map-viewport"><svg id="battleMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Grid de combate" tabindex="0"><defs><clipPath id="mapClip"><path id="mapClipShape"/></clipPath><pattern id="gridPattern" patternUnits="userSpaceOnUse"><path id="gridPatternLines" fill="none" stroke="#34302b" stroke-opacity=".55"/></pattern><pattern id="terrainHatch" patternUnits="userSpaceOnUse" width="8" height="8"><path d="M-2 2L2 -2M0 8L8 0M6 10L10 6" stroke="#7a431c" stroke-opacity=".65" stroke-width="1.4"/></pattern></defs><g clip-path="url(#mapClip)"><rect id="mapPaper" fill="#f8f6ef"/><image id="mapImage" preserveAspectRatio="xMinYMin meet"/><path id="terrainFill" fill="#c28539" fill-opacity=".46" pointer-events="none"/><path id="terrainTexture" fill="url(#terrainHatch)" pointer-events="none"/><rect id="gridLines" fill="url(#gridPattern)" pointer-events="none"/><path id="mapTarget" fill="#d4a843" fill-opacity=".28" stroke="#9b6913" stroke-width="2" pointer-events="none"/><g id="coverLayer" pointer-events="none"></g><g id="spellLayer" pointer-events="none"></g><g id="mapTokens"></g></g></svg></div>
@@ -402,7 +402,7 @@
           Escolha o tipo de combatente para importar.
         </p>
 
-        <div id="importModalContent"></div>
+        <div id="quickImportSearchWrap" hidden><label for="quickImportSearch">Pesquisar ficha por nome</label><input type="search" id="quickImportSearch" placeholder="Ex.: Goblin, Dragão..." autocomplete="off"></div><div id="importModalContent"></div>
 
         <div class="modal-actions" style="margin-top: 15px">
           <button
