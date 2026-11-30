@@ -46,7 +46,7 @@
     });
   }
   async function openPicker(id){
-    const c=get(id);if(!c)return;
+    const c=get(id);if(!c||c.dead||Number(c.hpCur)<=0)return;
     cancelCast();pickerId=id;const version=++request;
     el('spellPickerTitle').textContent='Magias e efeitos — '+c.name;
     el('spellSearch').value='';el('spellList').replaceChildren(make('p','Carregando grimório…'));
@@ -274,7 +274,7 @@
     if(e.button!==0||(!cast&&!coverMode))return;
     e.stopImmediatePropagation();e.preventDefault();
     const p=map.point(e),cell=p&&map.cellAt(p.x,p.y);
-    if(coverMode){if(settings.size*settings.zoom<3)return;stroke={id:e.pointerId,last:cell};paint(cell,null);}
+    if(coverMode){if(settings.size*settings.zoom<3)return;stroke={id:e.pointerId,last:cell,touchPending:e.pointerType==='touch'};if(!stroke.touchPending)paint(cell,null);}
     else if(cell){aim=cell;redraw();stroke={id:e.pointerId,last:null};}
     if(stroke)svg.setPointerCapture(e.pointerId);
   },true);
@@ -284,6 +284,7 @@
     e.stopImmediatePropagation();
     const p=map.point(e),cell=p&&map.cellAt(p.x,p.y);
     if(coverMode&&stroke&&stroke.id===e.pointerId){
+      if(stroke.touchPending){paint(stroke.last,null);stroke.touchPending=false;}
       const samples=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[];
       for(const sample of [...samples,e]){
         const p=map.point(sample),next=p&&map.cellAt(p.x,p.y);
@@ -296,16 +297,18 @@
   for(const event of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(event,e=>{
     if(!stroke||stroke.id!==e.pointerId)return;
     e.stopImmediatePropagation();
-    if(event==='pointerup'&&coverMode){const p=map.point(e),cell=p&&map.cellAt(p.x,p.y);if(cell&&(!stroke.last||key(cell)!==key(stroke.last)))paint(cell,stroke.last);}
+    if(event==='pointerup'&&coverMode){if(stroke.touchPending)paint(stroke.last,null);const p=map.point(e),cell=p&&map.cellAt(p.x,p.y);if(cell&&(!stroke.last||key(cell)!==key(stroke.last)))paint(cell,stroke.last);}
     stroke=null;if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);
   },true);
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&(cast||coverMode)&&!el('spellResolve').open){cancelCast();setCover(false);}
     if(e.key.toLowerCase()==='n'&&['spellPicker','spellSetup','spellResolve'].some(id=>el(id).open))e.stopImmediatePropagation();
   },true);
+  window.addEventListener('advanced-map-pinch-start',()=>{stroke=null;});
   window.addEventListener('advanced-map-view',()=>{coverDraw();redraw();});
   window.addEventListener('advanced-map-tokens',redraw);
   const prevRender=render;render=function(){prevRender();renderButtons();};
   const prevReset=resetCombat;resetCombat=function(){cancelCast();setCover(false);prevReset();};
+  window.AdvancedSpells={openPicker,cancelCast,setCover};
   renderButtons();
 })();
