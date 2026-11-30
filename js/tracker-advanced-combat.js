@@ -74,7 +74,6 @@
     const c=combatants.find(c=>c.id===id);
     if(c)el('editSpeed').value=speed(c);
   };
-  oldSave;
   saveEdit=function(){
     const c=combatants.find(c=>c.id===editId);
     if(c)c.advancedSpeed=speedValue(el('editSpeed').value,speed(c));
@@ -124,7 +123,7 @@
   }
   applyDmg=openSource;
   el('sourceCancel').addEventListener('click',()=>el('sourceModal').close());
-  el('sourceModal').addEventListener('close',()=>{pending=null;});
+  el('sourceModal').addEventListener('close',()=>{if(!el('sourceModal').open)pending=null;});
   // Avoid existing global N shortcut while dialogs are open.
   document.addEventListener('keydown',e=>{
     if((el('sourceModal').open||el('reportModal').open)&&e.key.toLowerCase()==='n')e.stopImmediatePropagation();
