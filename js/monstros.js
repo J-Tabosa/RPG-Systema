@@ -436,7 +436,7 @@ async function visualizarMonstro(id){
             ${avatarImg ? `<img src="${avatarImg}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);">` : ''}
             <div>
               <h2 class="dnd-red-title" style="margin:0;">${m.name}</h2>
-              <div class="dnd-meta-line">${m.tamanho || 'Médio'} · ${m.race || 'Monstro'} · ${m.alignment || 'Neutro'} — ND ${m.level}</div>
+              <div class="dnd-meta-line">${normalizarTamanhoMonstro(m.tamanho||m.size)} · ${m.race || 'Monstro'} · ${m.alignment || 'Neutro'} — ND ${m.level}</div>
             </div>
           </div>
           
@@ -658,6 +658,10 @@ function editarMonstro(id){
   mostrarFormulario(m);
 }
 
+function normalizarTamanhoMonstro(value){
+  const k=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  return ({miudo:'Miúdo',tiny:'Miúdo',pequeno:'Pequeno',small:'Pequeno',medio:'Médio',medium:'Médio',grande:'Grande',large:'Grande',enorme:'Enorme',huge:'Enorme',imenso:'Imenso',colossal:'Imenso',gargantuan:'Imenso',gigantesco:'Imenso'})[k]||'Médio';
+}
 async function mostrarFormulario(mon = null){
   const container = document.getElementById('bestiaryMain');
   const getCombatVal = (lbl, def) => mon ? (mon.combat.find(c => c.label === lbl || c.id === lbl)?.val || def) : def;
@@ -699,12 +703,7 @@ async function mostrarFormulario(mon = null){
             <div class="form-field">
               <label>Tamanho</label>
               <select id="mFormSize">
-                <option value="Miúdo" ${mon && mon.tamanho === 'Miúdo' ? 'selected' : ''}>Miúdo</option>
-                <option value="Pequeno" ${mon && mon.tamanho === 'Pequeno' ? 'selected' : ''}>Pequeno</option>
-                <option value="Médio" ${mon && (!mon.tamanho || mon.tamanho === 'Médio') ? 'selected' : ''}>Médio</option>
-                <option value="Grande" ${mon && mon.tamanho === 'Grande' ? 'selected' : ''}>Grande</option>
-                <option value="Enorme" ${mon && mon.tamanho === 'Enorme' ? 'selected' : ''}>Enorme</option>
-                <option value="Colossal" ${mon && mon.tamanho === 'Colossal' ? 'selected' : ''}>Colossal</option>
+                ${['Miúdo','Pequeno','Médio','Grande','Enorme','Imenso'].map(size=>`<option value="${size}" ${normalizarTamanhoMonstro(mon?.tamanho||mon?.size)===size?'selected':''}>${size}</option>`).join('')}
               </select>
             </div>
             <div class="form-field">
