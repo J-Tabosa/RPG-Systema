@@ -1,0 +1,27 @@
+name: QA V0.11 areas
+on:
+  push:
+    branches: ["qa/v0.11-areas"]
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Test compact interface and real touch pinch
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/rpg-http.log 2>&1 &
+          python qa/areas_test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: areas-qa
+          path: qa-evidence/
