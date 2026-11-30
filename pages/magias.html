@@ -64,7 +64,7 @@
       <div class="filter-group"><label>Classe</label><select id="classFilter" onchange="filtrarMagias()"><option value="todas">Todas</option></select></div>
       <div class="filter-group"><label>Fonte</label><select id="sourceFilter" onchange="filtrarMagias()"><option value="todas">Todas</option></select></div>
       <div class="filter-group"><label>Ordenar</label><select id="sortFilter" onchange="filtrarMagias()"><option value="nivel">Nível</option><option value="escola">Escola</option><option value="nome">A–Z</option></select></div>
-      <div class="filter-group"><label>Área</label><select id="areaFilter" onchange="filtrarMagias()"><option value="todos">Todas</option><option value="nenhuma">Sem área</option><option value="esfera">Esfera</option><option value="cone">Cone</option><option value="cubo">Cubo</option><option value="cilindro">Cilindro</option><option value="linha">Linha</option><option value="emanacao">Emanação</option><option value="quadrado">Quadrado</option></select></div>
+      <div class="filter-group"><label>Área</label><select id="areaFilter" onchange="filtrarMagias()"><option value="todos">Todas</option><option value="nenhuma">Sem área</option><option value="esfera">Esfera</option><option value="cone">Cone</option><option value="cubo">Cubo</option><option value="cilindro">Cilindro</option><option value="linha">Linha</option><option value="emanacao">Emanação</option><option value="quadrado">Quadrado</option><option value="retangulo">Retângulo</option></select></div>
       <button class="btn sm" onclick="limparFiltros()"><i class="ti ti-filter-off"></i> Limpar</button>
       <button class="btn sm" onclick="abrirImportadorMagias()"><i class="ti ti-file-import"></i> Importar JSON</button>
       <input type="file" id="spellImportInput" accept=".json,application/json" hidden onchange="importarMagiasJSON(event)">
@@ -122,7 +122,7 @@
       <div class="form-field"><label>Tempo — unidade</label><select id="spEdCastUnidade"><option value="acao">Ação</option><option value="bonus">Ação bônus</option><option value="reacao">Reação</option><option value="minuto">Minuto</option><option value="hora">Hora</option></select></div>
       <div class="form-field span-2"><label>Gatilho da reação / observação</label><input id="spEdGatilho" type="text" placeholder="Opcional"></div>
       <div class="form-field"><label>Tipo de alcance</label><select id="spEdRangeTipo" onchange="atualizarEstadoAlcance()"><option value="distancia">Distância</option><option value="pessoal">Pessoal</option><option value="toque">Toque</option><option value="visao">Visão</option><option value="ilimitado">Ilimitado</option><option value="especial">Especial</option></select></div>
-      <div class="form-field"><label>Distância</label><input id="spEdRangeDist" type="number" min="0" step="0.5" value="0"></div>
+      <div class="form-field"><label>Alcance da conjuração</label><input id="spEdRangeDist" type="number" min="0" step="any" value="0"></div>
       <div class="form-field"><label>Unidade</label><select id="spEdRangeUnit"><option value="m">metros</option><option value="quadrados">quadrados</option><option value="km">quilômetros</option></select></div>
       <div class="form-field"><label>Alvo</label><input id="spEdAlvo" type="text" placeholder="Uma criatura / ponto / objeto..."></div>
     </div>
@@ -155,9 +155,9 @@
     <div class="catalog-section-label spell-form-section">Área de efeito</div>
     <div class="spell-geometry-editor">
       <div class="catalog-form-grid">
-        <div class="form-field"><label>Forma</label><select id="spEdAreaForma" onchange="atualizarCamposGeometria()"><option value="nenhuma">Sem área</option><option value="esfera">Esfera</option><option value="cone">Cone</option><option value="cubo">Cubo</option><option value="cilindro">Cilindro</option><option value="linha">Linha</option><option value="emanacao">Emanação</option><option value="quadrado">Quadrado</option></select></div>
+        <div class="form-field"><label>Forma</label><select id="spEdAreaForma" onchange="atualizarCamposGeometria()"><option value="nenhuma">Sem área</option><option value="esfera">Esfera</option><option value="cone">Cone</option><option value="cubo">Cubo</option><option value="cilindro">Cilindro</option><option value="linha">Linha</option><option value="emanacao">Emanação</option><option value="quadrado">Quadrado</option><option value="retangulo">Retângulo</option></select></div>
         <div class="form-field"><label>Origem</label><select id="spEdAreaOrigem"><option value="ponto">Ponto escolhido</option><option value="conjurador">Conjurador</option><option value="alvo">Alvo</option></select></div>
-        <div class="form-field"><label>Raio</label><input id="spEdRaio" type="number" min="0" step="0.5" value="0"></div>
+        <div class="form-field"><label>Raio (metade do diâmetro)</label><input id="spEdRaio" type="number" min="0" step="0.5" value="0"></div>
         <div class="form-field"><label>Comprimento</label><input id="spEdComprimento" type="number" min="0" step="0.5" value="0"></div>
         <div class="form-field"><label>Largura</label><input id="spEdLargura" type="number" min="0" step="0.5" value="0"></div>
         <div class="form-field"><label>Altura</label><input id="spEdAltura" type="number" min="0" step="0.5" value="0"></div>
