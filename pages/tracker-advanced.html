@@ -282,7 +282,7 @@
               ><input type="number" id="newQty" value="1" min="1" max="30" />
             </div>
           </div>
-          <div class="form-field"><label for="newSpeed">Deslocamento (m)</label><input id="newSpeed" type="number" min="0" step="0.1" value="9"></div><div class="form-field"><label for="newCreatureSize">Tamanho</label><select id="newCreatureSize"><option value="1">Pequeno/Médio (1 célula)</option><option value="2">Grande (2 × 2)</option><option value="3">Enorme (3 × 3)</option><option value="4">Imenso (4 × 4)</option></select></div>
+          <div class="form-field"><label for="newSpeed">Deslocamento (m)</label><input id="newSpeed" type="number" min="0" step="0.1" value="9"></div><div class="form-field"><label for="newCreatureSize">Tamanho</label><select id="newCreatureSize"><option value="Miúdo">Miúdo (¼ célula)</option><option value="Pequeno">Pequeno (1 célula)</option><option value="Médio" selected>Médio (1 célula)</option><option value="Grande">Grande (2 × 2)</option><option value="Enorme">Enorme (3 × 3)</option><option value="Imenso">Imenso (4 × 4)</option></select></div>
           <button
             class="btn primary"
             style="width: 100%; margin-top: 2px"
@@ -372,7 +372,7 @@
             <label>CA</label><input type="number" id="editAC" min="1" />
           </div>
         </div>
-        <div class="form-field"><label for="editSpeed">Deslocamento (m)</label><input id="editSpeed" type="number" min="0" step="0.1" value="9"></div><div class="form-field"><label for="editCreatureSize">Tamanho</label><select id="editCreatureSize"><option value="1">Pequeno/Médio (1 célula)</option><option value="2">Grande (2 × 2)</option><option value="3">Enorme (3 × 3)</option><option value="4">Imenso (4 × 4)</option></select></div>
+        <div class="form-field"><label for="editSpeed">Deslocamento (m)</label><input id="editSpeed" type="number" min="0" step="0.1" value="9"></div><div class="form-field"><label for="editCreatureSize">Tamanho</label><select id="editCreatureSize"><option value="Miúdo">Miúdo (¼ célula)</option><option value="Pequeno">Pequeno (1 célula)</option><option value="Médio" selected>Médio (1 célula)</option><option value="Grande">Grande (2 × 2)</option><option value="Enorme">Enorme (3 × 3)</option><option value="Imenso">Imenso (4 × 4)</option></select></div>
         <div class="modal-actions">
           <button class="btn" onclick="closeModal('editModal')">
             Cancelar
@@ -465,6 +465,7 @@
     <dialog id="spellResolve" class="advanced-dialog report-dialog"><h3 id="spellResolveTitle">Conjuração</h3><p id="spellResolveNote" class="report-muted"></p><div class="spell-resolve-tools"><label>Aplicar<select id="spellEffect"><option value="effect">Somente registrar efeito</option><option value="damage">Dano</option><option value="heal">Cura</option></select></label><label>Valor base<input id="spellAmount" type="number" min="0" step="1" value="0"></label><button class="btn sm" id="spellFillAmounts">Preencher alvos</button></div><div id="spellTargets" class="source-list"></div><div class="modal-actions"><button class="btn" id="spellResolveCancel">Voltar</button><button class="btn primary" id="spellApply">Confirmar conjuração</button></div></dialog>
     <script src="../js/catalogo.js"></script>
     <script src="../js/tracker.js"></script>
+    <script src="../js/tracker-portraits.js"></script>
     <script src="../js/tracker-advanced-combat.js"></script>
     <script src="../js/tracker-advanced.js"></script>
     <script src="../js/tracker-advanced-spells.js"></script>
