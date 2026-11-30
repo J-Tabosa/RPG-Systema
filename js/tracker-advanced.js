@@ -241,7 +241,8 @@
     for(const c of combatants)if(!positions.has(c.id)){
       let p=null;const w=tokenWidth(c.id),v=viewportSize();
       // Prefer the visible center; search outward for the first free full footprint.
-      const cx=clamp(camera.x+v.w/(2*settings.zoom),0,bounds().w),cy=clamp(camera.y+v.h/(2*settings.zoom),0,bounds().h);
+      const b=bounds(),left=clamp(camera.x,0,b.w),right=clamp(camera.x+v.w/settings.zoom,0,b.w),top=clamp(camera.y,0,b.h),bottom=clamp(camera.y+v.h/settings.zoom,0,b.h);
+      const cx=(left+right)/2,cy=(top+bottom)/2;
       const middle=cellAt(cx,cy)||{col:Math.floor(settings.cols/2),row:Math.floor(settings.rows/2)};
       const base={col:clamp(middle.col-Math.floor(w/2),0,settings.cols-w),row:clamp(middle.row-Math.floor(w/2),0,settings.rows-w)};
       const free=(col,row)=>col>=0&&row>=0&&col<=settings.cols-w&&row<=settings.rows-w&&footprint(c.id,{col,row}).every(q=>!occupied.has(cellKey(q)));
