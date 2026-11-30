@@ -99,11 +99,29 @@
       current=best.next;if(visit(best.p)===false)return;
     }
   }
+  function tokenWidth(id){return Math.max(1,Math.min(4,Number(combatants.find(c=>c.id===id)?.advancedSize)||1));}
+  function footprint(id,p=positions.get(id)){
+    if(!p)return [];
+    const w=tokenWidth(id),cells=[];
+    for(let dy=0;dy<w;dy++)for(let dx=0;dx<w;dx++)cells.push({col:p.col+dx,row:p.row+dy});
+    return cells;
+  }
+  function fitsToken(id,p){return !!p&&inside(p.col,p.row)&&inside(p.col+tokenWidth(id)-1,p.row+tokenWidth(id)-1);}
+  function tokenCenter(id,p=positions.get(id)){
+    const cells=footprint(id,p);if(!cells.length)return null;
+    const points=cells.map(c=>center(c.col,c.row));
+    return {x:points.reduce((a,c)=>a+c.x,0)/points.length,y:points.reduce((a,c)=>a+c.y,0)/points.length};
+  }
+  function tokenDistance(id,p){return Math.min(...footprint(id).map(c=>steps(c,p)));}
+  function stepDifficult(id,old,next){
+    const previous=new Set(footprint(id,old).map(cellKey));
+    return footprint(id,next).some(c=>!previous.has(cellKey(c))&&terrain.has(cellKey(c)));
+  }
   function movementCost(id,a,b){
     const n=steps(a,b), base=n*settings.meters;
     if(!n||rules.isFree()||!terrain.size||rules.canMove(id,base))return {n,cost:base,difficult:0};
-    let difficult=0;
-    routeCells(a,b,p=>{if(terrain.has(cellKey(p)))difficult++;});
+    let difficult=0,prev=a;
+    routeCells(a,b,p=>{if(stepDifficult(id,prev,p))difficult++;prev=p;});
     return {n,cost:(n+difficult)*settings.meters,difficult};
   }
   function point(event) {
@@ -181,6 +199,7 @@
     el('terrainClear').disabled=!terrain.size;
   }
   function drawGrid() {
+    ensureGridFits();
     const {w,h}=bounds(),s=settings.size;
     set(el('mapPaper'),{x:0,y:0,width:w,height:h});
     set(el('gridLines'),{x:0,y:0,width:w,height:h});
@@ -203,22 +222,29 @@
     syncPositions();
     drawTokens();
   }
+  function ensureGridFits(){
+    const largest=Math.max(1,...combatants.map(c=>tokenWidth(c.id)));
+    if(settings.cols>=largest&&settings.rows>=largest)return false;
+    settings.cols=Math.max(settings.cols,largest);settings.rows=Math.max(settings.rows,largest);
+    el('gridCols').value=settings.cols;el('gridRows').value=settings.rows;return true;
+  }
   function syncPositions() {
-    const ids = new Set(combatants.map(c=>c.id));
+    const ids=new Set(combatants.map(c=>c.id));
     for(const id of positions.keys())if(!ids.has(id))positions.delete(id);
-    if(selected && !ids.has(selected)){selected=null;lastMove='';}
+    if(selected&&!ids.has(selected)){selected=null;lastMove='';}
     const occupied=new Set();
-    for(const p of positions.values()){
-      p.col=clamp(p.col,0,settings.cols-1);p.row=clamp(p.row,0,settings.rows-1);
-      occupied.add(p.col+','+p.row);
+    for(const [id,p] of positions){
+      const w=tokenWidth(id);
+      p.col=clamp(p.col,0,settings.cols-w);p.row=clamp(p.row,0,settings.rows-w);
+      footprint(id,p).forEach(c=>occupied.add(cellKey(c)));
     }
     for(const c of combatants)if(!positions.has(c.id)){
-      let p=null;
-      for(let i=0;i<settings.rows*settings.cols;i++){
-        const col=i%settings.cols,row=Math.floor(i/settings.cols);
-        if(!occupied.has(col+','+row)){p={col,row};break;}
+      let p=null;const w=tokenWidth(c.id);
+      outer:for(let row=0;row<=settings.rows-w;row++)for(let col=0;col<=settings.cols-w;col++){
+        const candidate={col,row};
+        if(footprint(c.id,candidate).every(q=>!occupied.has(cellKey(q)))){p=candidate;break outer;}
       }
-      p=p||{col:0,row:0};positions.set(c.id,p);occupied.add(p.col+','+p.row);
+      p=p||{col:0,row:0};positions.set(c.id,p);footprint(c.id,p).forEach(q=>occupied.add(cellKey(q)));
     }
   }
   function updateStatus() {
@@ -237,24 +263,48 @@
       if(!grouped.has(key))grouped.set(key,[]);
       grouped.get(key).push(c);
     }
-    for(const group of grouped.values()){
-      const ordered=[...group].sort((a,b)=>Number(a.id===selected)-Number(b.id===selected));
+    let clipIndex=0;
+    const groups=[...grouped.values()].sort((a,b)=>Math.max(...b.map(c=>tokenWidth(c.id)))-Math.max(...a.map(c=>tokenWidth(c.id))));
+    for(const group of groups){
+      const ordered=[...group].sort((a,b)=>tokenWidth(b.id)-tokenWidth(a.id)||Number(a.id===selected)-Number(b.id===selected));
       ordered.forEach((c,i)=>{
-        const p=positions.get(c.id), mid=center(p.col,p.row), s=settings.size;
-        const count=ordered.length, shown=Math.min(count,8), angle=2*Math.PI*(i%8)/shown;
-        const size=Math.max(1,Number(c.advancedSize)||1);
-        const offset=count===1?0:s*.23, radius=count===1?s*.34*size:count<=4?s*.20:s*.14;
+        const p=positions.get(c.id),mid=tokenCenter(c.id,p),s=settings.size,size=tokenWidth(c.id);
+        const count=ordered.filter(x=>tokenWidth(x.id)===1).length,smallIndex=ordered.slice(0,i).filter(x=>tokenWidth(x.id)===1).length;
+        const shown=Math.min(Math.max(count,1),8),angle=2*Math.PI*(smallIndex%8)/shown;
+        const tiny=c.advancedSizeName==='Miúdo',offset=size===1&&count>1?s*.23:0;
+        const radius=size===1?(tiny?s*.23:count<=1?s*.43:count<=4?s*.20:s*.14):s*size*.46;
         const x=mid.x+Math.cos(angle)*offset,y=mid.y+Math.sin(angle)*offset;
-        const g=node('g',{class:'map-token'+(c.dead?' dead':'')+(combatants[currentTurn]?.id===c.id?' active':'')+(c.id===selected?' selected':''),
-          'data-id':c.id,transform:'translate('+x+' '+y+')',tabindex:0,role:'button','aria-label':c.name+'; HP '+c.hpCur+'/'+c.hpMax+'; coluna '+(p.col+1)+', linha '+(p.row+1)});
-        const color=getCombatantColor(c);
-        const title=node('title');title.textContent=c.name+' — HP '+c.hpCur+'/'+c.hpMax+(count>1?' — '+count+' fichas nesta célula':'');
-        g.append(title,node('circle',{class:'token-ring',r:radius,fill:/^#[0-9a-f]{3,8}$/i.test(color)?color:({player:'#4a9c2e',monster:'#c05050',neutral:'#2a5080'}[c.type]||'#655a44')}));
-        const label=node('text',{'font-size':Math.max(7,radius*.9)});
-        label.textContent=c.name.trim().slice(0,2).toUpperCase();g.append(label);layer.append(g);
+        const g=node('g',{class:'map-token'+(c.dead?' dead':'')+(combatants[currentTurn]?.id===c.id?' active':'')+(c.id===selected?' selected':''),'data-id':c.id,transform:'translate('+x+' '+y+')',tabindex:0,role:'button','aria-label':c.name+'; '+(c.advancedSizeName||'Médio')+'; HP '+c.hpCur+'/'+c.hpMax});
+        const color=getCombatantColor(c),fill=/^#[0-9a-f]{3,8}$/i.test(color)?color:({player:'#4a9c2e',monster:'#c05050',neutral:'#2a5080'}[c.type]||'#655a44');
+        const title=node('title');title.textContent=c.name+' — '+(c.advancedSizeName||'Médio')+' — HP '+c.hpCur+'/'+c.hpMax;
+        g.append(title);
+        let kind='circle',attrs={r:radius},w=radius*2,h=radius*2,ix=-radius,iy=-radius;
+        if(size>1){
+          if(settings.type==='square'){
+            w=h=size*s;ix=iy=-w/2;kind='rect';attrs={x:ix,y:iy,width:w,height:h,rx:Math.min(5,s*.07)};
+          }else{
+            const cells=footprint(c.id,p),points=cells.map(q=>center(q.col,q.row)),hr=s/Math.sqrt(3);
+            ix=Math.min(...points.map(q=>q.x))-s/2-x;iy=Math.min(...points.map(q=>q.y))-hr-y;
+            w=Math.max(...points.map(q=>q.x))+s/2-x-ix;h=Math.max(...points.map(q=>q.y))+hr-y-iy;
+            kind='path';attrs={d:cells.map(q=>shape(q.col,q.row)).join(' '),transform:'translate('+(-x)+' '+(-y)+')'};
+          }
+        }
+        g.append(node(kind,{...attrs,fill,class:'token-ring'}));
+        const portrait=window.TrackerPortraits?.get(c.fichaId);
+        if(portrait){
+          const clipId='token-portrait-clip-'+(++clipIndex),clip=node('clipPath',{id:clipId});
+          clip.append(node(kind,attrs));g.append(clip);
+          const pic=node('image',{href:portrait,x:ix,y:iy,width:w,height:h,preserveAspectRatio:'xMidYMid slice','clip-path':'url(#'+clipId+')','pointer-events':'none'});
+          g.append(pic);
+          g.append(node(kind,{...attrs,fill:'none',class:'token-ring token-outline','pointer-events':'none'}));
+        }else{
+          const label=node('text',{'font-size':Math.max(7,radius*.9)});label.textContent=(c.name.trim()[0]||'?').toUpperCase();g.append(label);
+          if(c.fichaId)window.TrackerPortraits?.read(c.fichaId);
+        }
+        layer.append(g);
       });
       if(group.length>1){
-        const p=positions.get(group[0].id), mid=center(p.col,p.row);
+        const p=positions.get(group[0].id),mid=center(p.col,p.row);
         const t=node('text',{x:mid.x+settings.size*.34,y:mid.y-settings.size*.31,'font-size':Math.max(8,settings.size*.2),fill:'#fff',stroke:'#222','stroke-width':2,'paint-order':'stroke','pointer-events':'none','font-weight':'bold'});
         t.textContent='×'+group.length;layer.append(t);
       }
@@ -274,7 +324,8 @@
     selected=id;drawTokens();
   }
   function move(id,p) {
-    const old=positions.get(id);if(!old||!p||!inside(p.col,p.row))return;
+    const old=positions.get(id);if(!old||!p)return;
+    if(!fitsToken(id,p)){lastMove='A criatura não cabe nessa posição.';drawTokens();return;}
     const {n,cost,difficult}=movementCost(id,old,p);
     selected=id;
     const blocked=rules.canMove(id,cost);
@@ -286,12 +337,13 @@
   }
   // A gesture is a sequence of steps, not a teleport to its final pointer position.
   function walkSegment(state,p){
-    if(!p||!inside(p.col,p.row)||!positions.has(state.id))return;
+    if(!p||!positions.has(state.id))return;
     const old=positions.get(state.id);
     if(cellKey(old)===cellKey(p))return;
     let blocked='';
     routeCells(old,p,next=>{
-      const difficult=terrain.has(cellKey(next))&&!rules.isFree();
+      if(!fitsToken(state.id,next)){blocked='A criatura não cabe nessa posição.';return false;}
+      const difficult=stepDifficult(state.id,positions.get(state.id),next)&&!rules.isFree();
       const cost=settings.meters*(difficult?2:1);
       blocked=rules.canMove(state.id,cost);
       if(blocked)return false;
@@ -313,7 +365,7 @@
   }
   function tracePointer(state,event){
     for(const sample of samples(event)){
-      const p=point(sample),cell=p&&cellAt(p.x,p.y);
+      const p=point(sample),cell=p&&cellAt(p.x-(state.grabX||0),p.y-(state.grabY||0));
       if(!cell){if(state.kind==='paint')state.last=null;continue;}
       if(state.kind==='paint'){
         if(!state.last||cellKey(cell)!==cellKey(state.last))paintCell(cell,state.last);
@@ -420,7 +472,8 @@
       drag={pointer:event.pointerId,kind:'paint',last:cell};paintCell(cell,null);
     }else if(token){
       const id=token.getAttribute('data-id');select(id);
-      drag={pointer:event.pointerId,kind:'token',id,start:p,last:positions.get(id),cells:0,cost:0,difficult:0};
+      const anchor=positions.get(id),mid=center(anchor.col,anchor.row);
+      drag={pointer:event.pointerId,kind:'token',id,start:p,last:anchor,grabX:p.x-mid.x,grabY:p.y-mid.y,cells:0,cost:0,difficult:0};
     }else{drag=pan();drag.clickCell=true;drag.id=selected;}
     if(drag){svg.setPointerCapture(event.pointerId);event.preventDefault();}
   });
@@ -477,9 +530,10 @@
   cards.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){if(event.target.closest('.c-avatar')){event.preventDefault();cardSelect(event);}}});
   // Keep all legacy operations (HP, turns, conditions, imports, removals) in sync.
   const renderOriginal=render;
-  render=function(){renderOriginal();syncPositions();lastMove='';drawTokens();};
+  render=function(){renderOriginal();lastMove='';if(ensureGridFits())drawGrid();else{syncPositions();drawTokens();}};
+  window.addEventListener('tracker-portraits-ready',drawTokens);
   window.addEventListener('advanced-movement-change',()=>{lastMove='';updateStatus();});
   drawGrid();
-  window.AdvancedMap={settings,positions,center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;}};
+  window.AdvancedMap={settings,positions,center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;}};
   requestAnimationFrame(fit);
 })();
