@@ -255,7 +255,7 @@ function renderImportList(fichas, type, defaultColor) {
 
       return `<div class="fii" style="border: 1px solid ${color}44; background: var(--bg-panel); display: flex; justify-content: space-between; align-items: center;">
       <div style="display:flex; align-items:center; gap:10px; flex:1">
-        <div class="fii-av" style="background:${color}22;border-color:${color};color:${color}">${f.name[0].toUpperCase()}</div>
+        <div class="fii-av" data-portrait="${String(f.id).replace(/[^a-zA-Z0-9_-]/g, '')}" style="background:${color}22;border-color:${color};color:${color}">${f.name[0].toUpperCase()}</div>
         <div class="fii-info">
           <div class="fii-name" style="color:${color}">${
         f.name
@@ -368,7 +368,7 @@ function showMonstersInFolder(folderName) {
 
         return `<div class="fii" style="border: 1px solid ${color}44; background: var(--bg-panel); display: flex; justify-content: space-between; align-items: center;">
       <div style="display:flex; align-items:center; gap:10px; flex:1">
-        <div class="fii-av" style="background:${color}22;border-color:${color};color:${color}">${f.name[0].toUpperCase()}</div>
+        <div class="fii-av" data-portrait="${String(f.id).replace(/[^a-zA-Z0-9_-]/g, '')}" style="background:${color}22;border-color:${color};color:${color}">${f.name[0].toUpperCase()}</div>
         <div class="fii-info">
           <div class="fii-name" style="color:${color}">${
           f.name
@@ -809,7 +809,7 @@ function renderTrack() {
       return `<div class="init-token ${c.type}${active ? " active" : ""}${
         c.dead ? " dead" : ""
       }" onclick="setTurn('${c.id}')">
-      <div class="tok-name" style="color:${itemColor}">${c.name}</div>
+      <div class="tok-name" style="color:${itemColor}">${c.fichaId?`<span class="tok-portrait" data-portrait="${String(c.fichaId).replace(/[^a-zA-Z0-9_-]/g, '')}" style="display:inline-flex;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:4px;align-items:center;justify-content:center;background:${itemColor}22">${c.name[0].toUpperCase()}</span>`:""}${c.name}</div>
       <div class="tok-init">${c.init}</div>
       <div class="tok-hp" style="color:${hpColor(pct)}">${c.hpCur}/${
         c.hpMax
@@ -870,7 +870,7 @@ function renderCards() {
         c.dead ? " dead" : ""
       }">
       <div class="c-card-top">
-        <div class="c-avatar" style="background:${itemColor}22; border-color:${itemColor}; color:${itemColor}">${c.name[0].toUpperCase()}</div>
+        <div class="c-avatar" data-portrait="${String(c.fichaId||'').replace(/[^a-zA-Z0-9_-]/g, '')}" style="background:${itemColor}22; border-color:${itemColor}; color:${itemColor}">${c.name[0].toUpperCase()}</div>
         <div class="c-info">
           <div class="c-name" style="color:${itemColor}">${
         c.name
