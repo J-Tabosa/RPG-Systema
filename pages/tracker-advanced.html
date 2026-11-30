@@ -171,14 +171,14 @@
       </details>
       <div class="main advanced-main">
         <section class="advanced-map" aria-label="Mapa tático">
-  <div class="map-top"><div><div class="panel-title">Campo de batalha</div><p class="map-hint">Arraste as fichas ou selecione uma e clique na célula de destino.</p></div><button class="btn sm" id="mapFit" type="button"><i class="ti ti-maximize"></i> Enquadrar</button></div>
+  <div class="map-top"><div><div class="panel-title">Campo de batalha</div><p class="map-hint">Scroll para zoom · arraste o fundo para navegar · arraste fichas para mover.</p></div><button class="btn sm" id="mapFit" type="button"><i class="ti ti-maximize"></i> Enquadrar</button></div>
   <div class="map-tools">
     <label>Grid <select id="gridType"><option value="square">Quadrado</option><option value="hex">Hexagonal</option></select></label>
-    <label>Colunas <input id="gridCols" type="number" min="1" max="80" value="16"></label>
-    <label>Linhas <input id="gridRows" type="number" min="1" max="80" value="12"></label>
+    <label>Colunas <input id="gridCols" type="number" min="1" step="1" value="16"></label>
+    <label>Linhas <input id="gridRows" type="number" min="1" step="1" value="12"></label>
     <label>Célula (px) <input id="gridSize" type="number" min="12" max="160" value="48"></label>
     <label>Metros/célula <input id="gridMeters" type="number" min="0.1" max="1000" step="0.1" value="1.5"></label>
-    <label>Zoom <input id="mapZoom" type="range" min="10" max="250" value="100"><span id="zoomLabel">100%</span></label>
+    <label>Zoom <input id="mapZoom" type="range" min="-2" max="0.60206" step="0.001" value="0"><span id="zoomLabel">100%</span></label>
   </div>
   <div class="movement-controls"><label><input type="checkbox" id="freePlacement"> Reposicionar sem custo (mestre)</label><span id="freePlacementNote">Movimento limitado ao turno e à velocidade.</span></div>
   <div class="map-tools map-image-tools">
@@ -190,8 +190,9 @@
     <label>Traçado <select id="gridColor"><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
     <button class="btn sm danger" id="mapRemove" type="button" disabled>Retirar PNG</button>
   </div>
-  <div id="mapViewport" class="map-viewport"><svg id="battleMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Grid de combate" tabindex="0"><defs><clipPath id="mapClip"><path id="mapClipShape"/></clipPath></defs><g clip-path="url(#mapClip)"><rect id="mapPaper" fill="#f8f6ef"/><image id="mapImage" preserveAspectRatio="xMinYMin meet"/><path id="gridLines" fill="none" stroke="#34302b" stroke-opacity=".55" stroke-width="1" vector-effect="non-scaling-stroke"/><path id="mapTarget" fill="#d4a843" fill-opacity=".28" stroke="#9b6913" stroke-width="2" pointer-events="none"/><g id="mapTokens"></g></g></svg></div>
-  <div class="map-bottom"><span id="mapStatus" role="status" aria-live="polite">Nenhum combatente selecionado.</span><span class="map-legend"><span class="legend-player">● Jogador</span> <span class="legend-monster">● Monstro</span> <span class="legend-neutral">● NPC</span></span></div>
+  <div class="map-tools terrain-tools"><button class="btn sm" id="mapHand" type="button" aria-pressed="false" title="Arrastar a câmera"><i class="ti ti-hand-move"></i> Mão</button><button class="btn sm" id="terrainPaint" type="button" aria-pressed="false"><i class="ti ti-brush"></i> Terreno difícil</button><button class="btn sm" id="terrainErase" type="button" aria-pressed="false"><i class="ti ti-eraser"></i> Apagar terreno</button><button class="btn sm danger" id="terrainClear" type="button" disabled>Limpar terreno</button><span id="terrainCount" class="map-hint">0 células difíceis</span></div>
+  <div id="mapViewport" class="map-viewport"><svg id="battleMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Grid de combate" tabindex="0"><defs><clipPath id="mapClip"><path id="mapClipShape"/></clipPath><pattern id="gridPattern" patternUnits="userSpaceOnUse"><path id="gridPatternLines" fill="none" stroke="#34302b" stroke-opacity=".55"/></pattern><pattern id="terrainHatch" patternUnits="userSpaceOnUse" width="8" height="8"><path d="M-2 2L2 -2M0 8L8 0M6 10L10 6" stroke="#7a431c" stroke-opacity=".65" stroke-width="1.4"/></pattern></defs><g clip-path="url(#mapClip)"><rect id="mapPaper" fill="#f8f6ef"/><image id="mapImage" preserveAspectRatio="xMinYMin meet"/><path id="terrainFill" fill="#c28539" fill-opacity=".46" pointer-events="none"/><path id="terrainTexture" fill="url(#terrainHatch)" pointer-events="none"/><rect id="gridLines" fill="url(#gridPattern)" pointer-events="none"/><path id="mapTarget" fill="#d4a843" fill-opacity=".28" stroke="#9b6913" stroke-width="2" pointer-events="none"/><g id="mapTokens"></g></g></svg></div>
+  <div class="map-bottom"><span id="mapStatus" role="status" aria-live="polite">Nenhum combatente selecionado.</span><span class="map-legend"><span class="legend-player">● Jogador</span> <span class="legend-monster">● Monstro</span> <span class="legend-neutral">● NPC</span> <span class="legend-terrain">▧ Terreno difícil ×2</span></span></div>
 </section>
         <aside class="advanced-sidebar" aria-label="Combatentes e controles">
         <div class="panel">
