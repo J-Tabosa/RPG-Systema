@@ -7,7 +7,11 @@
   let pending=null, override=false;
   function speedValue(value,fallback=9){
     if(value===null||value===undefined||String(value).trim()==='')return fallback;
-    const n=Number(String(value).trim().replace(/\s*m(?:etros?)?$/i,'').replace(',','.'));
+    const text=String(value).trim().toLowerCase().replace(/,/g,'.');
+    const modes=/(?:caminhada|terrestre|walking|walk|deslocamento)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(m(?:etros?)?|ft|pés|pes)?/i.exec(text);
+    const first=/^(\d+(?:\.\d+)?)\s*(m(?:etros?)?|ft|pés|pes)?/i.exec(text);
+    const m=modes||first;
+    const n=m?Number(m[1])*(/^(ft|pés|pes)$/i.test(m[2]||'')?.3:1):/^(?:voo|fly|natação|natacao|swim|escalada|climb|escavação|burrow)\b/i.test(text)?0:NaN;
     return Number.isFinite(n)&&n>=0?Math.min(n,10000):fallback;
   }
   function speed(c){
@@ -17,10 +21,17 @@
     const f=loadAllFichas().find(f=>f.id===id);
     return speedValue(f?.combat?.find(x=>x.id==='vel')?.val,9);
   }
+  const sizeNames=['Miúdo','Pequeno','Médio','Grande','Enorme','Imenso'];
+  function sizeName(v){
+    const key=String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    return ({miudo:'Miúdo',tiny:'Miúdo',pequeno:'Pequeno',small:'Pequeno',medio:'Médio',medium:'Médio',grande:'Grande',large:'Grande',enorme:'Enorme',huge:'Enorme',imenso:'Imenso',colossal:'Imenso',gargantuan:'Imenso',gigantesco:'Imenso','1':'Médio','2':'Grande','3':'Enorme','4':'Imenso'})[key]||'Médio';
+  }
+  function sizeWidth(v){return ({'Grande':2,'Enorme':3,'Imenso':4})[sizeName(v)]||1;}
+  function setSize(c,value){c.advancedSizeName=sizeName(value);c.advancedSize=sizeWidth(c.advancedSizeName);}
   function sync(){
     for(const c of combatants){
       if(c.advancedSpeed===undefined)c.advancedSpeed=c.fichaId?fichaSpeed(c.fichaId):9;
-      if(c.advancedSize===undefined)c.advancedSize=1;
+      if(c.advancedSizeName===undefined){const f=c.fichaId?loadAllFichas().find(f=>f.id===c.fichaId):null;setSize(c,f?.tamanho||f?.size||c.advancedSize);}
       let p=participants.get(c.id);
       if(!p){p={id:c.id,name:c.name,type:c.type,down:false,everDown:false};participants.set(c.id,p);}
       p.name=c.name;p.type=c.type;p.down=Number(c.hpCur)<=0;
@@ -50,7 +61,7 @@
   function action(id){return actions.get(key(id))||null;}
   function maxSpeed(id){return speed(combatants.find(c=>c.id===id))*(action(id)==='dash'?2:1);}
   function remaining(id){return Math.max(0,maxSpeed(id)-used(id));}
-  function budgetText(c){const labels={dash:'Disparada',disengage:'Desengajar',dodge:'Esquivar'};return 'Deslocamento: '+fmt(remaining(c.id))+' / '+fmt(maxSpeed(c.id))+' m'+(action(c.id)?' · '+labels[action(c.id)]:'');}
+  function budgetText(c){const labels={dash:'Disparada',disengage:'Desengajar',dodge:'Esquivar'};return (c.advancedSizeName||'Médio')+' · Deslocamento: '+fmt(remaining(c.id))+' / '+fmt(maxSpeed(c.id))+' m'+(action(c.id)?' · '+labels[action(c.id)]:'');}
   function chooseAction(id,type){
     const c=combatants.find(c=>c.id===id);
     if(!c||c.dead||Number(c.hpCur)<=0||combatants[currentTurn]?.id!==id||!['dash','disengage','dodge'].includes(type))return false;
@@ -83,20 +94,20 @@
   el('freePlacement').addEventListener('change',updateOverride);
   const oldAdd=addCombatant;
   addCombatant=function(){
-    const before=new Set(combatants.map(c=>c.id)), val=speedValue(el('newSpeed').value), size=Number(el('newCreatureSize').value)||1;
+    const before=new Set(combatants.map(c=>c.id)), val=speedValue(el('newSpeed').value), size=el('newCreatureSize').value;
     oldAdd();
-    for(const c of combatants)if(!before.has(c.id)){c.advancedSpeed=val;c.advancedSize=size;}
+    for(const c of combatants)if(!before.has(c.id)){c.advancedSpeed=val;setSize(c,size);}
     render();
   };
   const oldEdit=openEdit, oldSave=saveEdit;
   openEdit=function(id){
     oldEdit(id);
     const c=combatants.find(c=>c.id===id);
-    if(c){el('editSpeed').value=speed(c);el('editCreatureSize').value=String(c.advancedSize||1);}
+    if(c){el('editSpeed').value=speed(c);el('editCreatureSize').value=sizeName(c.advancedSizeName||c.advancedSize);}
   };
   saveEdit=function(){
     const c=combatants.find(c=>c.id===editId);
-    if(c){c.advancedSpeed=speedValue(el('editSpeed').value,speed(c));c.advancedSize=Number(el('editCreatureSize').value)||1;}
+    if(c){c.advancedSpeed=speedValue(el('editSpeed').value,speed(c));setSize(c,el('editCreatureSize').value);}
     oldSave();
   };
   const oldRender=render;
@@ -223,6 +234,6 @@
     if(el('reportModal').open)el('reportModal').close();
     el('freePlacement').checked=false;updateOverride();oldReset();
   };
-  window.AdvancedCombat={speed,maxSpeed,remaining,canMove,consume,fmt,action,chooseAction,recordAction,isFree:()=>override};
+  window.AdvancedCombat={speed,maxSpeed,remaining,canMove,consume,fmt,action,chooseAction,recordAction,sizeName,sizeWidth,isFree:()=>override};
   sync();
 })();
