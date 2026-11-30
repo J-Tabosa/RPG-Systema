@@ -49,7 +49,7 @@
         if(name){const controls=document.createElement('span');controls.className='advanced-actions';
           for(const [type,icon,label] of [['dash','ti-run','Disparada'],['disengage','ti-shield-off','Desengajar'],['dodge','ti-shield','Esquivar']]){
             const button=document.createElement('button');button.type='button';button.className='btn xs action-toggle';button.title=label;button.setAttribute('aria-label',label+' — '+c.name);button.setAttribute('aria-pressed',String(action(c.id)===type));
-            button.disabled=combatants[currentTurn]?.id!==c.id||c.dead||Number(c.hpCur)<=0;
+            button.disabled=c.dead||Number(c.hpCur)<=0;
             const glyph=document.createElement('i');glyph.className='ti '+icon;button.append(glyph);button.addEventListener('click',()=>chooseAction(c.id,type));controls.append(button);
           }name.append(controls);
         }
@@ -64,7 +64,7 @@
   function budgetText(c){const labels={dash:'Disparada',disengage:'Desengajar',dodge:'Esquivar'};return (c.advancedSizeName||'Médio')+' · Deslocamento: '+fmt(remaining(c.id))+' / '+fmt(maxSpeed(c.id))+' m'+(action(c.id)?' · '+labels[action(c.id)]:'');}
   function chooseAction(id,type){
     const c=combatants.find(c=>c.id===id);
-    if(!c||c.dead||Number(c.hpCur)<=0||combatants[currentTurn]?.id!==id||!['dash','disengage','dodge'].includes(type))return false;
+    if(!c||c.dead||Number(c.hpCur)<=0||!['dash','disengage','dodge'].includes(type))return false;
     const next=action(id)===type?null:type;
     if(action(id)==='dash'&&next!=='dash'&&used(id)>speed(c)+1e-7){alert('Não é possível cancelar a disparada: o deslocamento extra já foi utilizado.');return false;}
     if(next)actions.set(key(id),next);else actions.delete(key(id));
@@ -75,7 +75,6 @@
     if(!c)return 'Combatente não encontrado.';
     if(override||cost<=0)return '';
     if(c.dead||Number(c.hpCur)<=0)return 'Combatente derrotado não pode se mover.';
-    if(combatants[currentTurn]?.id!==id)return 'Aguarde o turno de '+c.name+' (ou use Reposicionar).';
     if(cost>remaining(id)+1e-7)return 'Deslocamento insuficiente: '+fmt(cost)+' m necessários.';
     return '';
   }
@@ -83,12 +82,12 @@
     if(!override&&cost>0)spent.set(key(id),used(id)+cost);
     // Refresh budget labels without replacing cards or clearing input fields.
     [...document.querySelectorAll('#combatantList .move-budget')].forEach((line,i)=>{
-      const c=combatants[i];if(c)line.textContent=budgetText(c);
+      const c=combatants[i];if(c)line.textContent=line.classList.contains('compact-budget')?fmt(remaining(c.id))+'/'+fmt(maxSpeed(c.id))+' m':budgetText(c);
     });
   }
   function updateOverride(){
     override=el('freePlacement').checked;
-    el('freePlacementNote').textContent=override?'Reposicionamento livre: não consome deslocamento.':'Movimento limitado ao turno e à velocidade.';
+    el('freePlacementNote').textContent=override?'Reposicionamento livre: não consome deslocamento.':'Cada combatente tem seu próprio deslocamento por rodada.';
     window.dispatchEvent(new Event('advanced-movement-change'));
   }
   el('freePlacement').addEventListener('change',updateOverride);
@@ -110,6 +109,9 @@
     if(c){c.advancedSpeed=speedValue(el('editSpeed').value,speed(c));setSize(c,el('editCreatureSize').value);}
     oldSave();
   };
+  // No advanced tracker, initiative is a focus selector, not a movement gate.
+  nextTurn=function(){if(!combatants.length)return;round++;spent.clear();actions.clear();addLog('Rodada '+round+' — deslocamentos renovados');render();};
+  prevTurn=function(){if(!combatants.length)return;currentTurn=(currentTurn-1+combatants.length)%combatants.length;render();};
   const oldRender=render;
   render=function(){oldRender();sync();};
   const legacyDamage=applyDmg;
@@ -216,13 +218,17 @@
     rankings(rankingsNode,party,'damage','Top dano · jogadores');
     rankings(rankingsNode,party,'received','Top tanque · jogadores');
     rankings(rankingsNode,party,'healing','Top cura · jogadores');
+    const monsters=all.filter(p=>p.type==='monster');
+    rankings(rankingsNode,monsters,'damage','Top dano · monstros');
+    rankings(rankingsNode,monsters,'received','Top tanque · monstros');
+    rankings(rankingsNode,monsters,'healing','Top cura · monstros');
     const tbody=el('reportTable');tbody.replaceChildren();
     for(const p of all.sort((a,b)=>b.damage-a.damage||a.name.localeCompare(b.name,'pt-BR'))){
       const tr=make('tr');
       [p.name,p.type==='player'?'Jogador':p.type==='monster'?'Monstro':'NPC',fmt(p.damage),fmt(p.received),fmt(p.healing),fmt(p.healed),p.kills,p.everDown?(p.down?'Derrotado':'Recuperado'):'—'].forEach(v=>tr.append(make('td',String(v))));
       tbody.append(tr);
     }
-    el('reportDetails').textContent='Dano informado: '+fmt(totals.requested)+' · Excesso de dano: '+fmt(totals.requested-totals.damage)+' · Cura excedente: '+fmt(totals.overheal)+' · Dano sem autor: '+fmt(totals.environment)+' · Cura sem autor: '+fmt(totals.environmentHeal)+'. Derrotados = participantes únicos que chegaram a 0 HP, mesmo se recuperados depois. Rankings consideram apenas jogadores; a tabela inclui todos.';
+    el('reportDetails').textContent='Dano informado: '+fmt(totals.requested)+' · Excesso de dano: '+fmt(totals.requested-totals.damage)+' · Cura excedente: '+fmt(totals.overheal)+' · Dano sem autor: '+fmt(totals.environment)+' · Cura sem autor: '+fmt(totals.environmentHeal)+'. Derrotados = participantes únicos que chegaram a 0 HP, mesmo se recuperados depois. Rankings separados para jogadores e monstros; a tabela inclui todos.';
     el('reportModal').showModal();
   }
   el('finishCombat').addEventListener('click',showReport);

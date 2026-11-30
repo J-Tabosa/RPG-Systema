@@ -12,13 +12,15 @@
   function button(icon,label,cls,fn){const b=make('button','btn sm '+cls);b.type='button';b.append(glyph(icon),document.createTextNode(' '+label));b.addEventListener('click',fn);return b;}
   let tab=null;
   function togglePanel(next){
+    // Changing or closing a settings tab must end the previous drawing/alignment mode.
+    map.setTool('move');spells.setCover(false);spells.cancelCast();
     tab=tab===next?null:next;
     for(const b of document.querySelectorAll('[data-map-panel]')){
       const active=b.dataset.mapPanel===tab;b.setAttribute('aria-expanded',String(active));el('mapPanel-'+b.dataset.mapPanel).hidden=!active;
     }
   }
   document.querySelectorAll('[data-map-panel]').forEach(b=>b.addEventListener('click',()=>togglePanel(b.dataset.mapPanel)));
-  // A separate tool can remain active after its settings panel is hidden; show it on the tab.
+  // Mark the active tool while its settings are open.
   function toolIndicators(){
     const states={terrain:['terrainPaint','terrainErase'],image:['mapAlign'],cover:['coverPaint'],move:['mapHand']};
     for(const [k,ids] of Object.entries(states)){const b=document.querySelector('[data-map-panel="'+k+'"]');b?.classList.toggle('tool-active',ids.some(id=>el(id).getAttribute('aria-pressed')==='true')||(k==='move'&&el('freePlacement').checked));}
@@ -40,7 +42,7 @@
   function openQuick(id,kind){
     const c=get(id);if(!c)return;
     pending={id,kind,mode:'attack'};
-    el('quickCombatTitle').textContent=({damage:'Dano',heal:'Cura',shield:'Escudo'})[kind]+' — '+c.name;
+    el('quickCombatTitle').textContent=({damage:'Ataque',heal:'Cura',shield:'Escudo'})[kind]+' — '+c.name;
     el('quickCombatMode').hidden=kind!=='damage';
     el('quickSourceLabel').hidden=kind==='shield';
     const src=el('quickSource');src.replaceChildren();
@@ -68,11 +70,11 @@
     el('quickEffectsTitle').textContent='Efeitos — '+c.name;
     const list=el('quickEffectsList');list.replaceChildren();
     for(const [name] of [...effects,...(c.conditions||[]).filter(x=>!effects.some(v=>v[0]===x)).map(x=>[x])]){
-      const l=make('label','quick-effect-option'),input=make('input');input.type='checkbox';input.value=name;input.checked=(c.conditions||[]).includes(name);l.append(input,effectIcon(name),make('span','',name));list.append(l);
+      const l=make('label','quick-effect-option'),input=make('input');input.type='checkbox';input.value=name;input.checked=(c.conditions||[]).includes(name);l.style.setProperty('--effect-color',(effects.find(x=>x[0]===name)||[])[2]||'var(--gold)');l.append(input,effectIcon(name),make('span','',name));list.append(l);
     }
     const actions=el('quickTurnActions');actions.replaceChildren();
     for(const [key,icon,label] of [['dash','ti-run','Disparada'],['disengage','ti-shield-off','Desengajar'],['dodge','ti-shield','Esquivar']]){
-      const b=button(icon,label,'action-toggle',()=>{if(rules.chooseAction(id,key)){for(const a of actions.children)a.setAttribute('aria-pressed',String(a.dataset.action===rules.action(id)));}});b.dataset.action=key;b.setAttribute('aria-pressed',String(rules.action(id)===key));b.disabled=combatants[currentTurn]?.id!==id||c.dead||Number(c.hpCur)<=0;actions.append(b);
+      const b=button(icon,label,'action-toggle',()=>{if(rules.chooseAction(id,key)){for(const a of actions.children)a.setAttribute('aria-pressed',String(a.dataset.action===rules.action(id)));}});b.dataset.action=key;b.setAttribute('aria-pressed',String(rules.action(id)===key));b.disabled=c.dead||Number(c.hpCur)<=0;actions.append(b);
     }
     el('quickEffectsModal').showModal();
   }
@@ -90,7 +92,7 @@
       const c=combatants[i];if(!c)return;
       card.querySelector('.c-meta')?.remove();card.querySelector('.conditions')?.remove();
       // Keep the movement budget element for the engine's indexed live updates, but not visible.
-      card.querySelector('.move-budget')?.setAttribute('hidden','');
+      const budget=card.querySelector('.move-budget');if(budget){budget.classList.add('compact-budget');budget.textContent=rules.fmt(rules.remaining(c.id))+'/'+rules.fmt(rules.maxSpeed(c.id))+' m';}
       card.querySelector('.advanced-actions')?.remove();
       const name=card.querySelector('.c-name');
       if(name){
@@ -100,7 +102,7 @@
         if(icons.childNodes.length)name.append(icons);
       }
       const holder=card.querySelector('.hp-actions');if(!holder)return;
-      holder.replaceChildren(button('ti-swords','Dano','danger',()=>openQuick(c.id,'damage')),button('ti-heart','Cura','quick-heal',()=>openQuick(c.id,'heal')),button('ti-shield','Escudo','quick-shield',()=>openQuick(c.id,'shield')),button('ti-sparkles','Efeito','quick-effect',()=>openEffects(c.id)));
+      holder.replaceChildren(button('ti-swords','Ataque','danger',()=>openQuick(c.id,'damage')),button('ti-heart','Cura','quick-heal',()=>openQuick(c.id,'heal')),button('ti-shield','Escudo','quick-shield',()=>openQuick(c.id,'shield')),button('ti-sparkles','Efeito','quick-effect',()=>openEffects(c.id)));
     });
   }
   const oldRender=render;render=function(){oldRender();simplify();toolIndicators();};
@@ -110,4 +112,62 @@
     if(e.key==='Enter'&&el('quickEffectsModal').open&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='SUMMARY'){e.preventDefault();el('quickEffectsForm').requestSubmit();}
   },true);
   simplify();toolIndicators();
+  // A single focus selector and explicit round counter; no turn gate on movement.
+  const oldBar=renderBar;renderBar=function(){oldBar();const c=combatants[currentTurn];el('turnInfo').textContent=c?'Foco: '+c.name+' · movimento livre por rodada':'Nenhum combate ativo';};renderBar();
+  // Import selector: searchable across the entire collection or inside one folder.
+  const search=el('quickImportSearch'),wrap=el('quickImportSearchWrap'),root=el('importModalContent');
+  const normal=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const folderOf=f=>f.folder||f.pasta||'base';
+  function folderLabels(){
+    const labels={base:'Base',manual_monstros_expanded:'Manual dos Monstros — Expanded 5.5e',multiverso_mordenkainen:'Multiverso Mordenkainen'};
+    try{for(const p of JSON.parse(localStorage.getItem('rpg_monstros_pastas')||'[]'))labels[p.id]=p.nome||p.id;}catch(e){}
+    return labels;
+  }
+  function folderButton(folder,count,labels){const b=make('button','btn quick-folder');b.type='button';b.append(glyph('ti-folder'),make('span','',labels[folder]||folder),make('small','',String(count)));b.addEventListener('click',()=>{search.value='';showMonstersInFolder(folder);});return b;}
+  function renderImportResults(items,type){
+    const labels=folderLabels(),q=normal(search.value),hits=items.filter(f=>normal(f.name).includes(q)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt-BR'));
+    if(!hits.length){root.append(make('p','empty-state','Nenhuma ficha encontrada.'));return;}
+    for(const f of hits){
+      const actual=type||(f.type==='monster'?'monster':f.type==='npc'||f.type==='neutral'?'neutral':'player');
+      const color=actual==='monster'?'#c05050':actual==='neutral'?'#6698ce':'#4a9c2e';
+      const row=make('div','fii quick-import-row'),avatar=make('div','fii-av',String(f.name||'?')[0].toUpperCase());
+      avatar.dataset.portrait=String(f.id).replace(/[^a-zA-Z0-9_-]/g,'');avatar.style.color=color;avatar.style.borderColor=color;avatar.style.background=color+'22';
+      const info=make('div','fii-info'),name=make('div','fii-name',f.name);name.style.color=color;info.append(name,make('div','fii-sub',[f.race||f.class,actual==='monster'?(labels[folderOf(f)]||folderOf(f)):null].filter(Boolean).join(' · ')));
+      const count=combatants.filter(c=>c.fichaId===f.id).length,stats=make('span','quick-import-stats','HP '+(f.combat?.find(x=>x.id==='hpmax')?.val??20)+' · CA '+(f.combat?.find(x=>x.id==='ca')?.val??10));
+      info.append(stats);if(count)info.append(make('small','quick-import-count',count+'× no combate'));
+      const buttons=make('div','quick-import-buttons');
+      if(count){const minus=button('ti-minus','','danger',()=>removeImportedFicha(f.id));minus.setAttribute('aria-label','Remover '+f.name);buttons.append(minus);}
+      const plus=button('ti-plus','','',()=>importFicha(f.id,actual));plus.setAttribute('aria-label','Adicionar '+f.name);buttons.append(plus);row.append(avatar,info,buttons);root.append(row);
+    }
+  }
+  function renderSelector(){
+    const {screen,folderName}=lastModalState,all=loadAllFichas(),q=normal(search.value),labels=folderLabels();
+    root.replaceChildren();wrap.hidden=false;el('btnBackImport').style.display=screen==='menu'?'none':'inline-block';
+    if(screen==='menu'){
+      el('importModalDesc').textContent='Escolha o tipo de combatente ou pesquise pelo nome.';
+      if(q){renderImportResults(all);return;}
+      for(const [type,icon,fn] of [['Jogadores','ti-user',showPlayersImport],['NPCs','ti-users',showNpcsImport],['Monstros','ti-ghost',showMonstersFolders]])root.append(button(icon,type,'quick-folder',()=>{search.value='';fn();}));
+      return;
+    }
+    const monsters=all.filter(f=>f.type==='monster');
+    if(screen==='folders'){
+      el('importModalDesc').textContent='Coleções de monstros · pesquise em todas as pastas.';
+      if(q){renderImportResults(monsters,'monster');return;}
+      const folders=new Map(Object.keys(labels).map(k=>[k,0]));
+      for(const f of monsters){const k=folderOf(f);folders.set(k,(folders.get(k)||0)+1);}
+      for(const [k,count] of folders)root.append(folderButton(k,count,labels));
+      return;
+    }
+    if(screen==='folder-detail'){el('importModalDesc').textContent=labels[folderName]||folderName;root.append(button('ti-arrow-left','Voltar para coleções','',()=>{search.value='';showMonstersFolders();}));renderImportResults(monsters.filter(f=>folderOf(f)===folderName),'monster');return;}
+    const player=screen==='players';el('importModalDesc').textContent=player?'Fichas de jogadores':'Fichas de NPCs';
+    renderImportResults(all.filter(f=>player?(f.type==='player'||!f.type):['neutral','npc'].includes(f.type)),player?'player':'neutral');
+  }
+  function go(screen,folderName=null){if(lastModalState.screen!==screen||lastModalState.folderName!==folderName)search.value='';lastModalState={screen,folderName};renderSelector();}
+  renderImportSelection=function(){go('menu');};
+  showPlayersImport=function(){go('players');};
+  showNpcsImport=function(){go('npcs');};
+  showMonstersFolders=function(){go('folders');};
+  showMonstersInFolder=function(folder){go('folder-detail',folder);};
+  refreshImportModalView=function(){renderSelector();};
+  search.addEventListener('input',renderSelector);
 })();
