@@ -82,7 +82,7 @@
     if(!override&&cost>0)spent.set(key(id),used(id)+cost);
     // Refresh budget labels without replacing cards or clearing input fields.
     [...document.querySelectorAll('#combatantList .move-budget')].forEach((line,i)=>{
-      const c=combatants[i];if(c)line.textContent=budgetText(c);
+      const c=combatants[i];if(c)line.textContent=line.classList.contains('compact-budget')?fmt(remaining(c.id))+'/'+fmt(maxSpeed(c.id))+' m':budgetText(c);
     });
   }
   function updateOverride(){
