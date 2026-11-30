@@ -95,6 +95,8 @@
     el('spellSetup').close();map.setTool('move');setCover(false);map.select(pickerId);
     el('castBar').hidden=false;el('castName').textContent=cast.spell.nome;
     aim=positions.get(pickerId);redraw();
+    // Return to the map after selecting a spell from cards below it on a phone.
+    if(window.matchMedia('(max-width: 768px)').matches)requestAnimationFrame(()=>el('castBar').scrollIntoView({block:'start',behavior:'auto'}));
   }
   function cancelCast(){
     cast=null;aim=null;results=[];el('castBar').hidden=true;el('spellLayer').replaceChildren();
