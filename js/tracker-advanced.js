@@ -364,6 +364,7 @@
     return coalesced.length?[...coalesced,event]:[event];
   }
   function tracePointer(state,event){
+    if(state.kind==='paint'&&state.touchPending){paintCell(state.last,null);state.touchPending=false;}
     for(const sample of samples(event)){
       const p=point(sample),cell=p&&cellAt(p.x-(state.grabX||0),p.y-(state.grabY||0));
       if(!cell){if(state.kind==='paint')state.last=null;continue;}
@@ -459,6 +460,42 @@
     const blocked=p&&old&&rules.canMove(id,movementCost(id,old,p).cost);
     set(path,{d:p?shape(p.col,p.row):'',fill:blocked?'#c0392b':'#d4a843',stroke:blocked?'#a02828':'#9b6913'});
   }
+  // Capture phase precedes spell/cover handlers. Two fingers control only the camera.
+  const touches=new Map();let pinch=null,pinchLock=false;
+  function pinchMetrics(){
+    const [a,b]=[...touches.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+  }
+  function beginPinch(){
+    const m=pinchMetrics(),rect=svg.getBoundingClientRect();
+    pinch={d:m.d,z:settings.zoom,wx:camera.x+(m.x-rect.left)/settings.zoom,wy:camera.y+(m.y-rect.top)/settings.zoom};
+    pinchLock=true;drag=null;target(null);svg.classList.remove('panning');
+    window.dispatchEvent(new Event('advanced-map-pinch-start'));
+  }
+  function movePinch(){
+    if(!pinch||touches.size<2)return;
+    const m=pinchMetrics(),rect=svg.getBoundingClientRect();
+    settings.zoom=clamp(pinch.z*m.d/pinch.d,minZoom(),4);
+    camera.x=pinch.wx-(m.x-rect.left)/settings.zoom;camera.y=pinch.wy-(m.y-rect.top)/settings.zoom;updateZoom();
+  }
+  function swallow(e){e.preventDefault();e.stopImmediatePropagation();}
+  svg.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch')return;
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(touches.size>=2){if(!pinch)beginPinch();svg.setPointerCapture(e.pointerId);swallow(e);}
+    else if(pinchLock){svg.setPointerCapture(e.pointerId);swallow(e);}
+  },true);
+  svg.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='touch'||!touches.has(e.pointerId))return;
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinchLock){movePinch();swallow(e);}
+  },true);
+  function endTouch(e){
+    if(e.pointerType!=='touch'||!touches.has(e.pointerId))return;
+    touches.delete(e.pointerId);
+    if(pinchLock){swallow(e);pinch=null;if(touches.size>=2)beginPinch();if(!touches.size)pinchLock=false;if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);}
+  }
+  svg.addEventListener('pointerup',endTouch,true);svg.addEventListener('pointercancel',endTouch,true);
+  svg.addEventListener('lostpointercapture',endTouch,true);
   svg.addEventListener('pointerdown',event=>{
     if(![0,1,2].includes(event.button)||drag)return;
     const p=point(event);if(!p)return;
@@ -469,7 +506,7 @@
     else if(tool==='paint'||tool==='erase'){
       if(settings.size*settings.zoom<3){lastMove='Aproxime o zoom para pintar.';el('mapStatus').textContent=lastMove;return;}
       const cell=cellAt(p.x,p.y);
-      drag={pointer:event.pointerId,kind:'paint',last:cell};paintCell(cell,null);
+      drag={pointer:event.pointerId,kind:'paint',last:cell,touchPending:event.pointerType==='touch'};if(!drag.touchPending)paintCell(cell,null);
     }else if(token){
       const id=token.getAttribute('data-id');select(id);
       const anchor=positions.get(id),mid=center(anchor.col,anchor.row);
@@ -534,6 +571,6 @@
   window.addEventListener('tracker-portraits-ready',drawTokens);
   window.addEventListener('advanced-movement-change',()=>{lastMove='';updateStatus();});
   drawGrid();
-  window.AdvancedMap={settings,positions,center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;}};
+  window.AdvancedMap={settings,positions,center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;},get pinching(){return pinchLock;},zoomTo,setAlign};
   requestAnimationFrame(fit);
 })();
