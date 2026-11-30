@@ -4,7 +4,8 @@
   const schema='rpg-systema-bestiario-v1';
   const folders=[
     {id:'manual_monstros_expanded',nome:'Manual dos Monstros — Expanded 5.5e',collection:true},
-    {id:'multiverso_mordenkainen',nome:'Multiverso Mordenkainen',collection:true}
+    {id:'multiverso_mordenkainen',nome:'Multiverso Mordenkainen',collection:true},
+    {id:'manual_monstros_2014',nome:'Manual dos Monstros — 5e (2014)',collection:true}
   ];
   const allowed=new Set(folders.map(f=>f.id));
   const keys=['ca','hpmax','hpcur','vel','init'];
