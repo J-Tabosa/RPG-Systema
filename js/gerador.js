@@ -474,7 +474,7 @@ function confirmarSalvar(){
     class: n.classe.nome, race: n.raca.nome, level: n.nivel,
     background: n.prof.nome, alignment: n.align,
     type: saveFolder === 'player' ? 'player' : saveFolder === 'monster' ? 'monster' : 'neutral',
-    folder: saveFolder, profBonus: n.pb, xp: 0, colors: {},
+    folder: saveFolder === 'monster' ? 'base' : saveFolder, profBonus: n.pb, xp: 0, colors: {},
     attrs: [
       {id:'for', label:'Força', abr:'FOR', val:n.attrs.FOR},
       {id:'des', label:'Destreza', abr:'DES', val:n.attrs.DES},
@@ -501,11 +501,11 @@ function confirmarSalvar(){
     ],
     spellSlots: Array.from({length:9}, (_, i) => ({level:i + 1, total:0, used:0})),
     spells: RPGCatalogo.clone(n.spells||[]),
-    spellcasting: {enabled:RPGCaster.profile(n.classe.nome,n.nivel).enabled,classe:n.classe.nome,nivel:n.nivel,estilo:n.estilo.nome},
+    spellcasting: {enabled:!!(n.spells||[]).length,classe:n.classe.nome,nivel:n.nivel,estilo:n.estilo.nome},
     tamanho:n.raca.tamanho||'Médio',
     habilidades: [
-      {id:uid(), name:n.raca.tracoRacial.split(':')[0].trim(), uses:0, level:1, desc:n.raca.tracoRacial, usesSpent:0},
-      {id:uid(), name:n.classe.recurso.split('—')[0].trim(), uses:0, level:1, desc:n.classe.recurso, usesSpent:0},
+      {id:uid(), name:n.raca.tracoRacial.split(':')[0].trim(), uses:0, level:saveFolder==='monster'?'trait':1, desc:n.raca.tracoRacial, usesSpent:0},
+      {id:uid(), name:n.classe.recurso.split('—')[0].trim(), uses:0, level:saveFolder==='monster'?'trait':1, desc:n.classe.recurso, usesSpent:0},
     ],
     equipment: [{name:n.prof.equipmento || n.prof.equipamento, cat:'item', weight:1, qty:1, desc:'Equipamento de antecedente.'}],
     traits: Array.isArray(n.pers.tracos) ? n.pers.tracos.join(' ') : n.pers.tracos,
