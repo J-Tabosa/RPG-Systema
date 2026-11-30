@@ -6,6 +6,7 @@
   if (!svg || !viewport) return;
   const NS = 'http://www.w3.org/2000/svg';
   const positions = new Map();
+  const rules=window.AdvancedCombat;
   const settings = { type: 'square', cols: 16, rows: 12, size: 48, meters: 1.5, zoom: 1 };
   let image = null, align = false, selected = null, drag = null, lastMove = '', loadVersion = 0;
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -127,7 +128,7 @@
   function updateStatus() {
     const c=combatants.find(c=>c.id===selected), p=positions.get(selected);
     el('mapStatus').textContent=align?'Modo alinhamento: arraste o PNG; as fichas e o grid ficam fixos.':
-      c&&p?c.name+' · Coluna '+(p.col+1)+', linha '+(p.row+1)+(lastMove?' · '+lastMove:' · Clique em uma célula para mover.'):
+      c&&p?c.name+' · Coluna '+(p.col+1)+', linha '+(p.row+1)+' · '+rules.fmt(rules.remaining(c.id))+'/'+rules.fmt(rules.speed(c))+' m restantes'+(lastMove?' · '+lastMove:' · Clique em uma célula para mover.'):
       combatants.length?'Selecione uma ficha no mapa ou no painel.':'Nenhum combatente. Use Adicionar combatentes.';
   }
   function drawTokens() {
@@ -177,9 +178,13 @@
   function move(id,p) {
     const old=positions.get(id);if(!old||!p||!inside(p.col,p.row))return;
     const n=steps(old,p);
-    positions.set(id,{col:p.col,row:p.row});
+    const cost=n*settings.meters;
     selected=id;
-    lastMove=n+' célula'+(n===1?'':'s')+' / '+Number((n*settings.meters).toFixed(2)).toLocaleString('pt-BR')+' m (deslocamento direto)';
+    const blocked=rules.canMove(id,cost);
+    if(blocked){lastMove=blocked;drawTokens();return;}
+    positions.set(id,{col:p.col,row:p.row});
+    rules.consume(id,cost);
+    lastMove=n+' célula'+(n===1?'':'s')+' / '+rules.fmt(cost)+' m'+(rules.isFree()?' (reposicionamento livre)':' gastos');
     drawTokens();
   }
   function drawImage() {
@@ -239,7 +244,11 @@
   });
   el('mapZoom').addEventListener('input',()=>{settings.zoom=Number(el('mapZoom').value)/100;updateZoom();});
   el('mapFit').addEventListener('click',fit);
-  function target(p){el('mapTarget').setAttribute('d',p?shape(p.col,p.row):'');}
+  function target(p,id){
+    const path=el('mapTarget'), old=positions.get(id);
+    const blocked=p&&old&&rules.canMove(id,steps(old,p)*settings.meters);
+    set(path,{d:p?shape(p.col,p.row):'',fill:blocked?'#c0392b':'#d4a843',stroke:blocked?'#a02828':'#9b6913'});
+  }
   svg.addEventListener('pointerdown',event=>{
     if(event.button!==0||drag)return;
     const p=point(event);if(!p)return;
@@ -258,10 +267,10 @@
     if(drag.kind==='image'){
       image.x=drag.x+p.x-drag.start.x;image.y=drag.y+p.y-drag.start.y;drawImage();
     }else{
-      const cell=cellAt(p.x,p.y);target(cell);
+      const cell=cellAt(p.x,p.y);target(cell,drag.id);
       if(drag.kind==='token'){
         const g=[...el('mapTokens').children].find(n=>n.getAttribute('data-id')===drag.id);
-        if(g&&cell){const mid=center(cell.col,cell.row);g.setAttribute('transform','translate('+mid.x+' '+mid.y+')');}
+        if(g&&cell&&!rules.canMove(drag.id,steps(positions.get(drag.id),cell)*settings.meters)){const mid=center(cell.col,cell.row);g.setAttribute('transform','translate('+mid.x+' '+mid.y+')');}
       }
     }
   });
@@ -301,7 +310,8 @@
   cards.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){if(event.target.closest('.c-avatar')){event.preventDefault();cardSelect(event);}}});
   // Keep all legacy operations (HP, turns, conditions, imports, removals) in sync.
   const renderOriginal=render;
-  render=function(){renderOriginal();syncPositions();drawTokens();};
+  render=function(){renderOriginal();syncPositions();lastMove='';drawTokens();};
+  window.addEventListener('advanced-movement-change',()=>{lastMove='';updateStatus();});
   drawGrid();
   requestAnimationFrame(fit);
 })();
