@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Combat Tracker Avançado — RPG System</title>
+    <link rel="stylesheet" href="../css/base.css" />
+    <link rel="stylesheet" href="../css/tracker.css" />
+    <link rel="stylesheet" href="../css/tracker-advanced.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
+    />
+    <link rel="stylesheet" href="../css/navigation.css">
+</head>
+  <body class="advanced-tracker">
+    <div id="app">
+      <div class="header">
+        <i class="ti ti-sword header-icon"></i>
+        <div>
+          <h1>Combat Tracker Avançado</h1>
+          <div class="subtitle">D&amp;D 5e — Campo de Batalha</div>
+        </div>
+        <div class="header-actions">
+          <a class="btn sm tracker-mode-link" href="tracker.html"><i class="ti ti-list"></i> Normal</a>
+          <a href="../index.html" class="nav-link"
+            ><i class="ti ti-home"></i> Início</a
+          >
+          <a href="../pages/gerador.html" class="nav-link"
+            ><i class="ti ti-sparkles"></i> Gerador</a
+          >
+          <a href="../pages/ficha.html" class="nav-link"
+            ><i class="ti ti-scroll"></i> Fichas</a
+          >
+          <button
+            class="theme-btn"
+            id="themeBtn"
+            onclick="toggleTheme()"
+            title="Alternar tema"
+          >
+            ☀
+          </button>
+          <button class="btn sm" onclick="sortByInitiative()">
+            <i class="ti ti-arrows-sort"></i> Ordenar
+          </button>
+          <button class="btn sm primary" id="finishCombat" type="button" disabled><i class="ti ti-chart-bar"></i> Encerrar / Relatório</button>
+          <button class="btn sm danger" onclick="confirmResetCombat()">
+            <i class="ti ti-refresh"></i> Resetar
+          </button>
+          <button
+            class="mob-menu-btn"
+            id="mobMenuBtn"
+            onclick="toggleMobMenu()"
+            aria-label="Menu"
+          >
+            <i class="ti ti-menu-2"></i>
+          </button>
+        </div>
+        <nav class="mob-nav" id="mobNav">
+          <a href="../index.html" class="nav-link" onclick="closeMobMenu()"
+            ><i class="ti ti-home"></i> Início</a
+          >
+          <a
+            href="../pages/ficha.html"
+            class="nav-link"
+            onclick="closeMobMenu()"
+            ><i class="ti ti-scroll"></i> Fichas de Personagem</a
+          >
+          <a
+            href="../pages/gerador.html"
+            class="nav-link"
+            onclick="closeMobMenu()"
+            ><i class="ti ti-sparkles"></i> Gerador de Personagens</a
+          >
+        </nav>
+      </div>
+
+      <div class="initiative-section">
+        <div class="init-label">Ordem de Iniciativa</div>
+        <div class="initiative-track" id="initiativeTrack">
+          <div class="no-combatants">Adicione combatentes para começar</div>
+        </div>
+      </div>
+
+      <div class="round-bar">
+        <div class="round-badge" id="roundBadge">Rodada 1</div>
+        <div class="turn-info" id="turnInfo">Nenhum combate ativo</div>
+        <button class="btn sm" onclick="prevTurn()" id="btnPrev" disabled>
+          ← Voltar
+        </button>
+        <button
+          class="btn sm primary"
+          onclick="nextTurn()"
+          id="btnNext"
+          disabled
+        >
+          Próximo →
+        </button>
+      </div>
+
+      <details class="advanced-dice"><summary>Rolador de dados</summary><div class="dice-panel">
+        <div class="init-label" style="margin-bottom: 6px">
+          Rolador de Dados
+        </div>
+        <div class="dice-row">
+          <button class="die-btn" onclick="quickRoll(4)">d4</button>
+          <button class="die-btn" onclick="quickRoll(6)">d6</button>
+          <button class="die-btn" onclick="quickRoll(8)">d8</button>
+          <button class="die-btn" onclick="quickRoll(10)">d10</button>
+          <button class="die-btn" onclick="quickRoll(12)">d12</button>
+          <button class="die-btn" onclick="quickRoll(20)">d20</button>
+          <button class="die-btn" onclick="quickRoll(100)">d%</button>
+          <span style="color: var(--border)">|</span>
+          <input
+            class="dice-mini-input"
+            id="dQty"
+            type="number"
+            value="1"
+            min="1"
+            max="20"
+            title="Quantidade de dados"
+          />
+          <span
+            style="
+              font-family: 'Cinzel', serif;
+              font-size: 11px;
+              color: var(--muted);
+            "
+            >d</span
+          >
+          <select class="dice-side-select" id="dSide">
+            <option>4</option>
+            <option>6</option>
+            <option>8</option>
+            <option>10</option>
+            <option>12</option>
+            <option selected>20</option>
+            <option>100</option>
+          </select>
+          <span
+            style="
+              font-family: 'Cinzel', serif;
+              font-size: 11px;
+              color: var(--muted);
+            "
+            >+</span
+          >
+          <input
+            class="dice-mini-input"
+            id="dMod"
+            type="number"
+            value="0"
+            title="Modificador"
+          />
+          <button class="btn sm primary" onclick="customRoll()">Rolar</button>
+          <button
+            class="btn sm"
+            onclick="rollInitAll()"
+            title="Rola d20 de iniciativa para todos"
+          >
+            <i class="ti ti-bolt"></i> Init ×todos
+          </button>
+        </div>
+        <div class="dice-result-area" id="diceArea">
+          <span style="font-size: 12px; color: var(--muted); font-style: italic"
+            >Clique em um dado...</span
+          >
+        </div>
+      </div>
+
+      </details>
+      <div class="main advanced-main">
+        <section class="advanced-map" aria-label="Mapa tático">
+  <div class="map-top"><div><div class="panel-title">Campo de batalha</div><p class="map-hint">Scroll para zoom · arraste o fundo para navegar · arraste fichas para mover.</p></div><button class="btn sm" id="mapFit" type="button"><i class="ti ti-maximize"></i> Enquadrar</button></div>
+  <div class="map-tools">
+    <label>Grid <select id="gridType"><option value="square">Quadrado</option><option value="hex">Hexagonal</option></select></label>
+    <label>Colunas <input id="gridCols" type="number" min="1" step="1" value="16"></label>
+    <label>Linhas <input id="gridRows" type="number" min="1" step="1" value="12"></label>
+    <label>Célula (px) <input id="gridSize" type="number" min="12" max="160" value="48"></label>
+    <label>Metros/célula <input id="gridMeters" type="number" min="0.1" max="1000" step="0.1" value="1.5"></label>
+    <label>Zoom <input id="mapZoom" type="range" min="-2" max="0.60206" step="0.001" value="0"><span id="zoomLabel">100%</span></label>
+  </div>
+  <div class="movement-controls"><label><input type="checkbox" id="freePlacement"> Reposicionar sem custo (mestre)</label><span id="freePlacementNote">Movimento limitado ao turno e à velocidade.</span></div>
+  <div class="map-tools map-image-tools">
+    <label class="btn sm primary map-upload" for="mapFile"><i class="ti ti-photo"></i> Importar PNG</label><input id="mapFile" type="file" accept="image/png,.png" hidden>
+    <button class="btn sm" id="mapAlign" type="button" aria-pressed="false" disabled><i class="ti ti-arrows-move"></i> Alinhar imagem</button>
+    <label>Escala (%) <input id="imageScale" type="number" min="1" max="1000" value="100" disabled></label>
+    <label>X <input id="imageX" type="number" step="1" value="0" disabled></label>
+    <label>Y <input id="imageY" type="number" step="1" value="0" disabled></label>
+    <label>Traçado <select id="gridColor"><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
+    <button class="btn sm danger" id="mapRemove" type="button" disabled>Retirar PNG</button>
+  </div>
+  <div class="map-tools terrain-tools"><button class="btn sm" id="mapHand" type="button" aria-pressed="false" title="Arrastar a câmera"><i class="ti ti-hand-move"></i> Mão</button><button class="btn sm" id="terrainPaint" type="button" aria-pressed="false"><i class="ti ti-brush"></i> Terreno difícil</button><button class="btn sm" id="terrainErase" type="button" aria-pressed="false"><i class="ti ti-eraser"></i> Apagar terreno</button><button class="btn sm danger" id="terrainClear" type="button" disabled>Limpar terreno</button><span id="terrainCount" class="map-hint">0 células difíceis</span><button class="btn sm" id="coverPaint" type="button" aria-pressed="false"><i class="ti ti-wall"></i> Cobertura</button><select id="coverType" aria-label="Tipo de cobertura"><option value="2">Meia (+2)</option><option value="5">3/4 (+5)</option><option value="100">Total</option><option value="0">Apagar</option></select><button class="btn sm" id="coverClear" type="button">Limpar cobertura</button></div>
+  <div id="castBar" class="cast-bar" hidden><strong id="castName"></strong><span id="castInfo"></span><label id="castRotationLabel" hidden>Rotação <input id="castRotation" type="number" min="-360" max="360" step="15" value="0">°</label><button class="btn sm primary" id="castConfirm" disabled>Conjurar</button><button class="btn sm" id="castCancel">Cancelar</button></div><div id="mapViewport" class="map-viewport"><svg id="battleMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Grid de combate" tabindex="0"><defs><clipPath id="mapClip"><path id="mapClipShape"/></clipPath><pattern id="gridPattern" patternUnits="userSpaceOnUse"><path id="gridPatternLines" fill="none" stroke="#34302b" stroke-opacity=".55"/></pattern><pattern id="terrainHatch" patternUnits="userSpaceOnUse" width="8" height="8"><path d="M-2 2L2 -2M0 8L8 0M6 10L10 6" stroke="#7a431c" stroke-opacity=".65" stroke-width="1.4"/></pattern></defs><g clip-path="url(#mapClip)"><rect id="mapPaper" fill="#f8f6ef"/><image id="mapImage" preserveAspectRatio="xMinYMin meet"/><path id="terrainFill" fill="#c28539" fill-opacity=".46" pointer-events="none"/><path id="terrainTexture" fill="url(#terrainHatch)" pointer-events="none"/><rect id="gridLines" fill="url(#gridPattern)" pointer-events="none"/><path id="mapTarget" fill="#d4a843" fill-opacity=".28" stroke="#9b6913" stroke-width="2" pointer-events="none"/><g id="coverLayer" pointer-events="none"></g><g id="spellLayer" pointer-events="none"></g><g id="mapTokens"></g></g></svg></div>
+  <div class="map-bottom"><span id="mapStatus" role="status" aria-live="polite">Nenhum combatente selecionado.</span><span class="map-legend"><span class="legend-player">● Jogador</span> <span class="legend-monster">● Monstro</span> <span class="legend-neutral">● NPC</span> <span class="legend-terrain">▧ Terreno difícil ×2</span></span></div>
+</section>
+        <aside class="advanced-sidebar" aria-label="Combatentes e controles">
+        <div class="panel">
+          <div class="panel-title">Combatentes</div>
+          <div class="combatant-list" id="combatantList">
+            <div class="empty-state">
+              <div class="big">⚔</div>
+              Nenhum combatente ainda.<br />Adicione pelo painel à direita.
+            </div>
+          </div>
+        </div>
+
+        <details class="advanced-add panel-right"><summary>Adicionar combatentes</summary>
+          <div class="panel-title">Adicionar</div>
+          <button
+            class="btn success"
+            style="width: 100%; margin-bottom: 8px"
+            onclick="openImportModal()"
+          >
+            <i class="ti ti-file-import"></i> Importar Ficha
+          </button>
+          <div class="divider" style="margin: 8px 0"></div>
+          <div
+            style="
+              font-family: 'Cinzel', serif;
+              font-size: 9px;
+              letter-spacing: 1px;
+              color: var(--muted);
+              text-transform: uppercase;
+              margin-bottom: 8px;
+            "
+          >
+            Manual
+          </div>
+          <div class="form-field">
+            <label>Nome</label
+            ><input
+              type="text"
+              id="newName"
+              placeholder="Ex: Goblin, Thorin..."
+              onkeydown="if(event.key==='Enter')addCombatant()"
+            />
+          </div>
+          <div class="form-field">
+            <label>Tipo</label>
+            <div class="type-row">
+              <div
+                class="type-btn sel player"
+                id="tp_player"
+                onclick="selType('player')"
+              >
+                Jogador
+              </div>
+              <div
+                class="type-btn monster"
+                id="tp_monster"
+                onclick="selType('monster')"
+              >
+                Monstro
+              </div>
+              <div
+                class="type-btn neutral"
+                id="tp_neutral"
+                onclick="selType('neutral')"
+              >
+                NPC
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px">
+            <div class="form-field" style="flex: 1">
+              <label>HP Máx</label
+              ><input type="number" id="newHpMax" placeholder="30" min="1" />
+            </div>
+            <div class="form-field" style="flex: 1">
+              <label>Init</label
+              ><input type="number" id="newInit" placeholder="12" />
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px">
+            <div class="form-field" style="flex: 1">
+              <label>Defesa</label
+              ><input type="number" id="newAC" placeholder="13" min="1" />
+            </div>
+            <div class="form-field" style="flex: 1">
+              <label>Qtd (grupo)</label
+              ><input type="number" id="newQty" value="1" min="1" max="30" />
+            </div>
+          </div>
+          <div class="form-field"><label for="newSpeed">Deslocamento (m)</label><input id="newSpeed" type="number" min="0" step="0.1" value="9"></div><div class="form-field"><label for="newCreatureSize">Tamanho</label><select id="newCreatureSize"><option value="Miúdo">Miúdo (¼ célula)</option><option value="Pequeno">Pequeno (1 célula)</option><option value="Médio" selected>Médio (1 célula)</option><option value="Grande">Grande (2 × 2)</option><option value="Enorme">Enorme (3 × 3)</option><option value="Imenso">Imenso (4 × 4)</option></select></div>
+          <button
+            class="btn primary"
+            style="width: 100%; margin-top: 2px"
+            onclick="addCombatant()"
+          >
+            + Adicionar
+          </button>
+          <div class="divider"></div>
+          <div
+            style="
+              font-family: 'Cinzel', serif;
+              font-size: 9px;
+              letter-spacing: 1px;
+              color: var(--muted);
+              text-transform: uppercase;
+              margin-bottom: 6px;
+            "
+          >
+            Condições
+          </div>
+          <div
+            style="
+              font-size: 11px;
+              color: var(--muted);
+              font-style: italic;
+              line-height: 1.5;
+            "
+          >
+            Clique numa condição no card para ativar/desativar.
+          </div>
+        </details>
+        </aside>
+      </div>
+
+      <div class="log-section" id="logSection" style="display: none">
+        <div id="logEntries"></div>
+      </div>
+    </div>
+
+    <!-- MODAL DE EDIÇÃO -->
+    <div class="modal-overlay" id="editModal" style="display: none">
+      <div class="modal">
+        <h3 id="editTitle">Editar Combatente</h3>
+        <div class="form-field">
+          <label>Nome</label><input type="text" id="editName" />
+        </div>
+        <div class="form-field">
+          <label>Tipo</label>
+          <div class="type-row">
+            <div
+              class="type-btn"
+              id="etp_player"
+              onclick="selEditType('player')"
+            >
+              Jogador
+            </div>
+            <div
+              class="type-btn"
+              id="etp_monster"
+              onclick="selEditType('monster')"
+            >
+              Monstro
+            </div>
+            <div
+              class="type-btn"
+              id="etp_neutral"
+              onclick="selEditType('neutral')"
+            >
+              NPC
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <div class="form-field" style="flex: 1">
+            <label>HP Atual</label
+            ><input type="number" id="editHpCur" min="0" />
+          </div>
+          <div class="form-field" style="flex: 1">
+            <label>HP Máx</label><input type="number" id="editHpMax" min="1" />
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <div class="form-field" style="flex: 1">
+            <label>Iniciativa</label><input type="number" id="editInit" />
+          </div>
+          <div class="form-field" style="flex: 1">
+            <label>CA</label><input type="number" id="editAC" min="1" />
+          </div>
+        </div>
+        <div class="form-field"><label for="editSpeed">Deslocamento (m)</label><input id="editSpeed" type="number" min="0" step="0.1" value="9"></div><div class="form-field"><label for="editCreatureSize">Tamanho</label><select id="editCreatureSize"><option value="Miúdo">Miúdo (¼ célula)</option><option value="Pequeno">Pequeno (1 célula)</option><option value="Médio" selected>Médio (1 célula)</option><option value="Grande">Grande (2 × 2)</option><option value="Enorme">Enorme (3 × 3)</option><option value="Imenso">Imenso (4 × 4)</option></select></div>
+        <div class="modal-actions">
+          <button class="btn" onclick="closeModal('editModal')">
+            Cancelar
+          </button>
+          <button class="btn primary" onclick="saveEdit()">Salvar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL DE IMPORTAÇÃO -->
+    <div class="modal-overlay" id="importModal" style="display: none">
+      <div class="modal" style="max-width: 520px; width: 90%">
+        <h3>
+          <i class="ti ti-file-import" style="margin-right: 6px"></i>Importar
+          Ficha
+        </h3>
+        <p
+          style="font-size: 13px; color: var(--muted); margin-bottom: 14px"
+          id="importModalDesc"
+        >
+          Escolha o tipo de combatente para importar.
+        </p>
+
+        <div id="importModalContent"></div>
+
+        <div class="modal-actions" style="margin-top: 15px">
+          <button
+            class="btn"
+            id="btnBackImport"
+            style="display: none"
+            onclick="renderImportSelection()"
+          >
+            ← Voltar
+          </button>
+          <button class="btn" onclick="closeModal('importModal')">
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL DE RESET -->
+    <div class="modal-overlay" id="resetModal" style="display: none">
+      <div
+        class="modal"
+        style="max-width: 400px; width: 90%; text-align: center"
+      >
+        <h3
+          style="
+            font-family: 'Cinzel', serif;
+            color: var(--gold);
+            margin-bottom: 10px;
+          "
+        >
+          Resetar Combate
+        </h3>
+        <p style="font-size: 13px; color: var(--muted); margin-bottom: 20px">
+          Tem certeza de que deseja resetar o combate? Todos os combatentes e
+          históricos de ações atuais serão removidos.
+        </p>
+        <div class="modal-actions" style="justify-content: center; gap: 10px">
+          <button class="btn" onclick="closeModal('resetModal')">
+            Cancelar
+          </button>
+          <button class="btn danger" onclick="resetCombat()">
+            Sim, Resetar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <dialog id="sourceModal" class="advanced-dialog" aria-labelledby="sourceTitle">
+      <h3 id="sourceTitle">Quem causou o dano?</h3>
+      <p id="sourceDesc"></p>
+      <div id="sourceList" class="source-list"></div>
+      <div class="modal-actions"><button class="btn" id="sourceCancel" type="button">Cancelar</button></div>
+    </dialog>
+    <dialog id="reportModal" class="advanced-dialog report-dialog" aria-labelledby="reportTitle">
+      <div class="report-heading"><div><div class="panel-title">Resultado do encontro</div><h2 id="reportTitle">Relatório de combate</h2></div><i class="ti ti-trophy" aria-hidden="true"></i></div>
+      <p class="report-muted">Resumo da batalha atual. Fechar o relatório não apaga nem bloqueia o combate.</p>
+      <div id="reportSummary" class="report-summary"></div>
+      <div id="reportRankings" class="report-rankings"></div>
+      <h3>Desempenho individual</h3>
+      <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Combatente</th><th>Tipo</th><th>Dano causado</th><th>Dano recebido</th><th>Cura realizada</th><th>Cura recebida</th><th>Finalizações</th><th>Estado</th></tr></thead><tbody id="reportTable"></tbody></table></div>
+      <p id="reportDetails" class="report-muted"></p>
+      <div class="modal-actions"><button class="btn primary" id="reportClose" type="button">Voltar ao combate</button></div>
+    </dialog>
+    <dialog id="spellPicker" class="advanced-dialog spell-dialog"><h3 id="spellPickerTitle">Magias</h3><input id="spellSearch" type="search" placeholder="Buscar magia na ficha"><div id="spellList" class="source-list"></div><div class="modal-actions"><button class="btn" id="spellPickerClose">Fechar</button></div></dialog>
+    <dialog id="spellSetup" class="advanced-dialog spell-dialog"><h3 id="spellSetupTitle">Geometria da magia</h3><p id="spellSetupNote" class="report-muted"></p><details class="spell-rule-text"><summary>Consultar descrição da magia</summary><p id="spellSetupRules"></p></details><div class="spell-config"><label>Nome do efeito<input id="castEffectName" type="text" maxlength="100"></label><label>Tipo de alcance<select id="castRangeType"><option value="distancia">Distância</option><option value="pessoal">Pessoal</option><option value="toque">Toque</option><option value="visao">Visão</option><option value="ilimitado">Ilimitado</option><option value="especial">Especial (mestre)</option></select></label><label>Alcance (m)<input id="castRange" type="number" min="0" step="any"></label><label>Forma<select id="castShape"><option value="nenhuma">Alvo único / sem área</option><option value="esfera">Esfera</option><option value="cone">Cone</option><option value="cubo">Cubo</option><option value="cilindro">Cilindro</option><option value="linha">Linha</option><option value="emanacao">Emanação</option><option value="quadrado">Quadrado</option><option value="retangulo">Retângulo</option></select></label><label>Origem<select id="castOrigin"><option value="ponto">Ponto escolhido</option><option value="conjurador">Conjurador</option><option value="alvo">Alvo</option></select></label><label>Raio (m)<input id="castRadius" type="number" min="0" step="any"></label><label>Comprimento (m)<input id="castLength" type="number" min="0" step="any"></label><label>Largura (m)<input id="castWidth" type="number" min="0" step="any"></label></div><div class="modal-actions"><button class="btn" id="spellSetupCancel">Cancelar</button><button class="btn primary" id="spellSetupStart">Mirar no mapa</button></div></dialog>
+    <dialog id="spellResolve" class="advanced-dialog report-dialog"><h3 id="spellResolveTitle">Conjuração</h3><p id="spellResolveNote" class="report-muted"></p><div class="spell-resolve-tools"><label>Aplicar<select id="spellEffect"><option value="effect">Somente registrar efeito</option><option value="damage">Dano</option><option value="heal">Cura</option></select></label><label>Valor base<input id="spellAmount" type="number" min="0" step="1" value="0"></label><button class="btn sm" id="spellFillAmounts">Preencher alvos</button></div><div id="spellTargets" class="source-list"></div><div class="modal-actions"><button class="btn" id="spellResolveCancel">Voltar</button><button class="btn primary" id="spellApply">Confirmar conjuração</button></div></dialog>
+    <script src="../js/catalogo.js"></script>
+    <script src="../js/tracker.js"></script>
+    <script src="../js/tracker-portraits.js"></script>
+    <script src="../js/tracker-advanced-combat.js"></script>
+    <script src="../js/tracker-advanced.js"></script>
+    <script src="../js/tracker-advanced-spells.js"></script>
+  <script src="../js/navigation.js"></script>
+</body>
+</html>

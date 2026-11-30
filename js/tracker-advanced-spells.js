@@ -1,0 +1,311 @@
+/* Conjuração e cobertura: extensão exclusiva do Combat Tracker Avançado. */
+(function(){
+  'use strict';
+  const map=window.AdvancedMap,rules=window.AdvancedCombat,el=id=>document.getElementById(id);
+  if(!map||!rules)return;
+  const {svg,settings,positions}=map, NS='http://www.w3.org/2000/svg';
+  const cover=new Map();
+  let library=null,pickerId=null,chosen=null,cast=null,aim=null,coverMode=false,stroke=null,request=0,results=[];
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  const key=p=>p.col+','+p.row;
+  const get=id=>combatants.find(c=>c.id===id);
+  const n=x=>Math.max(0,Number(x)||0);
+  const unit=(v,u)=>n(v)*(u==='km'?1000:u==='quadrados'?settings.meters:(u==='ft'||u==='pes')?.3:1);
+  const scale=()=>settings.size/settings.meters;
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const pointFor=id=>map.tokenCenter(id);
+  const make=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x;};
+  const svgNode=(tag,attrs)=>{const x=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,String(v));return x;};
+  function rangeFallback(sp){
+    const text=norm(sp.range);
+    if(/pessoal|self/.test(text))return {tipo:'pessoal',distancia:0,unidade:'m'};
+    if(/toque|touch/.test(text))return {tipo:'toque',distancia:0,unidade:'m'};
+    if(/ilimitad/.test(text))return {tipo:'ilimitado',distancia:0,unidade:'m'};
+    if(/visao/.test(text))return {tipo:'visao',distancia:0,unidade:'m'};
+    const m=text.match(/(\d+(?:[.,]\d+)?)\s*(km|metros?|m\b|pes|ft|quadrados?)/);
+    return m?{tipo:'distancia',distancia:Number(m[1].replace(',','.')),unidade:/quadrado/.test(m[2])?'quadrados':m[2]==='km'?'km':/pes|ft/.test(m[2])?'ft':'m'}:{tipo:'especial',distancia:0,unidade:'m'};
+  }
+  function matchSpell(sp,items){
+    if(sp.catalogId){const match=items.find(x=>x.id===sp.catalogId);if(match)return match;}
+    if(sp.alcance&&sp.area)return {...sp,nome:sp.name,nivel:sp.level,geometriaStatus:'personalizado'};
+    const matches=items.filter(x=>norm(x.nome)===norm(sp.name||sp.nome)&&Number(x.nivel)===Number(sp.level??sp.nivel??0));
+    if(matches.length===1)return matches[0];
+    return {nome:sp.name||sp.nome,nivel:sp.level||0,alcance:sp.alcance||rangeFallback(sp),area:sp.area||{forma:'nenhuma'},resolucao:sp.resolucao||{},geometriaStatus:'revisar-variante'};
+  }
+  async function getLibrary(){
+    if(!library)library=window.RPGCatalogo.getMagias().catch(e=>{library=null;throw e;});
+    return library;
+  }
+  function renderButtons(){
+    [...document.querySelectorAll('#combatantList .c-card')].forEach((card,i)=>{
+      const c=combatants[i];if(!c)return;
+      const holder=card.querySelector('.hp-actions');if(!holder)return;
+      const button=make('button',undefined,'btn sm spell-button');button.type='button';button.disabled=c.dead||Number(c.hpCur)<=0;
+      const icon=make('i',undefined,'ti ti-wand');button.append(icon,document.createTextNode(' Magias / efeitos'));
+      button.addEventListener('click',()=>openPicker(c.id));holder.append(button);
+    });
+  }
+  async function openPicker(id){
+    const c=get(id);if(!c)return;
+    cancelCast();pickerId=id;const version=++request;
+    el('spellPickerTitle').textContent='Magias e efeitos — '+c.name;
+    el('spellSearch').value='';el('spellList').replaceChildren(make('p','Carregando grimório…'));
+    el('spellPicker').showModal();
+    const ficha=loadAllFichas().find(f=>f.id===c.fichaId);
+    const known=Array.isArray(ficha?.spells)?ficha.spells:[];
+    let data=[],failed=false;
+    try{data=await getLibrary();}catch(e){failed=true;}
+    if(version!==request||!el('spellPicker').open)return;
+    const list=known.map(sp=>matchSpell(sp,data));
+    function renderList(){
+      const root=el('spellList');root.replaceChildren();
+      if(failed)root.append(make('p','Catálogo indisponível. Use os dados locais ou configure manualmente.','report-muted'));
+      const query=norm(el('spellSearch').value);
+      for(const sp of list.filter(x=>norm(x.nome).includes(query)).sort((a,b)=>Number(a.nivel)-Number(b.nivel)||String(a.nome).localeCompare(String(b.nome),'pt-BR'))){
+        const b=make('button',undefined,'btn source-choice');b.type='button';
+        b.append(make('strong',sp.nome||'Magia'),make('small',(Number(sp.nivel)?sp.nivel+'º nível':'Truque')+' · '+RPGCatalogo.formatRange(sp.alcance)+' · '+RPGCatalogo.formatArea(sp.area)));
+        b.addEventListener('click',()=>openSetup(sp));root.append(b);
+      }
+      if(!known.length)root.append(make('p','Esta ficha não possui magias cadastradas.','report-muted'));
+      const manual=make('button','+ Efeito de arma / habilidade personalizada','btn primary');
+      manual.addEventListener('click',()=>openSetup({nome:'Efeito personalizado',alcance:{tipo:'distancia',distancia:9,unidade:'m'},area:{forma:'esfera',origem:'ponto',raio:3,unidade:'m'},resolucao:{},geometriaStatus:'personalizado'}));root.append(manual);
+    }
+    el('spellSearch').oninput=renderList;renderList();
+  }
+  function openSetup(sp){
+    chosen=sp;el('spellPicker').close();
+    el('spellSetupTitle').textContent=sp.nome||'Magia';
+    el('castEffectName').value=sp.nome||'Magia';
+    el('spellSetupRules').textContent=sp.descricaoCompleta||sp.descricao||sp.desc||'Sem descrição disponível.';
+    const a=sp.area||{},r=sp.alcance||{};
+    el('spellSetupNote').textContent=sp.geometriaStatus==='revisar-variante'?'Área variável ou pendente de revisão. Confira as regras e ajuste as dimensões.':'Confirme alcance, forma e dimensões. O mapa representa a projeção horizontal.';
+    el('castRangeType').value=r.tipo||'especial';el('castRange').value=unit(r.distancia,r.unidade);
+    el('castShape').value=a.forma||'nenhuma';el('castOrigin').value=a.origem||'ponto';
+    el('castRadius').value=unit(a.raio,a.unidade);el('castLength').value=unit(a.comprimento,a.unidade);el('castWidth').value=unit(a.largura,a.unidade);
+    el('spellSetup').showModal();
+  }
+  function startCast(){
+    if(!chosen||!get(pickerId)||!positions.has(pickerId))return;
+    const form=el('castShape').value,origin=el('castOrigin').value,rangeType=el('castRangeType').value;
+    const radius=n(el('castRadius').value),length=n(el('castLength').value),width=n(el('castWidth').value);
+    if(['esfera','cilindro','emanacao'].includes(form)&&!radius||['cone','linha','cubo','quadrado','retangulo'].includes(form)&&!length||['linha','retangulo'].includes(form)&&!width){alert('Preencha as dimensões necessárias para a área.');return;}
+    if(rangeType==='distancia'&&!n(el('castRange').value)){alert('Informe o alcance da conjuração.');return;}
+    cast={id:pickerId,spell:{...chosen,nome:el('castEffectName').value.trim()||chosen.nome},form,origin,rangeType,range:n(el('castRange').value),radius,length,width};
+    el('castRotation').value=0;
+    el('spellSetup').close();map.setTool('move');setCover(false);map.select(pickerId);
+    el('castBar').hidden=false;el('castName').textContent=cast.spell.nome;
+    aim=positions.get(pickerId);redraw();
+  }
+  function cancelCast(){
+    cast=null;aim=null;results=[];el('castBar').hidden=true;el('spellLayer').replaceChildren();
+    if(el('spellResolve').open)el('spellResolve').close();
+  }
+  function setCover(value){
+    coverMode=value;el('coverPaint').setAttribute('aria-pressed',String(value));svg.classList.toggle('cover-mode',value);
+    if(value){cancelCast();map.setTool('move');}
+  }
+  function coverDraw(){
+    const root=el('coverLayer');root.replaceChildren();const v=map.visibleRange();
+    for(const [k,type] of cover){
+      const [col,row]=k.split(',').map(Number);if(!map.inside(col,row)){cover.delete(k);continue;}
+      if(col<v.c0||col>v.c1||row<v.r0||row>v.r1)continue;
+      root.append(svgNode('path',{d:map.shape(col,row),fill:type===100?'#3d3a39':type===5?'#96523b':'#8268ab','fill-opacity':.55,stroke:'#302b25','stroke-width':Math.max(.5,settings.size*.025)}));
+    }
+  }
+  function paint(p,prev){
+    if(!p)return;
+    const type=Number(el('coverType').value);
+    const change=c=>{if(!map.inside(c.col,c.row))return;const k=key(c);if(type)cover.set(k,type);else cover.delete(k);};
+    if(prev)map.routeCells(prev,p,change);else change(p);
+    coverDraw();
+  }
+  function segmentHit(a,b,c,r){
+    const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
+    if(!d)return false;
+    const t=((c.x-a.x)*dx+(c.y-a.y)*dy)/d;
+    if(t<=.00001||t>=.99999)return false;
+    return Math.hypot(a.x+t*dx-c.x,a.y+t*dy-c.y)<=r;
+  }
+  function cellRay(a,b,p){
+    const c=map.center(p.col,p.row),r=settings.size/2;
+    if(settings.type==='hex')return segmentHit(a,b,c,r*.95);
+    let lo=.00001,hi=.99999;
+    for(const k of ['x','y']){
+      const delta=b[k]-a[k],min=c[k]-r,max=c[k]+r;
+      if(Math.abs(delta)<1e-10){if(a[k]<min||a[k]>max)return false;continue;}
+      const q=(min-a[k])/delta,z=(max-a[k])/delta;lo=Math.max(lo,Math.min(q,z));hi=Math.min(hi,Math.max(q,z));if(lo>hi)return false;
+    }return true;
+  }
+  function traceCover(a,b,excluded=[]){
+    let level=0;
+    for(const [k,type] of cover){
+      const [col,row]=k.split(',').map(Number);
+      const origin=map.cellAt(a.x,a.y);if(origin&&origin.col===col&&origin.row===row)continue;
+      if(cellRay(a,b,{col,row}))level=Math.max(level,type);
+    }
+    for(const c of combatants){
+      if(excluded.includes(c.id)||c.dead||Number(c.hpCur)<=0)continue;
+      if(map.footprint(c.id).some(p=>cellRay(a,b,p)))level=Math.max(level,(c.advancedSize||1)>1?5:2);
+    }
+    return level;
+  }
+  function targetCover(a,c){
+    const p=pointFor(c.id);if(!p)return 0;
+    const r=settings.size*(c.advancedSizeName==='Miúdo'?.16:.30),offsets=[[0,0],[r,0],[-r,0],[0,r],[0,-r]];
+    const points=map.footprint(c.id).flatMap(q=>{const mid=map.center(q.col,q.row);return offsets.map(([x,y])=>({x:mid.x+x,y:mid.y+y}));});
+    const levels=points.map(q=>traceCover(a,q,[cast.id,c.id]));
+    if(levels.every(x=>x===100))return 100;
+    if(levels.filter(x=>x>=5).length>=Math.ceil(levels.length*.75))return 5;
+    if(levels.filter(x=>x>=2).length>=Math.ceil(levels.length*.5)||levels[0]>=2)return 2;
+    return 0;
+  }
+  function geometry(origin,dir,c){
+    const s=scale(),radius=c.radius*s,length=c.length*s,width=(c.width||c.length)*s;
+    const angle=Math.atan2(dir.y-origin.y,dir.x-origin.x),ux=Math.cos(angle),uy=Math.sin(angle);
+    const local=p=>({x:(p.x-origin.x)*ux+(p.y-origin.y)*uy,y:-(p.x-origin.x)*uy+(p.y-origin.y)*ux});
+    const world=(x,y)=>({x:origin.x+x*ux-y*uy,y:origin.y+x*uy+y*ux});
+    if(['esfera','cilindro','emanacao'].includes(c.form))return {test:p=>distance(p,origin)<=radius+1e-6,element:svgNode('circle',{cx:origin.x,cy:origin.y,r:radius})};
+    if(c.form==='cone'){
+      const left=world(length,-length/2),right=world(length,length/2);
+      return {test:p=>{const q=local(p);return q.x>=-1e-6&&q.x<=length+1e-6&&Math.abs(q.y)<=Math.max(0,q.x)/2+1e-6;},element:svgNode('polygon',{points:[origin,left,right].map(p=>p.x+','+p.y).join(' ')})};
+    }
+    if(['linha','retangulo','cubo','quadrado'].includes(c.form)){
+      const directional=c.form==='linha'||c.origin==='conjurador';
+      const x0=directional?0:-length/2,x1=x0+length,y0=-width/2,y1=width/2;
+      const corners=[world(x0,y0),world(x1,y0),world(x1,y1),world(x0,y1)];
+      return {test:p=>{const q=local(p);return q.x>=x0-1e-6&&q.x<=x1+1e-6&&q.y>=y0-1e-6&&q.y<=y1+1e-6;},element:svgNode('polygon',{points:corners.map(p=>p.x+','+p.y).join(' ')})};
+    }
+    return null;
+  }
+  function rangeLimit(c){
+    if(c.rangeType==='toque')return settings.meters;
+    if(c.rangeType==='pessoal')return 0;
+    if(c.rangeType==='distancia')return c.range;
+    return Infinity;
+  }
+  function coverLabel(value){return value===100?'Cobertura total':value===5?'3/4 · +5 CA/DEX':value===2?'Meia · +2 CA/DEX':'Sem cobertura';}
+  function redraw(){
+    if(!cast||!aim)return;
+    if(!map.inside(aim.col,aim.row)){cancelCast();return;}
+    const caster=get(cast.id),originCell=positions.get(cast.id);
+    if(!caster||!originCell){cancelCast();return;}
+    const root=el('spellLayer');root.replaceChildren();const origin=pointFor(cast.id),target=map.center(aim.col,aim.row);
+    const self=cast.rangeType==='pessoal'||cast.origin==='conjurador';
+    const directional=['cone','linha','retangulo','cubo','quadrado'].includes(cast.form);
+    const limit=rangeLimit(cast),rangeDistance=map.tokenDistance(cast.id,aim)*settings.meters;
+    const requiresPoint=!self;
+    const pointCover=requiresPoint?traceCover(origin,target,[cast.id]):0;
+    const valid=(!requiresPoint||rangeDistance<=limit+1e-7)&&pointCover!==100&&!(caster.dead||Number(caster.hpCur)<=0);
+    if(Number.isFinite(limit)&&limit>0){
+      const cells=Math.floor(limit/settings.meters+1e-8),r=(cells+.5)*settings.size;
+      const common={fill:'#c8a86b','fill-opacity':.04,stroke:'#a87f33','stroke-dasharray':settings.size*.18,'stroke-width':Math.max(1,settings.size*.025)};
+      if(settings.type==='square')root.append(svgNode('rect',{x:origin.x-r,y:origin.y-r,width:2*r,height:2*r,...common}));
+      else root.append(svgNode('polygon',{points:Array.from({length:6},(_,i)=>{const a=i*Math.PI/3;return (origin.x+r*Math.cos(a))+','+(origin.y+r*Math.sin(a));}).join(' '),...common}));
+    }
+    const base=self?origin:target;
+    const angle=Number(el('castRotation').value||0)*Math.PI/180;
+    el('castRotationLabel').hidden=!directional||self;
+    const g=geometry(base,directional&&self?target:{x:base.x+Math.cos(angle),y:base.y+Math.sin(angle)},cast);
+    if(g){const e=g.element;e.setAttribute('fill',valid?'#ca7a36':'#b63838');e.setAttribute('fill-opacity','.33');e.setAttribute('stroke',valid?'#e6ad50':'#cf4444');e.setAttribute('stroke-width',Math.max(1,settings.size*.04));root.append(e);}
+    else root.append(svgNode('path',{d:map.shape(self?originCell.col:aim.col,self?originCell.row:aim.row),fill:valid?'#ca7a36':'#b63838','fill-opacity':.4,stroke:'#e6ad50','stroke-width':2}));
+    results=[];
+    for(const c of combatants){
+      const p=positions.get(c.id),mid=pointFor(c.id);if(!p||!mid)continue;
+      let hit=false;
+      if(g){
+        const r=settings.size*(c.advancedSizeName==='Miúdo'?.16:.35);
+        hit=map.footprint(c.id).some(q=>{const mid=map.center(q.col,q.row);return [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,-r*.7],[r*.7,-r*.7],[-r*.7,r*.7]].some(([x,y])=>g.test({x:mid.x+x,y:mid.y+y}));});
+        if(self&&directional&&c.id===cast.id)hit=false;
+      }else hit=self?c.id===cast.id:map.footprint(c.id).some(q=>key(q)===key(aim));
+      if(!hit)continue;
+      const cov=targetCover(g?base:origin,c);results.push({id:c.id,cover:cov});
+      root.append(svgNode('path',{d:map.footprint(c.id).map(q=>map.shape(q.col,q.row)).join(' '),fill:'none',stroke:cov===100?'#888':'#f6ca68','stroke-width':Math.max(2,settings.size*.045),'stroke-dasharray':cov?settings.size*.12:0}));
+    }
+    el('castInfo').textContent=(valid?'':'Fora do alcance ou cobertura total · ')+(self?'Origem no conjurador':rules.fmt(rangeDistance)+' m'+(Number.isFinite(limit)?' / '+limit+' m':''))+' · '+results.length+' alvo(s) na prévia';
+    el('castConfirm').disabled=!valid;
+  }
+  function resolve(){
+    if(!cast||el('castConfirm').disabled)return;
+    el('spellResolveTitle').textContent=cast.spell.nome+' — '+get(cast.id)?.name;
+    el('spellResolveNote').textContent='Confirme os alvos e informe valores finais após testes, resistências e cobertura. Cobertura total vem desmarcada; o mestre pode ajustar exceções (ex.: Bola de Fogo contorna cantos).'+(cast.form==='nenhuma'?' Para efeitos com múltiplos alvos, selecione os permitidos pelas regras da magia.':'');
+    const r=cast.spell.resolucao||{};
+    el('spellEffect').value=r.tipo==='cura'||r.cura?'heal':r.dano?'damage':'effect';
+    el('spellAmount').value=0;
+    const root=el('spellTargets');root.replaceChildren();
+    const previewIds=new Set(results.map(t=>t.id));
+    const options=[...results];
+    // Targeted spells may choose several distinct creatures. Do not auto-select extra targets.
+    if(cast.form==='nenhuma'&&cast.rangeType!=='pessoal'){
+      const start=positions.get(cast.id),origin=pointFor(cast.id),limit=rangeLimit(cast);
+      for(const c of combatants){const pos=positions.get(c.id);if(previewIds.has(c.id)||!pos||Math.min(...map.footprint(c.id).map(q=>map.tokenDistance(cast.id,q)))*settings.meters>limit+1e-7)continue;options.push({id:c.id,cover:targetCover(origin,c)});}
+    }
+    for(const t of options){
+      const c=get(t.id);if(!c)continue;
+      const line=make('div',undefined,'spell-target');line.dataset.id=t.id;
+      const checkbox=make('input');checkbox.type='checkbox';checkbox.checked=previewIds.has(t.id)&&t.cover!==100;checkbox.setAttribute('aria-label','Selecionar '+c.name);
+      const label=make('span');label.append(make('strong',c.name),make('small',coverLabel(t.cover)+' · HP '+c.hpCur+'/'+c.hpMax));
+      const amount=make('input');amount.type='number';amount.min='0';amount.step='1';amount.value='0';amount.setAttribute('aria-label','Valor final para '+c.name);
+      line.append(checkbox,label,amount);root.append(line);
+    }
+    if(!options.length)root.append(make('p','Nenhum combatente na área. Você ainda pode registrar a conjuração.'));
+    el('spellResolve').showModal();
+  }
+  function apply(){
+    if(!cast||!get(cast.id))return;
+    const mode=el('spellEffect').value,name=cast.spell.nome||'Efeito',id=cast.id;
+    const chosenRows=[...el('spellTargets').querySelectorAll('.spell-target')].filter(row=>row.querySelector('input[type=checkbox]').checked);
+    if(mode!=='effect'&&chosenRows.some(row=>{const x=Number(row.querySelector('input[type=number]').value);return !Number.isFinite(x)||x<0;})){alert('Informe valores válidos.');return;}
+    for(const row of chosenRows)if(mode!=='effect')rules.recordAction(id,row.dataset.id,Number(row.querySelector('input[type=number]').value),mode==='heal',name);
+    const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+    addLog('✦ '+escape(get(id).name)+' conjurou '+escape(name)+' · '+chosenRows.length+' alvo(s) selecionado(s)');
+    el('spellResolve').close();cancelCast();
+  }
+  el('spellPickerClose').addEventListener('click',()=>el('spellPicker').close());
+  el('spellSetupCancel').addEventListener('click',()=>el('spellSetup').close());
+  el('spellSetupStart').addEventListener('click',startCast);
+  el('castRotation').addEventListener('input',redraw);
+  el('castCancel').addEventListener('click',cancelCast);el('castConfirm').addEventListener('click',resolve);
+  el('spellResolveCancel').addEventListener('click',()=>el('spellResolve').close());el('spellApply').addEventListener('click',apply);
+  el('spellFillAmounts').addEventListener('click',()=>el('spellTargets').querySelectorAll('input[type=number]').forEach(x=>x.value=n(el('spellAmount').value)));
+  el('coverPaint').addEventListener('click',()=>setCover(!coverMode));
+  el('coverClear').addEventListener('click',()=>{if(confirm('Apagar toda a cobertura pintada?')){cover.clear();coverDraw();redraw();}});
+  for(const id of ['mapHand','mapAlign','terrainPaint','terrainErase'])el(id).addEventListener('click',()=>{setCover(false);cancelCast();});
+  svg.addEventListener('pointerdown',e=>{
+    if(e.button!==0||(!cast&&!coverMode))return;
+    e.stopImmediatePropagation();e.preventDefault();
+    const p=map.point(e),cell=p&&map.cellAt(p.x,p.y);
+    if(coverMode){if(settings.size*settings.zoom<3)return;stroke={id:e.pointerId,last:cell};paint(cell,null);}
+    else if(cell){aim=cell;redraw();stroke={id:e.pointerId,last:null};}
+    if(stroke)svg.setPointerCapture(e.pointerId);
+  },true);
+  svg.addEventListener('pointermove',e=>{
+    if(!cast&&!coverMode)return;
+    if(!stroke&&e.buttons)return; // Right/middle drag remains camera navigation.
+    e.stopImmediatePropagation();
+    const p=map.point(e),cell=p&&map.cellAt(p.x,p.y);
+    if(coverMode&&stroke&&stroke.id===e.pointerId){
+      const samples=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[];
+      for(const sample of [...samples,e]){
+        const p=map.point(sample),next=p&&map.cellAt(p.x,p.y);
+        if(next&&(!stroke.last||key(next)!==key(stroke.last)))paint(next,stroke.last);
+        stroke.last=next;
+      }
+    }
+    else if(cast&&cell){aim=cell;redraw();}
+  },true);
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(event,e=>{
+    if(!stroke||stroke.id!==e.pointerId)return;
+    e.stopImmediatePropagation();
+    if(event==='pointerup'&&coverMode){const p=map.point(e),cell=p&&map.cellAt(p.x,p.y);if(cell&&(!stroke.last||key(cell)!==key(stroke.last)))paint(cell,stroke.last);}
+    stroke=null;if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&(cast||coverMode)&&!el('spellResolve').open){cancelCast();setCover(false);}
+    if(e.key.toLowerCase()==='n'&&['spellPicker','spellSetup','spellResolve'].some(id=>el(id).open))e.stopImmediatePropagation();
+  },true);
+  window.addEventListener('advanced-map-view',()=>{coverDraw();redraw();});
+  window.addEventListener('advanced-map-tokens',redraw);
+  const prevRender=render;render=function(){prevRender();renderButtons();};
+  const prevReset=resetCombat;resetCombat=function(){cancelCast();setCover(false);prevReset();};
+  renderButtons();
+})();

@@ -424,3 +424,22 @@ body.light .bestiary-sidebar { background: #e0d8c4; }
     box-shadow: none !important;
   }
 }
+/* Equipamentos e magias do bestiário */
+.monster-loadout{border-top:1px solid var(--border);padding-top:16px;margin-top:20px}
+.monster-loadout-head,.monster-loadout-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.monster-loadout-head{margin-bottom:12px}.monster-loadout-head h4{margin:0;flex:1}
+.monster-loadout-row{border-bottom:1px solid var(--border);padding:8px 0}.monster-loadout-row>span{flex:1;min-width:145px}
+.monster-loadout-row small{display:block;color:var(--muted);font-size:11px;line-height:1.45}
+.monster-loadout-row label{font-size:11px;display:flex;align-items:center;gap:4px}
+.monster-loadout-row input[type=number]{width:60px}
+.monster-spell-folder{border:1px solid var(--border);padding:8px 12px;margin:8px 0;border-radius:5px}
+.monster-spell-folder summary{cursor:pointer;color:var(--gold);font-weight:bold}
+.loadout-empty{color:var(--muted);font-size:12px}
+.monster-loadout-dialog{margin:auto;width:min(700px,94vw);max-height:86dvh;overflow:auto;background:var(--card);color:var(--text);border:1px solid var(--gold);border-radius:8px;padding:22px}
+.monster-loadout-dialog::backdrop{background:#0009}.monster-loadout-dialog h3{color:var(--gold);margin-bottom:12px}
+.monster-loadout-dialog input:not([type=checkbox]),.monster-loadout-dialog select,.monster-loadout-dialog textarea{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:7px;border-radius:4px;max-width:100%;font:inherit}
+.monster-loadout-dialog label{display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px}
+.monster-loadout-dialog label input,.monster-loadout-dialog textarea{width:100%}
+.monster-catalog-list{max-height:52dvh;overflow:auto}
+.monster-manual-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#monsterAvatarRemove[hidden],#monsterBodyRemove[hidden]{display:none!important}

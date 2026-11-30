@@ -38,9 +38,9 @@ async function saveImageToDB(id, base64Data) {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
     store.put({ id, image: base64Data });
-    return new Promise((resolve) => tx.oncomplete = () => resolve());
+    return await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Transação abortada'));});
   } catch (err) {
-    console.error("Erro ao salvar imagem no IndexedDB", err);
+    console.error("Erro ao salvar imagem no IndexedDB", err); throw err;
   }
 }
 
@@ -66,9 +66,9 @@ async function deleteImageFromDB(id) {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
     store.delete(id);
-    return new Promise((resolve) => tx.oncomplete = () => resolve());
+    return await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Transação abortada'));});
   } catch (err) {
-    console.error("Erro ao deletar imagem do IndexedDB", err);
+    console.error("Erro ao deletar imagem do IndexedDB", err); throw err;
   }
 }
 
@@ -86,6 +86,7 @@ let atributosTemporarios = [];
 let autoSaveInterval = null;
 let mudouSemSalvar = false;
 let editandoMonstroId = null;
+let equipamentosTemporarios = [], magiasTemporarias = [];
 
 // Inicializa pastas e monstros do Local Storage
 // ── INICIALIZAÇÃO ─────────────────────────────────────────────────────────────
@@ -138,6 +139,8 @@ function carregarPastas(){
   } catch(e) {
     pastas = [{ id: 'base', nome: 'Base' }];
   }
+  pastas=RPGMonsterCollections.ensureFolders(pastas);
+  try{localStorage.setItem(SK_PASTAS,JSON.stringify(pastas));}catch(e){console.warn('Não foi possível persistir as pastas.',e);}
   if(!pastas.some(p => p.id === pastaAtiva)) {
     pastaAtiva = pastas[0].id;
   }
@@ -189,7 +192,7 @@ function renderizarPastas(){
     return `
       <div class="folder-item ${activeClass}" onclick="selecionarPasta('${p.id}')">
         <i class="ti ti-folder"></i>
-        <span>${p.nome}</span>
+        <span>${RPGMonsterCollections.esc(p.nome)}${p.collection?' ('+monstros.filter(m=>m.folder===p.id).length+')':''}</span>
       </div>
     `;
   }).join('');
@@ -366,8 +369,8 @@ async function renderizarListaMonstros(filtrados = monstros){
       <div class="monster-card-item ${activeClass}" onclick="visualizarMonstro('${m.id}')" style="display:flex;align-items:center;">
         ${avContent}
         <div class="m-item-info" style="flex:1;">
-          <span class="m-item-name">${m.name}</span>
-          <span class="m-item-meta">${m.race || 'Monstro'} · ${nd}</span>
+          <span class="m-item-name">${RPGMonsterCollections.esc(m.name)}</span>
+          <span class="m-item-meta">${RPGMonsterCollections.esc(m.race || 'Monstro')} · ${nd}</span>
         </div>
         <div class="m-item-actions" onclick="event.stopPropagation()">
           <button class="btn xs link" onclick="editarMonstro('${m.id}')" style="color:var(--gold)"><i class="ti ti-edit"></i></button>
@@ -408,6 +411,8 @@ async function visualizarMonstro(id){
   const actions = habs.filter(h => h.level === 'action');
   const reactions = habs.filter(h => h.level === 'reaction');
   const legendaries = habs.filter(h => h.level === 'legendary');
+  const extraSections=[['bonus','Ações bônus'],['lair','Ações de covil'],['mythic','Ações míticas']];
+  const safe=RPGMonsterCollections.esc;
 
   const getCombatVal = (lbl) => m.combat.find(c => c.label === lbl || c.id === lbl)?.val || 0;
   const ca = getCombatVal('ca');
@@ -435,8 +440,8 @@ async function visualizarMonstro(id){
           <div style="display:flex; align-items:center; gap:16px; margin-bottom:12px;">
             ${avatarImg ? `<img src="${avatarImg}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);">` : ''}
             <div>
-              <h2 class="dnd-red-title" style="margin:0;">${m.name}</h2>
-              <div class="dnd-meta-line">${m.tamanho || 'Médio'} · ${m.race || 'Monstro'} · ${m.alignment || 'Neutro'} — ND ${m.level}</div>
+              <h2 class="dnd-red-title" style="margin:0;">${RPGMonsterCollections.esc(m.name)}</h2>
+              <div class="dnd-meta-line">${normalizarTamanhoMonstro(m.tamanho||m.size)} · ${RPGMonsterCollections.esc(m.race || 'Monstro')} · ${RPGMonsterCollections.esc(m.alignment || 'Neutro')} — ND ${safe(m.level??'—')}</div>
             </div>
           </div>
           
@@ -470,31 +475,34 @@ async function visualizarMonstro(id){
 
           ${traits.length > 0 ? `
             <div class="dnd-section">
-              ${traits.map(t => `<div class="dnd-desc-item"><strong>${t.name}.</strong> ${t.desc}</div>`).join('')}
+              ${traits.map(t => `<div class="dnd-desc-item"><strong>${safe(t.name)}.</strong> ${safe(t.desc)}</div>`).join('')}
             </div>
           ` : ''}
 
           ${actions.length > 0 ? `
             <div class="dnd-section">
               <div class="dnd-section-title">Ações</div>
-              ${actions.map(t => `<div class="dnd-desc-item"><strong>${t.name}.</strong> ${t.desc}</div>`).join('')}
+              ${actions.map(t => `<div class="dnd-desc-item"><strong>${safe(t.name)}.</strong> ${safe(t.desc)}</div>`).join('')}
             </div>
           ` : ''}
 
           ${reactions.length > 0 ? `
             <div class="dnd-section">
               <div class="dnd-section-title">Reações</div>
-              ${reactions.map(t => `<div class="dnd-desc-item"><strong>${t.name}.</strong> ${t.desc}</div>`).join('')}
+              ${reactions.map(t => `<div class="dnd-desc-item"><strong>${safe(t.name)}.</strong> ${safe(t.desc)}</div>`).join('')}
             </div>
           ` : ''}
 
           ${legendaries.length > 0 ? `
             <div class="dnd-section">
               <div class="dnd-section-title">Ações Lendárias</div>
-              ${legendaries.map(t => `<div class="dnd-desc-item"><strong>${t.name}.</strong> ${t.desc}</div>`).join('')}
+              ${legendaries.map(t => `<div class="dnd-desc-item"><strong>${safe(t.name)}.</strong> ${safe(t.desc)}</div>`).join('')}
             </div>
           ` : ''}
 
+          ${extraSections.map(([type,label])=>{const list=habs.filter(h=>h.level===type);return list.length?`<div class="dnd-section"><div class="dnd-section-title">${label}</div>${list.map(t=>`<div class="dnd-desc-item"><strong>${safe(t.name)}.</strong> ${safe(t.desc)}</div>`).join('')}</div>`:'';}).join('')}
+          ${RPGMonsterCollections.sourceHtml(m)}
+          ${MonsterLoadout.readHtml(m)}
           ${m.notes ? `
             <div class="dnd-section">
               <div class="dnd-section-title">Comportamento &amp; Ecologia</div>
@@ -551,6 +559,15 @@ function importarMonstroJSON(event) {
   reader.onload = async function(e) {
     try {
       const dados = JSON.parse(e.target.result);
+      if(dados?.schema===RPGMonsterCollections.schema){
+        const counts=RPGMonsterCollections.validate(dados);
+        if(!confirm('Importar '+dados.monstros.length+' criaturas das coleções locais? Fichas existentes com o mesmo ID serão preservadas.'))return;
+        const result=RPGMonsterCollections.importLocal(dados);
+        pastas=result.folders;
+        pastaAtiva=Object.keys(counts)[0]||'base';
+        await carregarMonstros();renderizarPastas();await renderizarListaMonstros();
+        toast(result.added+' monstros adicionados; '+result.skipped+' existentes preservados.');return;
+      }
       
       if (dados && dados.monstros && Array.isArray(dados.monstros)) {
         let importadosContador = 0;
@@ -616,7 +633,7 @@ function importarMonstroJSON(event) {
       }
     } catch (err) {
       console.error(err);
-      toast("Erro ao processar o arquivo JSON.");
+      toast(err?.name==='QuotaExceededError'?'Armazenamento local insuficiente. Nenhuma ficha existente foi substituída.':'Erro ao processar o arquivo JSON: '+String(err?.message||err));
     }
   };
   reader.readAsText(file);
@@ -625,7 +642,8 @@ function importarMonstroJSON(event) {
 
 // ── CRIADOR / EDITOR ─────────────────────────────────────────────────────────
 function abrirCriadorNovo(){
-  editandoMonstroId = null;
+  editandoMonstroId = uid();
+  equipamentosTemporarios=[];magiasTemporarias=[];
   acoesTemporarias = [];
   atributosTemporarios = [
     { label: 'Força', abr: 'FOR', val: 10 },
@@ -642,6 +660,8 @@ function editarMonstro(id){
   const m = monstros.find(x => x.id === id);
   if(!m) return;
   editandoMonstroId = id;
+  equipamentosTemporarios=RPGCatalogo.clone(m.equipment||[]);
+  magiasTemporarias=RPGCatalogo.clone(m.spells||[]);
   
   acoesTemporarias = (m.habilidades || []).map(h => ({
     name: h.name,
@@ -658,6 +678,10 @@ function editarMonstro(id){
   mostrarFormulario(m);
 }
 
+function normalizarTamanhoMonstro(value){
+  const k=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  return ({miudo:'Miúdo',tiny:'Miúdo',pequeno:'Pequeno',small:'Pequeno',medio:'Médio',medium:'Médio',grande:'Grande',large:'Grande',enorme:'Enorme',huge:'Enorme',imenso:'Imenso',colossal:'Imenso',gargantuan:'Imenso',gigantesco:'Imenso'})[k]||'Médio';
+}
 async function mostrarFormulario(mon = null){
   const container = document.getElementById('bestiaryMain');
   const getCombatVal = (lbl, def) => mon ? (mon.combat.find(c => c.label === lbl || c.id === lbl)?.val || def) : def;
@@ -677,13 +701,13 @@ async function mostrarFormulario(mon = null){
 
       <!-- ÍCONE DO MONSTRO -->
       <div style="display:flex; align-items:center; gap:16px; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:12px;">
-        <div style="width:56px; height:56px; border-radius:50%; border:2px dashed var(--gold); display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; background:var(--card);" onclick="document.getElementById('mAvatarFileInput').click()" title="Alterar Ícone">
+        <div id="monsterAvatarPreview" style="width:56px; height:56px; border-radius:50%; border:2px dashed var(--gold); display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; background:var(--card);" onclick="document.getElementById('mAvatarFileInput').click()" title="Alterar Ícone">
           ${avatarImg ? `<img src="${avatarImg}" style="width:100%;height:100%;object-fit:cover;">` : '<i class="ti ti-skull" style="font-size:24px;color:var(--muted)"></i>'}
         </div>
         <div>
           <label style="font-weight:bold; font-size:12px; display:block; margin-bottom:4px;">Ícone do Monstro (Avatar)</label>
           <button type="button" class="btn xs" onclick="document.getElementById('mAvatarFileInput').click()"><i class="ti ti-upload"></i> Escolher Ícone</button>
-          ${avatarImg ? `<button type="button" class="btn xs danger" onclick="removerAvatarMonstro()"><i class="ti ti-trash"></i></button>` : ''}
+          <button id="monsterAvatarRemove" type="button" class="btn xs danger" onclick="removerAvatarMonstro()" ${avatarImg?'':'hidden'}><i class="ti ti-trash"></i></button>
           <input type="file" id="mAvatarFileInput" accept="image/*" style="display:none" onchange="uploadAvatarMonstro(event)">
         </div>
       </div>
@@ -694,33 +718,28 @@ async function mostrarFormulario(mon = null){
           <div class="form-grid-4">
             <div class="form-field">
               <label>Nome do Monstro</label>
-              <input type="text" id="mFormName" value="${mon ? mon.name : ''}" placeholder="Ex: Dragão Vermelho">
+              <input type="text" id="mFormName" value="${RPGMonsterCollections.esc(mon?.name||'')}" placeholder="Ex: Dragão Vermelho">
             </div>
             <div class="form-field">
               <label>Tamanho</label>
               <select id="mFormSize">
-                <option value="Miúdo" ${mon && mon.tamanho === 'Miúdo' ? 'selected' : ''}>Miúdo</option>
-                <option value="Pequeno" ${mon && mon.tamanho === 'Pequeno' ? 'selected' : ''}>Pequeno</option>
-                <option value="Médio" ${mon && (!mon.tamanho || mon.tamanho === 'Médio') ? 'selected' : ''}>Médio</option>
-                <option value="Grande" ${mon && mon.tamanho === 'Grande' ? 'selected' : ''}>Grande</option>
-                <option value="Enorme" ${mon && mon.tamanho === 'Enorme' ? 'selected' : ''}>Enorme</option>
-                <option value="Colossal" ${mon && mon.tamanho === 'Colossal' ? 'selected' : ''}>Colossal</option>
+                ${['Miúdo','Pequeno','Médio','Grande','Enorme','Imenso'].map(size=>`<option value="${size}" ${normalizarTamanhoMonstro(mon?.tamanho||mon?.size)===size?'selected':''}>${size}</option>`).join('')}
               </select>
             </div>
             <div class="form-field">
               <label>Tipo de Criatura</label>
-              <input type="text" id="mFormRace" value="${mon ? mon.race : 'Monstro'}" placeholder="Morto-vivo, Construto...">
+              <input type="text" id="mFormRace" value="${RPGMonsterCollections.esc(mon?.race||'Monstro')}" placeholder="Morto-vivo, Construto...">
             </div>
             <div class="form-field">
               <label>Alinhamento</label>
-              <input type="text" id="mFormAlignment" value="${mon ? mon.alignment : 'Neutro'}" placeholder="Caótico e Mau...">
+              <input type="text" id="mFormAlignment" value="${RPGMonsterCollections.esc(mon?.alignment||'Neutro')}" placeholder="Caótico e Mau...">
             </div>
           </div>
 
           <div class="form-grid-4">
             <div class="form-field">
               <label>Nível de Desafio (ND)</label>
-              <input type="text" id="mFormND" value="${mon ? mon.level : '1'}" placeholder="1/4, 5, 20...">
+              <input type="text" id="mFormND" value="${mon ? (mon.level??'') : '1'}" placeholder="1/4, 5, 20...">
             </div>
             <div class="form-field">
               <label>CA</label>
@@ -740,12 +759,12 @@ async function mostrarFormulario(mon = null){
         <!-- QUADRO DA ARTE À DIREITA DO FORMULÁRIO -->
         <div class="monster-editor-art-box">
           <label style="font-weight:bold; font-size:11px; display:block; margin-bottom:6px; color:var(--gold);">ARTE DA CRIATURA</label>
-          <div style="height: 140px; width: 100%; overflow: hidden; display: flex; justify-content: center; align-items: center; margin-bottom: 8px;">
+          <div id="monsterBodyPreview" style="height: 140px; width: 100%; overflow: hidden; display: flex; justify-content: center; align-items: center; margin-bottom: 8px;">
             ${fullBodyImg ? `<img src="${fullBodyImg}" style="max-height: 100%; max-width: 100%; border-radius: 6px; object-fit: contain;">` : '<span style="color:var(--muted); font-size:11px; font-style:italic;">Sem arte definida</span>'}
           </div>
           <div style="display:flex; justify-content:center; gap:6px;">
             <button type="button" class="btn xs" onclick="document.getElementById('mFullBodyFileInput').click()"><i class="ti ti-photo"></i> Carregar</button>
-            ${fullBodyImg ? `<button type="button" class="btn xs danger" onclick="removerFullBodyMonstro()"><i class="ti ti-trash"></i></button>` : ''}
+            <button id="monsterBodyRemove" type="button" class="btn xs danger" onclick="removerFullBodyMonstro()" ${fullBodyImg?'':'hidden'}><i class="ti ti-trash"></i></button>
           </div>
           <input type="file" id="mFullBodyFileInput" accept="image/*" style="display:none" onchange="uploadFullBodyMonstro(event)">
         </div>
@@ -775,6 +794,7 @@ async function mostrarFormulario(mon = null){
         <textarea id="mFormBackstory" rows="2" placeholder="Aparência física da criatura...">${mon ? mon.backstory : ''}</textarea>
       </div>
 
+      <div id="monsterLoadoutEditor"></div>
       <!-- HABILIDADES E AÇÕES -->
       <div style="border-top: 1px solid var(--border); padding-top:16px; margin-top:20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
@@ -793,6 +813,7 @@ async function mostrarFormulario(mon = null){
   
   sincronizarEExibirAtributosNoForm();
   renderizarVisualizacaoAcoes();
+  MonsterLoadout.renderEditor();
   ativarAutoSalvamento();
 
   const form = document.getElementById('creatorForm');
@@ -808,57 +829,46 @@ async function mostrarFormulario(mon = null){
 }
 
 // ── UPLOAD/REMOÇÃO DE IMAGENS DO MONSTRO ──────────────────────────────────────
-function uploadAvatarMonstro(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = async function(e) {
-    if (!editandoMonstroId) editandoMonstroId = uid();
-    await saveImageToDB(editandoMonstroId, e.target.result);
-    marcarComoAlterado();
-    const mon = monstros.find(x => x.id === editandoMonstroId);
-    mostrarFormulario(mon);
-    toast("Ícone carregado!");
+// Atualiza exclusivamente a imagem, sem reconstruir o formulário.
+function atualizarPreviewMonstro(full,src){
+  const preview=document.getElementById(full?'monsterBodyPreview':'monsterAvatarPreview');
+  const remove=document.getElementById(full?'monsterBodyRemove':'monsterAvatarRemove');
+  if(!preview)return;
+  preview.replaceChildren();
+  if(src){const img=document.createElement('img');img.src=src;img.alt=full?'Arte da criatura':'Ícone da criatura';img.style.cssText=full?'max-height:100%;max-width:100%;border-radius:6px;object-fit:contain':'width:100%;height:100%;object-fit:cover';preview.append(img);}
+  else if(full){const span=document.createElement('span');span.textContent='Sem arte definida';span.style.cssText='color:var(--muted);font-size:11px;font-style:italic';preview.append(span);}
+  else{const i=document.createElement('i');i.className='ti ti-skull';i.style.cssText='font-size:24px;color:var(--muted)';preview.append(i);}
+  if(remove)remove.hidden=!src;
+}
+const monsterImageVersions={avatar:0,full:0};
+function uploadImagemMonstro(event,full){
+  const file=event.target.files[0];if(!file)return;
+  event.target.value='';
+  const id=editandoMonstroId||(editandoMonstroId=uid()),form=document.getElementById('creatorForm'),key=full?'full':'avatar',version=++monsterImageVersions[key];
+  const reader=new FileReader();
+  reader.onerror=()=>toast('Não foi possível ler a imagem.');
+  reader.onload=async e=>{
+    const src=e.target.result;
+    if(typeof src!=='string'||!/^data:image\/(?:png|jpeg|jpg|webp|gif|bmp|avif);base64,/i.test(src)){toast('Formato de imagem não suportado. Use PNG, JPG, WebP ou GIF.');return;}
+    if(editandoMonstroId!==id||version!==monsterImageVersions[key]||document.getElementById('creatorForm')!==form)return;
+    try{
+      await saveImageToDB(id+(full?'_full':''),src);
+      if(editandoMonstroId!==id||version!==monsterImageVersions[key]||document.getElementById('creatorForm')!==form)return;
+      atualizarPreviewMonstro(full,src);marcarComoAlterado();toast(full?'Arte corporal carregada!':'Ícone carregado!');
+    }catch(e){toast('Erro ao salvar a imagem. Os dados do formulário foram mantidos.');}
   };
   reader.readAsDataURL(file);
 }
-
-async function removerAvatarMonstro() {
-  if (editandoMonstroId && confirm("Remover o ícone desta criatura?")) {
-    await deleteImageFromDB(editandoMonstroId);
-    marcarComoAlterado();
-    const mon = monstros.find(x => x.id === editandoMonstroId);
-    mostrarFormulario(mon);
-    toast("Ícone removido.");
-  }
+async function removerImagemMonstro(full){
+  const id=editandoMonstroId,form=document.getElementById('creatorForm'),key=full?'full':'avatar';
+  if(!id||!confirm(full?'Remover a arte desta criatura?':'Remover o ícone desta criatura?'))return;
+  const version=++monsterImageVersions[key];
+  try{await deleteImageFromDB(id+(full?'_full':''));if(editandoMonstroId===id&&version===monsterImageVersions[key]&&document.getElementById('creatorForm')===form){atualizarPreviewMonstro(full,null);marcarComoAlterado();toast('Imagem removida.');}}catch(e){toast('Erro ao remover a imagem.');}
 }
-
-function uploadFullBodyMonstro(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = async function(e) {
-    if (!editandoMonstroId) editandoMonstroId = uid();
-    await saveImageToDB(editandoMonstroId + '_full', e.target.result);
-    marcarComoAlterado();
-    const mon = monstros.find(x => x.id === editandoMonstroId);
-    mostrarFormulario(mon);
-    toast("Arte corporal carregada!");
-  };
-  reader.readAsDataURL(file);
-}
-
-async function removerFullBodyMonstro() {
-  if (editandoMonstroId && confirm("Remover a arte desta criatura?")) {
-    await deleteImageFromDB(editandoMonstroId + '_full');
-    marcarComoAlterado();
-    const mon = monstros.find(x => x.id === editandoMonstroId);
-    mostrarFormulario(mon);
-    toast("Arte removida.");
-  }
-}
+function uploadAvatarMonstro(event){uploadImagemMonstro(event,false);}
+function uploadFullBodyMonstro(event){uploadImagemMonstro(event,true);}
+function removerAvatarMonstro(){return removerImagemMonstro(false);}
+function removerFullBodyMonstro(){return removerImagemMonstro(true);}
 
 // ── REALTIME AUTOSAVE ────────────────────────────────────────────────
 function marcarComoAlterado(){
@@ -990,7 +1000,7 @@ function comporESalvarObjetoMonstro(silencioso = false) {
   const tamanho = document.getElementById('mFormSize').value;
   const race = document.getElementById('mFormRace').value.trim() || 'Monstro';
   const alignment = document.getElementById('mFormAlignment').value.trim() || 'Neutro';
-  const level = document.getElementById('mFormND').value.trim() || '1';
+  const level = document.getElementById('mFormND').value.trim() || (monstros.find(x=>x.id===editandoMonstroId)?.statblock ? null : '1');
   
   const backstory = document.getElementById('mFormBackstory').value.trim();
   const behavior = document.getElementById('mFormBehavior').value.trim();
@@ -1007,13 +1017,15 @@ function comporESalvarObjetoMonstro(silencioso = false) {
     editandoMonstroId = uid();
   }
 
+  const previous=monstros.find(x=>x.id===editandoMonstroId)||{};
   const novaFichaMonstro = {
+    ...previous,
     id: editandoMonstroId,
     name: nome,
     tamanho: tamanho,       
     race: race,             
     alignment: alignment,   
-    class: 'Monstro',
+    class: previous.class||'Monstro',
     level: level, 
     background: 'Ameaça',
     type: 'monster',
@@ -1043,7 +1055,8 @@ function comporESalvarObjetoMonstro(silencioso = false) {
       uses: 0,
       usesSpent: 0
     })),
-    equipment: [],
+    equipment: RPGCatalogo.clone(equipamentosTemporarios),
+    spells: RPGCatalogo.clone(magiasTemporarias),
     traits: drops,      
     notes: behavior,    
     backstory: backstory,
@@ -1062,13 +1075,13 @@ function renderizarVisualizacaoAcoes(){
     return;
   }
 
-  const badgeMap = { trait: 'Passiva', action: 'Ação', reaction: 'Reação', legendary: 'Lendária' };
+  const badgeMap = { trait: 'Passiva', action: 'Ação', reaction: 'Reação', legendary: 'Lendária', bonus:'Ação bônus',lair:'Covil',mythic:'Mítica' };
 
   container.innerHTML = acoesTemporarias.map((a, i) => `
     <div class="action-preview-item">
       <div>
-        <strong>[${badgeMap[a.type]}] ${a.name}:</strong> 
-        <span style="color:var(--muted)">${a.desc}</span>
+        <strong>[${badgeMap[a.type]}] ${RPGMonsterCollections.esc(a.name)}:</strong> 
+        <span style="color:var(--muted)">${RPGMonsterCollections.esc(a.desc)}</span>
       </div>
       <button type="button" class="btn xs link" onclick="removerAcaoTemp(${i})" style="color:var(--red2)"><i class="ti ti-trash"></i></button>
     </div>

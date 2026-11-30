@@ -46,6 +46,7 @@
           <button class="btn xs link" onclick="criarNovaPasta()" title="Nova Pasta" style="color:var(--gold)"><i class="ti ti-folder-plus"></i> Nova</button>
         </div>
         <div class="folders-list" id="foldersList"></div>
+        <p class="loadout-empty" style="margin:8px 0">As coleções de livros são carregadas pelo botão Importar, usando um pacote JSON local.</p>
       </div>
 
       <div class="sidebar-section action-buttons-row">
@@ -104,6 +105,9 @@
         <option value="action">Ação Ativa / Ataque</option>
         <option value="reaction">Reação</option>
         <option value="legendary">Ação Lendária</option>
+        <option value="bonus">Ação Bônus</option>
+        <option value="lair">Ação de Covil</option>
+        <option value="mythic">Ação Mítica</option>
       </select>
     </div>
     <div class="form-field">
@@ -131,6 +135,20 @@
   </div>
 </div>
 
+<dialog id="monsterCatalogModal" class="monster-loadout-dialog">
+  <h3 id="monsterCatalogTitle"></h3><div class="monster-loadout-head"><input id="monsterCatalogSearch" placeholder="Buscar no glossário..." oninput="MonsterLoadout.renderCatalog()"><select id="monsterCatalogFilter" onchange="MonsterLoadout.renderCatalog()"></select></div>
+  <div id="monsterCatalogList" class="monster-catalog-list"></div>
+  <div class="modal-actions"><button class="btn primary" type="button" onclick="this.closest('dialog').close()">Fechar</button></div>
+</dialog>
+<dialog id="monsterManualModal" class="monster-loadout-dialog">
+  <h3 id="monsterManualTitle"></h3><label>Nome<input id="monsterManualName"></label><div id="monsterManualFields" class="monster-manual-fields"></div><label>Descrição<textarea id="monsterManualDesc" rows="6"></textarea></label>
+  <div class="modal-actions"><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="btn primary" onclick="MonsterLoadout.saveManual()">Adicionar</button></div>
+</dialog>
+<dialog id="monsterInspectModal" class="monster-loadout-dialog"><h3 id="monsterInspectTitle"></h3><p id="monsterInspectMeta" class="loadout-empty"></p><div id="monsterInspectBody" style="white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere"></div><div class="modal-actions"><button type="button" class="btn primary" onclick="this.closest('dialog').close()">Fechar</button></div></dialog>
+<script src="../js/catalogo.js"></script>
+<script src="../js/caster-loadout.js"></script>
+<script src="../js/monster-loadout.js"></script>
+<script src="../js/bestiary-collections.js"></script>
 <script src="../js/monstros.js"></script>
 <script src="../js/navigation.js"></script>
 </body>

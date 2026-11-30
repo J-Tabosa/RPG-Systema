@@ -8,6 +8,8 @@
   const itemUrl = new URL('../data/itens.json', scriptUrl).href;
   const itemSupplementUrl = new URL('../data/itens-suplementos.json', scriptUrl).href;
   const spellUrl = new URL('../data/magias.json', scriptUrl).href;
+  const geometryUrl = new URL('../data/magias-geometria.json', scriptUrl).href;
+  const textUrl = new URL('../data/magias-textos.json', scriptUrl).href;
 
   const BASE_SCHOOLS = [
     { id:'abjuracao', label:'Abjuração', icon:'ti-shield', color:'#6f8fb3' },
@@ -98,8 +100,13 @@
   }
 
   async function getMagias() {
-    const [base, custom] = await Promise.all([readBase(spellUrl, 'spells'), Promise.resolve(readLocal(SPELL_KEY))]);
-    return mergeCatalog(base, custom);
+    const [base, custom, geometry, texts] = await Promise.all([readBase(spellUrl, 'spells'), Promise.resolve(readLocal(SPELL_KEY)), fetch(geometryUrl,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Geometria indisponível');return r.json();}).catch(e=>{console.warn(e);return {entries:{}};}), fetch(textUrl,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Auditoria textual indisponível');return r.json();}).catch(e=>{console.warn(e);return {corrections:{},audit:{}};})]);
+    const migrated=base.map(entry=>{
+      const g=geometry.entries?.[entry.id];
+      const text=texts.corrections?.[entry.id]||{};
+      return {...entry,...(g?{alcance:g.alcance,area:g.area,geometriaStatus:g.status}:{}),...text,textoStatus:texts.audit?.[entry.id]?.status,textoMotivos:texts.audit?.[entry.id]?.motivos||[]};
+    });
+    return mergeCatalog(migrated, custom);
   }
 
   async function getSpellSchools() {
@@ -300,6 +307,11 @@
   function removeSpellSchool(id) { return removeCustom(SPELL_SCHOOL_KEY, id); }
   function removeItemCategory(id) { return removeCustom(ITEM_CATEGORY_KEY, id); }
 
+  function formatSpellDescription(spell = {}) {
+    const full=String(spell.descricaoCompleta || spell.descricao || spell.desc || '').trim();
+    const higher=String(spell.escalonamento || '').trim();
+    return full+(higher&&!full.includes(higher)?(full?'\n\n':'')+'Em níveis superiores: '+higher:'');
+  }
   function formatRange(range = {}) {
     if (!range || range.tipo === 'pessoal') return range?.detalhe ? `Pessoal (${range.detalhe})` : 'Pessoal';
     if (range.tipo === 'toque') return 'Toque';
@@ -313,7 +325,7 @@
     if (!area || !area.forma || area.forma === 'nenhuma') return 'Sem área';
     const labels = {
       esfera: 'Esfera', cone: 'Cone', cubo: 'Cubo', cilindro: 'Cilindro',
-      linha: 'Linha', emanacao: 'Emanação', quadrado: 'Quadrado'
+      linha: 'Linha', emanacao: 'Emanação', quadrado: 'Quadrado', retangulo: 'Retângulo'
     };
     const parts = [labels[area.forma] || area.forma];
     const unit = area.unidade || 'm';
@@ -364,6 +376,7 @@
     removeSpell,
     removeSpellSchool,
     removeItemCategory,
+    formatSpellDescription,
     formatRange,
     formatArea,
     formatCasting,

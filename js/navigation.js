@@ -1,6 +1,6 @@
 (function () {
   const STORAGE_KEY = 'rpg_scope';
-  const MASTER_ONLY = new Set(['campanha.html', 'conteudo.html', 'monstros.html', 'tracker.html']);
+  const MASTER_ONLY = new Set(['campanha.html', 'conteudo.html', 'monstros.html', 'tracker.html', 'tracker-advanced.html']);
   const PLAYER_ONLY = new Set(['ficha.html']);
   const pathname = window.location.pathname;
   const inPages = pathname.includes('/pages/');
@@ -19,6 +19,7 @@
       { file: 'campanha.html', label: 'Gestor de Campanhas', icon: 'ti-map-2' },
       { file: 'gerador.html', label: 'Gerador de NPCs', icon: 'ti-sparkles' },
       { file: 'tracker.html', label: 'Combat Tracker', icon: 'ti-sword' },
+      { file: 'tracker-advanced.html', label: 'Combat Tracker Avançado', icon: 'ti-map-2' },
       { file: 'conteudo.html', label: 'Gestor de Conteúdo', icon: 'ti-database' },
       { file: 'monstros.html', label: 'Monstropédia', icon: 'ti-skull' },
       { file: 'itens.html', label: 'Glossário de Itens', icon: 'ti-backpack' },
