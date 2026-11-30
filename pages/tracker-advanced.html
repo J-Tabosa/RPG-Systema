@@ -184,13 +184,13 @@
 </section>
     <section id="mapPanel-terrain" class="map-config-panel" hidden><div class="map-tools terrain-tools"><label class="brush-check"><input id="brushDifficult" type="checkbox" checked> Terreno difícil</label><label class="brush-check"><input id="brushCover" type="checkbox"> Cobertura</label><select id="coverType" aria-label="Tipo de cobertura"><option value="2">Meia (+2)</option><option value="5">3/4 (+5)</option><option value="100">Total</option></select><label class="brush-check"><input id="brushErase" type="checkbox"> Apagar</label><button class="btn sm" id="coverPaint" type="button" aria-pressed="false"><i class="ti ti-brush"></i> Pincel</button><button class="btn sm" id="terrainPaint" type="button" hidden aria-pressed="false">Terreno</button><button class="btn sm" id="terrainErase" type="button" hidden aria-pressed="false">Apagar</button><button class="btn sm danger" id="terrainClear" type="button" disabled>Limpar terreno</button><button class="btn sm" id="coverClear" type="button">Limpar cobertura</button><span id="terrainCount" class="map-hint">0 células difíceis</span></div></section>
     <section id="mapPanel-image" class="map-config-panel" hidden>  <div class="map-tools map-image-tools">
-    <label class="btn sm primary map-upload" for="mapFile"><i class="ti ti-photo"></i> Importar PNG</label><input id="mapFile" type="file" accept="image/png,.png" hidden>
+    <label class="btn sm primary map-upload" for="mapFile"><i class="ti ti-photo"></i> Importar imagem</label><input id="mapFile" type="file" accept="image/*,.png,.jpg,.jpeg,.jfif,.webp,.gif,.bmp,.svg,.avif,.ico,.apng,.heic,.heif,.tif,.tiff" hidden>
     <button class="btn sm" id="mapAlign" type="button" aria-pressed="false" disabled><i class="ti ti-arrows-move"></i> Alinhar imagem</button>
     <label>Escala (%) <input id="imageScale" type="number" min="1" max="1000" value="100" disabled></label>
     <label>X <input id="imageX" type="number" step="1" value="0" disabled></label>
     <label>Y <input id="imageY" type="number" step="1" value="0" disabled></label>
     <label>Traçado <select id="gridColor"><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
-    <label class="image-auto-grid"><input type="checkbox" id="imageAutoGrid" checked> Ajustar grid ao importar PNG</label><button class="btn sm" id="imageFitGrid" type="button" disabled><i class="ti ti-maximize"></i> Ajustar grid à imagem</button><button class="btn sm danger" id="mapRemove" type="button" disabled>Retirar PNG</button>
+    <label class="image-auto-grid"><input type="checkbox" id="imageAutoGrid" checked> Ajustar grid ao importar imagem</label><button class="btn sm" id="imageFitGrid" type="button" disabled><i class="ti ti-maximize"></i> Ajustar grid à imagem</button><button class="btn sm danger" id="mapRemove" type="button" disabled>Retirar imagem</button>
   </div>
 </section>
     <section id="mapPanel-zones" class="map-config-panel" hidden><div id="activeZones" class="active-zones"></div></section>
