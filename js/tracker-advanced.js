@@ -239,12 +239,19 @@
       footprint(id,p).forEach(c=>occupied.add(cellKey(c)));
     }
     for(const c of combatants)if(!positions.has(c.id)){
-      let p=null;const w=tokenWidth(c.id);
-      outer:for(let row=0;row<=settings.rows-w;row++)for(let col=0;col<=settings.cols-w;col++){
-        const candidate={col,row};
-        if(footprint(c.id,candidate).every(q=>!occupied.has(cellKey(q)))){p=candidate;break outer;}
+      let p=null;const w=tokenWidth(c.id),v=viewportSize();
+      // Prefer the visible center; search outward for the first free full footprint.
+      const cx=clamp(camera.x+v.w/(2*settings.zoom),0,bounds().w),cy=clamp(camera.y+v.h/(2*settings.zoom),0,bounds().h);
+      const middle=cellAt(cx,cy)||{col:Math.floor(settings.cols/2),row:Math.floor(settings.rows/2)};
+      const base={col:clamp(middle.col-Math.floor(w/2),0,settings.cols-w),row:clamp(middle.row-Math.floor(w/2),0,settings.rows-w)};
+      const free=(col,row)=>col>=0&&row>=0&&col<=settings.cols-w&&row<=settings.rows-w&&footprint(c.id,{col,row}).every(q=>!occupied.has(cellKey(q)));
+      const limit=Math.min(Math.max(settings.cols,settings.rows),occupied.size*w+1);
+      outer:for(let d=0;d<=limit;d++){
+        for(let dy=-d;dy<=d;dy++)for(const dx of Math.abs(dy)===d?Array.from({length:2*d+1},(_,i)=>i-d):[-d,d]){
+          if(free(base.col+dx,base.row+dy)){p={col:base.col+dx,row:base.row+dy};break outer;}
+        }
       }
-      p=p||{col:0,row:0};positions.set(c.id,p);footprint(c.id,p).forEach(q=>occupied.add(cellKey(q)));
+      p=p||base;positions.set(c.id,p);footprint(c.id,p).forEach(q=>occupied.add(cellKey(q)));
     }
   }
   function updateStatus() {
@@ -390,8 +397,18 @@
     svg.classList.toggle('aligning',align);
     updateStatus();
   }
+  function fitGridToImage(){
+    if(!image)return;
+    const s=settings.size,iw=image.w*image.scale,ih=image.h*image.scale;
+    const rows=settings.type==='square'?Math.ceil(ih/s):Math.ceil(Math.max(0,(ih*Math.sqrt(3)/s-2)/1.5))+1;
+    const cols=Math.ceil(iw/s-(settings.type==='hex'&&rows>1?.5:0));
+    settings.cols=Math.max(1,cols);settings.rows=Math.max(1,rows);
+    image.x=0;image.y=0;ensureGridFits();el('gridCols').value=settings.cols;el('gridRows').value=settings.rows;
+    drawGrid();fit();
+  }
+  el('imageFitGrid').addEventListener('click',fitGridToImage);
   function imageControls() {
-    for(const id of ['mapAlign','imageScale','imageX','imageY','mapRemove'])el(id).disabled=!image;
+    for(const id of ['mapAlign','imageScale','imageX','imageY','mapRemove','imageFitGrid'])el(id).disabled=!image;
   }
   el('mapFile').addEventListener('change',async event=>{
     const file=event.target.files[0];event.target.value='';
@@ -406,7 +423,7 @@
     if(image)URL.revokeObjectURL(image.url);
     const {w,h}=bounds();
     image={url,w:img.naturalWidth,h:img.naturalHeight,x:0,y:0,scale:clamp(Math.min(w/img.naturalWidth,h/img.naturalHeight),.01,10)};
-    drawImage();imageControls();setAlign(false);
+    if(el('imageAutoGrid').checked){image.scale=1;fitGridToImage();}else drawImage();imageControls();setAlign(false);
   });
   el('mapRemove').addEventListener('click',()=>{
     if(!image)return;
@@ -454,7 +471,7 @@
   svg.addEventListener('wheel',event=>{event.preventDefault();if(!drag)zoomTo(settings.zoom*Math.exp(-event.deltaY*(event.deltaMode===1?.04:.0015)),event.clientX,event.clientY);},{passive:false});
   svg.addEventListener('contextmenu',event=>event.preventDefault());
   if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>updateZoom()).observe(viewport);
-  el('mapFit').addEventListener('click',fit);
+  el('mapFit').addEventListener('click',()=>{setTool('move');window.AdvancedSpells?.setCover(false);fit();});
   function target(p,id){
     const path=el('mapTarget'), old=positions.get(id);
     const blocked=p&&old&&rules.canMove(id,movementCost(id,old,p).cost);
