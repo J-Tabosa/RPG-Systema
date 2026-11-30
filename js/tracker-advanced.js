@@ -291,6 +291,7 @@
         }
         g.append(node(kind,{...attrs,fill,class:'token-ring'}));
         const portrait=window.TrackerPortraits?.get(c.fichaId);
+        const label=node('text',{'font-size':Math.max(7,radius*.9)});label.textContent=(c.name.trim()[0]||'?').toUpperCase();g.append(label);
         if(portrait){
           const clipId='token-portrait-clip-'+(++clipIndex),clip=node('clipPath',{id:clipId});
           clip.append(node(kind,attrs));g.append(clip);
@@ -298,7 +299,6 @@
           g.append(pic);
           g.append(node(kind,{...attrs,fill:'none',class:'token-ring token-outline','pointer-events':'none'}));
         }else{
-          const label=node('text',{'font-size':Math.max(7,radius*.9)});label.textContent=(c.name.trim()[0]||'?').toUpperCase();g.append(label);
           if(c.fichaId)window.TrackerPortraits?.read(c.fichaId);
         }
         layer.append(g);
