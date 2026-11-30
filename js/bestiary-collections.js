@@ -28,17 +28,37 @@
     }
     return counts;
   }
+  // Localization packages update only fields that still equal the original source.
+  // IDs, statistics, descriptions, custom names and IndexedDB portraits are untouched.
+  function applyLocalization(old,incoming){
+    if(old.type!=='monster'||old.folder!==incoming.folder||old.statblock?.source!==incoming.statblock?.source||old.statblock?.page!==incoming.statblock?.page)return old;
+    const row=JSON.parse(JSON.stringify(old));
+    let changed=false;
+    function update(target,source,key){
+      if(typeof source?.[key+'Original']!=='string'||typeof source[key]!=='string'||target[key]!==source[key+'Original']||target[key]===source[key])return;
+      target[key+'Original']=source[key+'Original'];target[key]=source[key];changed=true;
+    }
+    for(const k of ['name','race','alignment'])update(row,incoming,k);
+    const abilities=new Map(incoming.habilidades.map(h=>[h.id,h]));
+    for(const h of row.habilidades||[])update(h,abilities.get(h.id),'name');
+    for(const e of row.equipment||[]){
+      const matches=incoming.equipment.filter(x=>x.nameOriginal===e.name);
+      if(matches.length===1)update(e,matches[0],'name');
+    }
+    return changed?row:old;
+  }
   function merge(pack,existing,oldFolders){
     const counts=validate(pack),list=Array.isArray(existing)?existing.slice():[],index=new Map(list.map((m,i)=>[m.id,i]));
-    let added=0,skipped=0;
+    let added=0,skipped=0,updated=0;
+    const localized=pack.localization?.locale==='pt-BR'&&pack.localization?.version===1;
     for(const m of pack.monstros){
-      if(index.has(m.id)){skipped++;continue;}
+      if(index.has(m.id)){const i=index.get(m.id),next=localized?applyLocalization(list[i],m):list[i];if(next!==list[i]){list[i]=next;updated++;}else skipped++;continue;}
       const row=JSON.parse(JSON.stringify(m));
       // Keep the structured mechanics and provenance in localStorage, not duplicate raw source text.
       if(row.statblock)delete row.statblock.originalText;
       index.set(row.id,list.length);list.push(row);added++;
     }
-    return {list,folders:ensureFolders(oldFolders),added,skipped,counts};
+    return {list,folders:ensureFolders(oldFolders),added,skipped,updated,counts};
   }
   function importLocal(pack,storage=localStorage){
     let original=storage.getItem('rpg_fichas_v1'),originalFolders=storage.getItem('rpg_monstros_pastas');
