@@ -1,0 +1,28 @@
+name: QA V0.7 bestiario e NPC
+on:
+  push:
+    branches: ["qa/v0.7-bestiary-npc"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install playwright pillow
+          python -m playwright install --with-deps chromium
+      - name: Run browser regression
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/rpg-qa.log 2>&1 &
+          python qa/browser_test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rpg-v07-qa
+          path: qa-evidence/
