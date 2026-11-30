@@ -1,0 +1,31 @@
+name: QA visual V0.6
+on:
+  push:
+    branches: ["qa/v0.6-browser-tests"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install browser test dependencies
+        run: |
+          pip install playwright pillow
+          python -m playwright install --with-deps chromium
+      - name: Run QA in isolated browser
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/rpg-qa-http.log 2>&1 &
+          python qa/browser_test.py
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpg-systema-v06-qa
+          path: qa-evidence/
+          if-no-files-found: warn
