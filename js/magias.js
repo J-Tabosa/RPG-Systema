@@ -92,7 +92,10 @@ function magiaParaFormatoDaFicha(magia) {
     range: RPGCatalogo.formatRange(magia.alcance),
     aoe: RPGCatalogo.formatArea(magia.area),
     duration: RPGCatalogo.formatDuration(magia.duracao),
-    desc: escalonamento,
+    desc: RPGCatalogo.formatSpellDescription(magia),
+    descricaoCompleta: descricao,
+    escalonamento: magia.escalonamento || '',
+    textoStatus: magia.textoStatus || '',
     source: (magia.fontes || []).join(' · ') || magia.origem || '',
     classes: [...(magia.classes || [])]
   };
@@ -416,6 +419,7 @@ function abrirDetalhes(id) {
         <div><span>Cura</span><strong>${escaparHTML(res.cura || '—')}</strong></div>
       </div>${res.efeito ? `<p style="margin-top:8px">${escaparHTML(res.efeito)}</p>` : ''}</section>
       ${magia.geometriaStatus === 'revisar-variante' ? '<p style="color:var(--gold)">Geometria variável ou pendente de revisão: confirme as dimensões no texto da magia.</p>' : ''}
+      ${magia.textoStatus === 'revisar-fonte' ? '<p style="color:var(--gold)">Texto sinalizado pela auditoria: pode conter falhas de extração ou depender de tabela/bloco do livro original.</p>' : ''}
       <section class="detail-section spell-rules-section"><h3><i class="ti ti-notes"></i> Regras da magia</h3><p class="spell-rules-text">${escaparHTML(regrasCompletas)}</p></section>
       ${magia.escalonamento ? `<section class="detail-section"><h3><i class="ti ti-trending-up"></i> Em níveis superiores</h3><p>${escaparHTML(magia.escalonamento)}</p></section>` : ''}
       <section class="detail-section"><h3><i class="ti ti-info-circle"></i> Origem e classes</h3><p><strong>${escaparHTML((magia.fontes || []).join(' · ') || magia.origem || '—')}</strong><br>${escaparHTML((magia.classes || []).join(', ') || 'Classes não especificadas')}</p></section>
