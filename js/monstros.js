@@ -139,6 +139,8 @@ function carregarPastas(){
   } catch(e) {
     pastas = [{ id: 'base', nome: 'Base' }];
   }
+  pastas=RPGMonsterCollections.ensureFolders(pastas);
+  try{localStorage.setItem(SK_PASTAS,JSON.stringify(pastas));}catch(e){console.warn('Não foi possível persistir as pastas.',e);}
   if(!pastas.some(p => p.id === pastaAtiva)) {
     pastaAtiva = pastas[0].id;
   }
@@ -190,7 +192,7 @@ function renderizarPastas(){
     return `
       <div class="folder-item ${activeClass}" onclick="selecionarPasta('${p.id}')">
         <i class="ti ti-folder"></i>
-        <span>${p.nome}</span>
+        <span>${RPGMonsterCollections.esc(p.nome)}${p.collection?' ('+monstros.filter(m=>m.folder===p.id).length+')':''}</span>
       </div>
     `;
   }).join('');
@@ -367,8 +369,8 @@ async function renderizarListaMonstros(filtrados = monstros){
       <div class="monster-card-item ${activeClass}" onclick="visualizarMonstro('${m.id}')" style="display:flex;align-items:center;">
         ${avContent}
         <div class="m-item-info" style="flex:1;">
-          <span class="m-item-name">${m.name}</span>
-          <span class="m-item-meta">${m.race || 'Monstro'} · ${nd}</span>
+          <span class="m-item-name">${RPGMonsterCollections.esc(m.name)}</span>
+          <span class="m-item-meta">${RPGMonsterCollections.esc(m.race || 'Monstro')} · ${nd}</span>
         </div>
         <div class="m-item-actions" onclick="event.stopPropagation()">
           <button class="btn xs link" onclick="editarMonstro('${m.id}')" style="color:var(--gold)"><i class="ti ti-edit"></i></button>
@@ -409,6 +411,8 @@ async function visualizarMonstro(id){
   const actions = habs.filter(h => h.level === 'action');
   const reactions = habs.filter(h => h.level === 'reaction');
   const legendaries = habs.filter(h => h.level === 'legendary');
+  const extraSections=[['bonus','Ações bônus'],['lair','Ações de covil'],['mythic','Ações míticas']];
+  const safe=RPGMonsterCollections.esc;
 
   const getCombatVal = (lbl) => m.combat.find(c => c.label === lbl || c.id === lbl)?.val || 0;
   const ca = getCombatVal('ca');
@@ -436,8 +440,8 @@ async function visualizarMonstro(id){
           <div style="display:flex; align-items:center; gap:16px; margin-bottom:12px;">
             ${avatarImg ? `<img src="${avatarImg}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);">` : ''}
             <div>
-              <h2 class="dnd-red-title" style="margin:0;">${m.name}</h2>
-              <div class="dnd-meta-line">${normalizarTamanhoMonstro(m.tamanho||m.size)} · ${m.race || 'Monstro'} · ${m.alignment || 'Neutro'} — ND ${m.level}</div>
+              <h2 class="dnd-red-title" style="margin:0;">${RPGMonsterCollections.esc(m.name)}</h2>
+              <div class="dnd-meta-line">${normalizarTamanhoMonstro(m.tamanho||m.size)} · ${RPGMonsterCollections.esc(m.race || 'Monstro')} · ${RPGMonsterCollections.esc(m.alignment || 'Neutro')} — ND ${safe(m.level??'—')}</div>
             </div>
           </div>
           
@@ -471,31 +475,33 @@ async function visualizarMonstro(id){
 
           ${traits.length > 0 ? `
             <div class="dnd-section">
-              ${traits.map(t => `<div class="dnd-desc-item"><strong>${t.name}.</strong> ${t.desc}</div>`).join('')}
+              ${traits.map(t => `<div class="dnd-desc-item"><strong>${safe(t.name)}.</strong> ${safe(t.desc)}</div>`).join('')}
             </div>
           ` : ''}
 
           ${actions.length > 0 ? `
             <div class="dnd-section">
               <div class="dnd-section-title">Ações</div>
-              ${actions.map(t => `<div class="dnd-desc-item"><strong>${t.name}.</strong> ${t.desc}</div>`).join('')}
+              ${actions.map(t => `<div class="dnd-desc-item"><strong>${safe(t.name)}.</strong> ${safe(t.desc)}</div>`).join('')}
             </div>
           ` : ''}
 
           ${reactions.length > 0 ? `
             <div class="dnd-section">
               <div class="dnd-section-title">Reações</div>
-              ${reactions.map(t => `<div class="dnd-desc-item"><strong>${t.name}.</strong> ${t.desc}</div>`).join('')}
+              ${reactions.map(t => `<div class="dnd-desc-item"><strong>${safe(t.name)}.</strong> ${safe(t.desc)}</div>`).join('')}
             </div>
           ` : ''}
 
           ${legendaries.length > 0 ? `
             <div class="dnd-section">
               <div class="dnd-section-title">Ações Lendárias</div>
-              ${legendaries.map(t => `<div class="dnd-desc-item"><strong>${t.name}.</strong> ${t.desc}</div>`).join('')}
+              ${legendaries.map(t => `<div class="dnd-desc-item"><strong>${safe(t.name)}.</strong> ${safe(t.desc)}</div>`).join('')}
             </div>
           ` : ''}
 
+          ${extraSections.map(([type,label])=>{const list=habs.filter(h=>h.level===type);return list.length?`<div class="dnd-section"><div class="dnd-section-title">${label}</div>${list.map(t=>`<div class="dnd-desc-item"><strong>${safe(t.name)}.</strong> ${safe(t.desc)}</div>`).join('')}</div>`:'';}).join('')}
+          ${RPGMonsterCollections.sourceHtml(m)}
           ${MonsterLoadout.readHtml(m)}
           ${m.notes ? `
             <div class="dnd-section">
@@ -553,6 +559,15 @@ function importarMonstroJSON(event) {
   reader.onload = async function(e) {
     try {
       const dados = JSON.parse(e.target.result);
+      if(dados?.schema===RPGMonsterCollections.schema){
+        const counts=RPGMonsterCollections.validate(dados);
+        if(!confirm('Importar '+dados.monstros.length+' criaturas das coleções locais? Fichas existentes com o mesmo ID serão preservadas.'))return;
+        const result=RPGMonsterCollections.importLocal(dados);
+        pastas=result.folders;
+        pastaAtiva=Object.keys(counts)[0]||'base';
+        await carregarMonstros();renderizarPastas();await renderizarListaMonstros();
+        toast(result.added+' monstros adicionados; '+result.skipped+' existentes preservados.');return;
+      }
       
       if (dados && dados.monstros && Array.isArray(dados.monstros)) {
         let importadosContador = 0;
@@ -618,7 +633,7 @@ function importarMonstroJSON(event) {
       }
     } catch (err) {
       console.error(err);
-      toast("Erro ao processar o arquivo JSON.");
+      toast(err?.name==='QuotaExceededError'?'Armazenamento local insuficiente. Nenhuma ficha existente foi substituída.':'Erro ao processar o arquivo JSON: '+String(err?.message||err));
     }
   };
   reader.readAsText(file);
@@ -703,7 +718,7 @@ async function mostrarFormulario(mon = null){
           <div class="form-grid-4">
             <div class="form-field">
               <label>Nome do Monstro</label>
-              <input type="text" id="mFormName" value="${mon ? mon.name : ''}" placeholder="Ex: Dragão Vermelho">
+              <input type="text" id="mFormName" value="${RPGMonsterCollections.esc(mon?.name||'')}" placeholder="Ex: Dragão Vermelho">
             </div>
             <div class="form-field">
               <label>Tamanho</label>
@@ -713,18 +728,18 @@ async function mostrarFormulario(mon = null){
             </div>
             <div class="form-field">
               <label>Tipo de Criatura</label>
-              <input type="text" id="mFormRace" value="${mon ? mon.race : 'Monstro'}" placeholder="Morto-vivo, Construto...">
+              <input type="text" id="mFormRace" value="${RPGMonsterCollections.esc(mon?.race||'Monstro')}" placeholder="Morto-vivo, Construto...">
             </div>
             <div class="form-field">
               <label>Alinhamento</label>
-              <input type="text" id="mFormAlignment" value="${mon ? mon.alignment : 'Neutro'}" placeholder="Caótico e Mau...">
+              <input type="text" id="mFormAlignment" value="${RPGMonsterCollections.esc(mon?.alignment||'Neutro')}" placeholder="Caótico e Mau...">
             </div>
           </div>
 
           <div class="form-grid-4">
             <div class="form-field">
               <label>Nível de Desafio (ND)</label>
-              <input type="text" id="mFormND" value="${mon ? mon.level : '1'}" placeholder="1/4, 5, 20...">
+              <input type="text" id="mFormND" value="${mon ? (mon.level??'') : '1'}" placeholder="1/4, 5, 20...">
             </div>
             <div class="form-field">
               <label>CA</label>
@@ -985,7 +1000,7 @@ function comporESalvarObjetoMonstro(silencioso = false) {
   const tamanho = document.getElementById('mFormSize').value;
   const race = document.getElementById('mFormRace').value.trim() || 'Monstro';
   const alignment = document.getElementById('mFormAlignment').value.trim() || 'Neutro';
-  const level = document.getElementById('mFormND').value.trim() || '1';
+  const level = document.getElementById('mFormND').value.trim() || (monstros.find(x=>x.id===editandoMonstroId)?.statblock ? null : '1');
   
   const backstory = document.getElementById('mFormBackstory').value.trim();
   const behavior = document.getElementById('mFormBehavior').value.trim();
@@ -1060,13 +1075,13 @@ function renderizarVisualizacaoAcoes(){
     return;
   }
 
-  const badgeMap = { trait: 'Passiva', action: 'Ação', reaction: 'Reação', legendary: 'Lendária' };
+  const badgeMap = { trait: 'Passiva', action: 'Ação', reaction: 'Reação', legendary: 'Lendária', bonus:'Ação bônus',lair:'Covil',mythic:'Mítica' };
 
   container.innerHTML = acoesTemporarias.map((a, i) => `
     <div class="action-preview-item">
       <div>
-        <strong>[${badgeMap[a.type]}] ${a.name}:</strong> 
-        <span style="color:var(--muted)">${a.desc}</span>
+        <strong>[${badgeMap[a.type]}] ${RPGMonsterCollections.esc(a.name)}:</strong> 
+        <span style="color:var(--muted)">${RPGMonsterCollections.esc(a.desc)}</span>
       </div>
       <button type="button" class="btn xs link" onclick="removerAcaoTemp(${i})" style="color:var(--red2)"><i class="ti ti-trash"></i></button>
     </div>
