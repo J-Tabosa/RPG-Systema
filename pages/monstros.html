@@ -46,6 +46,7 @@
           <button class="btn xs link" onclick="criarNovaPasta()" title="Nova Pasta" style="color:var(--gold)"><i class="ti ti-folder-plus"></i> Nova</button>
         </div>
         <div class="folders-list" id="foldersList"></div>
+        <p class="loadout-empty" style="margin:8px 0">As coleções de livros são carregadas pelo botão Importar, usando um pacote JSON local.</p>
       </div>
 
       <div class="sidebar-section action-buttons-row">
@@ -104,6 +105,9 @@
         <option value="action">Ação Ativa / Ataque</option>
         <option value="reaction">Reação</option>
         <option value="legendary">Ação Lendária</option>
+        <option value="bonus">Ação Bônus</option>
+        <option value="lair">Ação de Covil</option>
+        <option value="mythic">Ação Mítica</option>
       </select>
     </div>
     <div class="form-field">
@@ -144,6 +148,7 @@
 <script src="../js/catalogo.js"></script>
 <script src="../js/caster-loadout.js"></script>
 <script src="../js/monster-loadout.js"></script>
+<script src="../js/bestiary-collections.js"></script>
 <script src="../js/monstros.js"></script>
 <script src="../js/navigation.js"></script>
 </body>
