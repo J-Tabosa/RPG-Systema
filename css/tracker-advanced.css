@@ -114,3 +114,23 @@
 .advanced-actions .action-toggle i{font-size:13px}
 .advanced-actions .action-toggle[aria-pressed=true]{background:var(--gold);color:var(--bg);border-color:var(--gold)}
 @media(max-width:768px){.advanced-tracker .advanced-map{height:max(610px,85dvh)}.terrain-tools .map-hint{margin-left:0}}
+
+/* Conjuração tática e cobertura */
+.cast-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--gold);background:var(--card);font-size:13px}
+.cast-bar[hidden]{display:none}
+.cast-bar strong{font-family:Cinzel,serif;color:var(--gold2)}
+.cast-bar #castInfo{flex:1;color:var(--muted)}
+.spell-button{color:var(--gold);border-color:var(--gold)}
+.spell-dialog input[type=search],.spell-config input,.spell-config select,.spell-resolve-tools input,.spell-resolve-tools select,.spell-target input[type=number],#coverType{width:100%;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:7px;font:14px 'Crimson Text',serif}
+.spell-dialog input[type=search]{margin:8px 0 12px}
+.spell-config{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.spell-config label,.spell-resolve-tools label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:12px}
+.spell-resolve-tools{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:12px 0}
+.spell-resolve-tools input{width:100px}
+.spell-target{display:grid;grid-template-columns:auto minmax(0,1fr) 100px;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:5px;padding:8px 10px}
+.spell-target input[type=checkbox]{accent-color:var(--gold)}
+.spell-target span{min-width:0;overflow-wrap:anywhere}
+.spell-target small{display:block;color:var(--muted);font-size:12px}
+#coverType{width:auto;height:30px;padding:3px 6px}
+.advanced-tracker #battleMap.cover-mode,.advanced-tracker #battleMap.cover-mode .map-token{cursor:crosshair}
+@media(max-width:768px){.advanced-tracker .advanced-map{height:max(690px,90dvh)}.spell-target{grid-template-columns:auto minmax(0,1fr) 72px}}
