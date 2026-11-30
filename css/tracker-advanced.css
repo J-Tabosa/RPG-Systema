@@ -134,3 +134,5 @@
 #coverType{width:auto;height:30px;padding:3px 6px}
 .advanced-tracker #battleMap.cover-mode,.advanced-tracker #battleMap.cover-mode .map-token{cursor:crosshair}
 @media(max-width:768px){.advanced-tracker .advanced-map{height:max(690px,90dvh)}.spell-target{grid-template-columns:auto minmax(0,1fr) 72px}}
+
+.cast-bar label{font-size:12px;color:var(--muted)}.cast-bar input{width:64px;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:4px}.spell-rule-text{margin:8px 0 12px;color:var(--muted);font-size:13px}.spell-rule-text p{max-height:180px;overflow:auto;white-space:pre-wrap;padding:6px 0}
