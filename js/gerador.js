@@ -219,6 +219,7 @@ function pickFromDropdown(containerId, availableArr){
 
 // ── CURRENT NPC ───────────────────────────────────────────────────────────────
 let currentNPC = null;
+let npcSpellLibrary=null;
 
 function gerar(){
   if(!DB){ toast('Banco de dados ainda carregando...'); return; }
@@ -295,10 +296,36 @@ function _montarNPC(raca, classe, prof, pers, estilo, nivel, align){
   const ca = 10 + mod(attrs.DES);
   const init = mod(attrs.DES);
 
-  currentNPC = {nome, raca, classe, prof, pers, estilo, nivel, align, fisico, maneirismo, attrs, pb, hp, ca, init};
+  currentNPC = {nome, raca, classe, prof, pers, estilo, nivel, align, fisico, maneirismo, attrs, pb, hp, ca, init, spells:[], spellsLoading:false};
   renderNPC(currentNPC);
+  gerarMagiasNPC(currentNPC);
 }
 
+function npcEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function gerarMagiasNPC(n=currentNPC){
+  if(!n||n!==currentNPC||n.spellsLoading)return;
+  const profile=RPGCaster.profile(n.classe.nome,n.nivel);
+  if(!profile.enabled||(!profile.cantrips&&!profile.count)){renderNPC(n);return;}
+  n.spellsLoading=true;n.spellsError='';renderNPC(n);
+  try{
+    if(!npcSpellLibrary)npcSpellLibrary=RPGCatalogo.getMagias().catch(e=>{npcSpellLibrary=null;throw e;});
+    const list=await npcSpellLibrary;
+    if(n!==currentNPC)return;
+    n.spells=RPGCaster.randomSpells(list,n.classe.nome,n.nivel,n.estilo.id+' '+n.estilo.nome).map(RPGCaster.toSpell);
+  }catch(e){n.spellsError='Não foi possível carregar as magias. Tente sortear novamente.';}
+  finally{n.spellsLoading=false;if(n===currentNPC)renderNPC(n);}
+}
+function npcSpellHtml(n){
+  const p=RPGCaster.profile(n.classe.nome,n.nivel);
+  if(!p.enabled||(!p.cantrips&&!p.count)){
+    return /arcano|conjurador|lancador/.test(RPGCaster.norm(n.estilo.id+' '+n.estilo.nome))?'<div class="npc-sec-full"><h3>Magias</h3><p>Esta classe não possui conjuração compatível neste nível. Selecione uma classe conjuradora para gerar magias.</p></div>':'';
+  }
+  const list=n.spells||[];
+  return `<div class="npc-sec-full"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3><i class="ti ti-wand"></i>Magias — ${npcEscape(n.classe.nome)}</h3><button type="button" class="btn sm no-print" onclick="gerarMagiasNPC()" ${n.spellsLoading?'disabled':''}><i class="ti ti-dice"></i> Sortear magias novamente</button></div>
+  <p style="color:var(--muted);font-size:12px">Nível ${n.nivel} · até ${p.max}º círculo · ${npcEscape(n.estilo.nome)} · ${list.length} magias/truques</p>
+  ${n.spellsLoading?'<p>Carregando grimório…</p>':n.spellsError?'<p>'+npcEscape(n.spellsError)+'</p>':!list.length?'<p>Nenhuma magia compatível no catálogo.</p>':Array.from({length:10},(_,i)=>({i,spells:list.filter(s=>Number(s.level)===i)})).filter(x=>x.spells.length).map(x=>`<details open style="margin:8px 0;padding:7px;border:1px solid var(--border);border-radius:5px"><summary style="cursor:pointer;color:var(--gold);font-weight:bold">${x.i?x.i+'º nível':'Truques'} · ${x.spells.length}</summary>${x.spells.map(s=>`<details style="margin:6px 0 6px 10px"><summary style="cursor:pointer">${npcEscape(s.name)} · ${npcEscape(s.school)}</summary><p style="color:var(--muted);font-size:12px">${npcEscape([s.cast,s.range,s.aoe,s.duration].filter(Boolean).join(' · '))}</p><p style="white-space:pre-wrap;line-height:1.5">${npcEscape(s.desc)}</p></details>`).join('')}</details>`).join('')}
+  </div>`;
+}
 // ── RENDER ────────────────────────────────────────────────────────────────────
 function renderNPC(n){
   const {nome, raca, classe, prof, pers, estilo, nivel, align, fisico, maneirismo, attrs, pb, hp, ca, init} = n;
@@ -319,7 +346,7 @@ function renderNPC(n){
   document.getElementById('genMain').innerHTML = `
     <div class="npc-sheet" id="npcSheet">
       <div class="actions-bar no-print">
-        <button class="btn primary" onclick="abrirSalvar()"><i class="ti ti-device-floppy"></i> Salvar Ficha</button>
+        <button class="btn primary" onclick="abrirSalvar()" ${n.spellsLoading?'disabled':''}><i class="ti ti-device-floppy"></i> Salvar Ficha</button>
         <button class="btn"         onclick="window.print()"><i class="ti ti-printer"></i> Salvar PDF</button>
       </div>
 
@@ -391,6 +418,7 @@ function renderNPC(n){
         </div>
       </div>
 
+      ${npcSpellHtml(n)}
       <div class="npc-sec-full">
         <h3><i class="ti ti-brain"></i>Personalidade — ${pers.nome}</h3>
         <div class="npc-grid" style="margin-bottom:0">
@@ -437,6 +465,7 @@ function abrirSalvar(){
 }
 function confirmarSalvar(){
   if(!currentNPC) return;
+  if(currentNPC.spellsLoading){toast('Aguarde o carregamento do grimório.');return;}
   const n = currentNPC;
   const nome = document.getElementById('saveName').value.trim() || n.nome;
   const fichas = loadFichas();
@@ -471,7 +500,9 @@ function confirmarSalvar(){
       {id:'hdice', label:'Dado de Vida', val:n.classe.dadoVida},
     ],
     spellSlots: Array.from({length:9}, (_, i) => ({level:i + 1, total:0, used:0})),
-    spells: [],
+    spells: RPGCatalogo.clone(n.spells||[]),
+    spellcasting: {enabled:RPGCaster.profile(n.classe.nome,n.nivel).enabled,classe:n.classe.nome,nivel:n.nivel,estilo:n.estilo.nome},
+    tamanho:n.raca.tamanho||'Médio',
     habilidades: [
       {id:uid(), name:n.raca.tracoRacial.split(':')[0].trim(), uses:0, level:1, desc:n.raca.tracoRacial, usesSpent:0},
       {id:uid(), name:n.classe.recurso.split('—')[0].trim(), uses:0, level:1, desc:n.classe.recurso, usesSpent:0},
