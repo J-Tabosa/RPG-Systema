@@ -74,6 +74,7 @@ function addLog(t) {
 function renderLog() {
   const el = document.getElementById("logEntries"),
     sec = document.getElementById("logSection");
+  if (!el || !sec) return; // Advanced tracker has no visible log.
   if (!logs.length) {
     sec.style.display = "none";
     return;
@@ -793,6 +794,7 @@ function render() {
 
 function renderTrack() {
   const el = document.getElementById("initiativeTrack");
+  const compact = document.body.classList.contains("advanced-tracker");
   if (!combatants.length) {
     el.innerHTML =
       '<div class="no-combatants">Adicione combatentes para começar</div>';
@@ -809,11 +811,9 @@ function renderTrack() {
       return `<div class="init-token ${c.type}${active ? " active" : ""}${
         c.dead ? " dead" : ""
       }" onclick="setTurn('${c.id}')">
-      <div class="tok-name" style="color:${itemColor}">${c.fichaId?`<span class="tok-portrait" data-portrait="${String(c.fichaId).replace(/[^a-zA-Z0-9_-]/g, '')}" style="display:inline-flex;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:4px;align-items:center;justify-content:center;background:${itemColor}22">${c.name[0].toUpperCase()}</span>`:""}${c.name}</div>
+      <div class="tok-name" style="color:${itemColor}">${!compact&&c.fichaId?`<span class="tok-portrait" data-portrait="${String(c.fichaId).replace(/[^a-zA-Z0-9_-]/g, '')}" style="display:inline-flex;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:4px;align-items:center;justify-content:center;background:${itemColor}22">${c.name[0].toUpperCase()}</span>`:""}${c.name}</div>
       <div class="tok-init">${c.init}</div>
-      <div class="tok-hp" style="color:${hpColor(pct)}">${c.hpCur}/${
-        c.hpMax
-      }${tempHpDisplay}</div>
+      ${compact ? "" : `<div class="tok-hp" style="color:${hpColor(pct)}">${c.hpCur}/${c.hpMax}${tempHpDisplay}</div>`}
     </div>`;
     })
     .join("");
@@ -827,7 +827,8 @@ function renderBar() {
     ? `Vez de: <span>${a.name}</span>`
     : "Nenhum combate ativo";
   document.getElementById("btnNext").disabled = !has;
-  document.getElementById("btnPrev").disabled = !has;
+  const prev = document.getElementById("btnPrev");
+  if (prev) prev.disabled = !has;
 }
 
 function renderCards() {

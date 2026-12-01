@@ -9,7 +9,10 @@
   function make(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
   function glyph(icon,color){const i=icon==='rock'?make('span','rock-effect','🪨'):make('i','ti '+icon);if(color)i.style.color=color;i.setAttribute('aria-hidden','true');return i;}
   function effectIcon(name){const [,,color]=effects.find(x=>x[0]===name)||[name,'ti-sparkles','#b8a5e4'];const icon=(effects.find(x=>x[0]===name)||[name,'ti-sparkles'])[1];return glyph(icon,color);}
-  function button(icon,label,cls,fn){const b=make('button','btn sm '+cls);b.type='button';b.append(glyph(icon),document.createTextNode(' '+label));b.addEventListener('click',fn);return b;}
+  function button(icon,label,cls,fn){const b=make('button','btn sm '+cls);b.type='button';if(icon)b.append(glyph(icon));if(label)b.append(document.createTextNode(icon?' '+label:label));b.addEventListener('click',fn);return b;}
+  const dicePopover=el('dicePopover');
+  el('diceClose').addEventListener('click',()=>{dicePopover.open=false;dicePopover.querySelector('summary').focus();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dicePopover.open&&!document.querySelector('dialog[open]')&&!e.defaultPrevented){dicePopover.open=false;dicePopover.querySelector('summary').focus();}});
   let tab=null;
   function togglePanel(next){
     // Changing or closing a settings tab must end the previous drawing/alignment mode.
@@ -42,7 +45,7 @@
   function openQuick(id,kind){
     const c=get(id);if(!c)return;
     pending={id,kind,mode:'attack'};
-    el('quickCombatTitle').textContent=({damage:'Ataque',heal:'Cura',shield:'Escudo'})[kind]+' — '+c.name;
+    el('quickCombatTitle').textContent=({damage:'Dano',heal:'Cura',shield:'Escudo'})[kind]+' — '+c.name;
     el('quickCombatMode').hidden=kind!=='damage';
     el('quickSourceLabel').hidden=kind==='shield';
     const src=el('quickSource');src.replaceChildren();
@@ -90,6 +93,11 @@
   function simplify(){
     [...document.querySelectorAll('#combatantList .c-card')].forEach((card,i)=>{
       const c=combatants[i];if(!c)return;
+      // Retain the same character identity color used by the normal tracker.
+      const theme=getCombatantColor(c);
+      if(CSS.supports('color',theme))card.style.setProperty('--combatant-theme',theme);
+      const inspect=card.querySelector('.c-actions a');
+      if(inspect){inspect.textContent='Inspecionar';inspect.classList.add('inspect-ficha');inspect.title='Inspecionar ficha';inspect.setAttribute('aria-label','Inspecionar ficha de '+c.name);}
       const meta=card.querySelector('.c-meta');if(meta){meta.classList.add('quick-stats');const level=c.advancedLevel??c.fichaLevel??null;meta.textContent='CA '+c.ac+' · Nível '+(level??'—')+' · Iniciativa '+c.init;}card.querySelector('.c-init-badge')?.remove();card.querySelector('.conditions')?.remove();
       // Keep the movement budget element for the engine's indexed live updates, but not visible.
       const budget=card.querySelector('.move-budget');if(budget){budget.classList.add('compact-budget');budget.textContent=rules.fmt(rules.remaining(c.id))+'/'+rules.fmt(rules.maxSpeed(c.id))+' m';}
@@ -102,7 +110,7 @@
         if(icons.childNodes.length)name.append(icons);
       }
       const holder=card.querySelector('.hp-actions');if(!holder)return;
-      holder.replaceChildren(button('ti-swords','Ataque','danger',()=>openQuick(c.id,'damage')),button('ti-heart','Cura','quick-heal',()=>openQuick(c.id,'heal')),button('ti-shield','Escudo','quick-shield',()=>openQuick(c.id,'shield')),button('ti-sparkles','Efeito','quick-effect',()=>openEffects(c.id)));
+      holder.replaceChildren(button(null,'Dano','danger',()=>openQuick(c.id,'damage')),button(null,'Cura','quick-heal',()=>openQuick(c.id,'heal')),button(null,'Escudo','quick-shield',()=>openQuick(c.id,'shield')),button(null,'Efeito','quick-effect',()=>openEffects(c.id)));
     });
   }
   const oldRender=render;render=function(){oldRender();simplify();toolIndicators();};

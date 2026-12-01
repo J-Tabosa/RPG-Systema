@@ -23,7 +23,6 @@
           <div class="subtitle">D&amp;D 5e — Campo de Batalha</div>
         </div>
         <div class="header-actions">
-          <a class="btn sm tracker-mode-link" href="tracker.html"><i class="ti ti-list"></i> Normal</a>
           <a href="../index.html" class="nav-link"
             ><i class="ti ti-home"></i> Início</a
           >
@@ -41,10 +40,10 @@
           >
             ☀
           </button>
-          <button class="btn sm" onclick="sortByInitiative()">
-            <i class="ti ti-arrows-sort"></i> Ordenar
+          <button class="btn sm header-icon-action" type="button" onclick="sortByInitiative()" title="Ordenar por iniciativa" aria-label="Ordenar por iniciativa">
+            <i class="ti ti-arrows-sort" aria-hidden="true"></i>
           </button>
-          <button class="btn sm primary" id="finishCombat" type="button" disabled><i class="ti ti-chart-bar"></i> Encerrar / Relatório</button>
+          <button class="btn sm primary header-icon-action" id="finishCombat" type="button" title="Encerrar combate / relatório" aria-label="Encerrar combate / relatório" disabled><i class="ti ti-chart-bar" aria-hidden="true"></i></button>
           <button class="btn sm danger" onclick="confirmResetCombat()">
             <i class="ti ti-refresh"></i> Resetar
           </button>
@@ -86,22 +85,9 @@
       <div class="round-bar">
         <div class="round-badge" id="roundBadge">Rodada 1</div>
         <div class="turn-info" id="turnInfo">Nenhum combate ativo</div>
-        <button class="btn sm" onclick="prevTurn()" id="btnPrev" disabled>
-          ← Selecionar anterior
-        </button>
-        <button
-          class="btn sm primary"
-          onclick="nextTurn()"
-          id="btnNext"
-          disabled
-        >
-          Próxima rodada →
-        </button>
-      </div>
-
-      <details class="advanced-dice"><summary>Rolador de dados</summary><div class="dice-panel">
+        <details class="advanced-dice" id="dicePopover"><summary class="btn sm" title="Abrir rolador de dados"><i class="ti ti-dice" aria-hidden="true"></i> Rolador de dados</summary><div class="dice-panel dice-popover" role="region" aria-label="Rolador de dados">
         <div class="init-label" style="margin-bottom: 6px">
-          Rolador de Dados
+          Rolador de Dados <button type="button" class="btn sm dice-close" id="diceClose" aria-label="Fechar rolador de dados" title="Fechar">×</button>
         </div>
         <div class="dice-row">
           <button class="die-btn" onclick="quickRoll(4)">d4</button>
@@ -170,6 +156,17 @@
       </div>
 
       </details>
+        <button
+          class="btn sm primary"
+          onclick="nextTurn()"
+          id="btnNext"
+          disabled
+        >
+          Próxima rodada →
+        </button>
+      </div>
+
+      
       <div class="main advanced-main">
         <section class="advanced-map" aria-label="Mapa tático">
   <div class="map-top"><div class="panel-title">Campo de batalha</div><div class="map-toolbar" role="group" aria-label="Ferramentas do mapa"><button type="button" class="btn sm map-tab" data-map-panel="grid" aria-expanded="false" aria-controls="mapPanel-grid" title="Grid"><i class="ti ti-grid-dots"></i><span>Grid</span></button><button type="button" class="btn sm map-tab" data-map-panel="terrain" aria-expanded="false" aria-controls="mapPanel-terrain" title="Terreno"><i class="ti ti-brush"></i><span>Terreno</span></button><button type="button" class="btn sm map-tab" data-map-panel="image" aria-expanded="false" aria-controls="mapPanel-image" title="Imagem"><i class="ti ti-photo"></i><span>Imagem</span></button><button type="button" class="btn sm map-tab" data-map-panel="zones" aria-expanded="false" aria-controls="mapPanel-zones" title="Áreas mágicas"><i class="ti ti-wand"></i><span>Áreas</span></button><button type="button" class="btn sm map-tab" data-map-panel="move" aria-expanded="false" aria-controls="mapPanel-move" title="Movimento"><i class="ti ti-hand-move"></i><span>Movimento</span></button><button class="btn sm" id="mapFit" type="button" title="Enquadrar mapa" aria-label="Enquadrar mapa"><i class="ti ti-maximize"></i></button></div></div>
@@ -199,7 +196,7 @@
 </section>
   </div>
   <div id="castBar" class="cast-bar" hidden><strong id="castName"></strong><span id="castInfo"></span><label id="castRotationLabel" hidden>Rotação <input id="castRotation" type="number" min="-360" max="360" step="15" value="0">°</label><button class="btn sm primary" id="castConfirm" disabled>Conjurar</button><button class="btn sm" id="castCancel">Cancelar</button></div><div id="mapViewport" class="map-viewport"><svg id="battleMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Grid de combate" tabindex="0"><defs><clipPath id="mapClip"><path id="mapClipShape"/></clipPath><pattern id="gridPattern" patternUnits="userSpaceOnUse"><path id="gridPatternLines" fill="none" stroke="#34302b" stroke-opacity=".55"/></pattern><pattern id="terrainHatch" patternUnits="userSpaceOnUse" width="8" height="8"><path d="M-2 2L2 -2M0 8L8 0M6 10L10 6" stroke="#7a431c" stroke-opacity=".65" stroke-width="1.4"/></pattern></defs><g clip-path="url(#mapClip)"><rect id="mapPaper" fill="#f8f6ef"/><image id="mapImage" preserveAspectRatio="xMinYMin meet"/><path id="terrainFill" fill="#c28539" fill-opacity=".46" pointer-events="none"/><rect id="gridLines" fill="url(#gridPattern)" pointer-events="none"/><path id="mapTarget" fill="#d4a843" fill-opacity=".28" stroke="#9b6913" stroke-width="2" pointer-events="none"/><g id="coverLayer" pointer-events="none"></g><path id="terrainTexture" fill="url(#terrainHatch)" pointer-events="none"/><g id="zoneLayer" pointer-events="none"></g><g id="movementRange" pointer-events="none"></g><g id="spellLayer" pointer-events="none"></g><g id="mapTokens"></g></g></svg></div>
-  <div class="map-bottom"><span id="mapStatus" role="status" aria-live="polite">Nenhum combatente selecionado.</span><span class="map-legend"><span class="legend-player">● Jogador</span> <span class="legend-monster">● Monstro</span> <span class="legend-neutral">● NPC</span> <span class="legend-terrain">▧ Difícil ×2</span> <span style="color:#aaa">■ Cobertura</span> <span style="color:#d65a51">■ Dano</span> <span style="color:#619bd5">■ Efeito</span></span></div>
+  <div class="map-bottom"><span id="mapStatus" role="status" aria-live="polite">Nenhum combatente selecionado.</span></div>
 </section>
         <div id="sidebarResizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Redimensionar gestor de combatentes" tabindex="0" title="Arraste para redimensionar o gestor"></div>
         <aside class="advanced-sidebar" aria-label="Combatentes e controles">
@@ -323,10 +320,6 @@
           </div>
         </details>
         </aside>
-      </div>
-
-      <div class="log-section" id="logSection" style="display: none">
-        <div id="logEntries"></div>
       </div>
     </div>
 
