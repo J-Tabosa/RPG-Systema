@@ -93,9 +93,19 @@
   function simplify(){
     [...document.querySelectorAll('#combatantList .c-card')].forEach((card,i)=>{
       const c=combatants[i];if(!c)return;
-      // Retain the same character identity color used by the normal tracker.
-      const theme=getCombatantColor(c);
-      if(CSS.supports('color',theme))card.style.setProperty('--combatant-theme',theme);
+      // Background, border, accent and text come from the actual saved sheet palette.
+      const color=getCombatantColor(c),theme=c.type==='monster'?null:getCombatantTheme(c);
+      if(CSS.supports('color',color))card.style.setProperty('--combatant-theme',color);
+      if(theme){
+        card.classList.add('has-sheet-theme');
+        card.style.setProperty('--sheet-accent',theme.accent);
+        if(theme.font)card.style.setProperty('--sheet-font',theme.font);
+        if(theme.palette){
+          card.style.setProperty('--sheet-card',theme.palette.card);
+          card.style.setProperty('--sheet-card-active',theme.palette.card2);
+          card.style.setProperty('--sheet-border',theme.palette.border);
+        }
+      }
       const inspect=card.querySelector('.c-actions a');
       if(inspect){inspect.textContent='Inspecionar';inspect.classList.add('inspect-ficha');inspect.title='Inspecionar ficha';inspect.setAttribute('aria-label','Inspecionar ficha de '+c.name);}
       const meta=card.querySelector('.c-meta');if(meta){meta.classList.add('quick-stats');const level=c.advancedLevel??c.fichaLevel??null;meta.textContent='CA '+c.ac+' · Nível '+(level??'—')+' · Iniciativa '+c.init;}card.querySelector('.c-init-badge')?.remove();card.querySelector('.conditions')?.remove();
@@ -137,7 +147,7 @@
     if(!hits.length){root.append(make('p','empty-state','Nenhuma ficha encontrada.'));return;}
     for(const f of hits){
       const actual=type||(f.type==='monster'?'monster':f.type==='npc'||f.type==='neutral'?'neutral':'player');
-      const color=actual==='monster'?'#c05050':actual==='neutral'?'#6698ce':'#4a9c2e';
+      const color=actual==='monster'?'#c05050':resolveCombatantTheme(f)?.name||(actual==='neutral'?'#6698ce':'#4a9c2e');
       const row=make('div','fii quick-import-row'),avatar=make('div','fii-av',String(f.name||'?')[0].toUpperCase());
       avatar.dataset.portrait=String(f.id).replace(/[^a-zA-Z0-9_-]/g,'');avatar.style.color=color;avatar.style.borderColor=color;avatar.style.background=color+'22';
       const info=make('div','fii-info'),name=make('div','fii-name',f.name);name.style.color=color;info.append(name,make('div','fii-sub',[f.race||f.class,actual==='monster'?(labels[folderOf(f)]||folderOf(f)):null].filter(Boolean).join(' · ')));

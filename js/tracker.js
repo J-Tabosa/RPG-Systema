@@ -8,6 +8,7 @@ function toggleTheme() {
   dark = !dark;
   localStorage.setItem("rpg_theme", dark ? "dark" : "light");
   applyTheme();
+  render();
 }
 applyTheme();
 
@@ -50,15 +51,84 @@ function hpColor(p) {
 
 let lastModalState = { screen: "menu", folderName: null };
 
-function getCombatantColor(c) {
-  if (c.type === "player") {
-    return c.customBg || "#4a9c2e";
-  } else if (c.type === "monster") {
-    return "#c05050"; // Vermelho para inimigos/monstros
-  } else {
-    return "#2a5080"; // Azul para NPCs / Neutros
-  }
+/* Resolve the same saved palette as the character sheet, including older exports. */
+const TRACKER_ACCENT_PRESETS = [
+  { name: "Dourado", gold: "#c8a86b", gold2: "#e8c98a", accent: "#d4a843" },
+  { name: "Esmeralda", gold: "#4a9c6e", gold2: "#6abf90", accent: "#3a8c5e" },
+  { name: "Rubi", gold: "#c84a4a", gold2: "#e87070", accent: "#b03030" },
+  { name: "Safira", gold: "#4a6bc8", gold2: "#7090e8", accent: "#3a5ab0" },
+  { name: "Ametista", gold: "#9a4ac8", gold2: "#bc70e8", accent: "#8030a0" },
+  { name: "Prata", gold: "#9aacbe", gold2: "#c0d0e0", accent: "#8090a0" },
+];
+const TRACKER_BG_DARK_PRESETS = [
+  { name: "Padrão", bg: "#0f0d0a", surface: "#1c1710", card: "#241e14", card2: "#2a2318", border: "#3d3320" },
+  { name: "Ardósia", bg: "#0a0c10", surface: "#141820", card: "#1c2230", card2: "#222840", border: "#2a3448" },
+  { name: "Floresta", bg: "#080e0a", surface: "#101a12", card: "#182418", card2: "#1e2c1e", border: "#2a3e2a" },
+  { name: "Vinho", bg: "#0e0809", surface: "#1c1014", card: "#281618", card2: "#30181e", border: "#442028" },
+  { name: "Névoa", bg: "#0c0c0e", surface: "#161618", card: "#202024", card2: "#28282e", border: "#383840" },
+];
+const TRACKER_BG_LIGHT_PRESETS = [
+  { name: "Pergaminho", bg: "#f0ece0", surface: "#e4deca", card: "#f7f3e8", card2: "#ede8d8", border: "#c0a868" },
+  { name: "Gelo", bg: "#e8eef4", surface: "#d8e2ec", card: "#f0f4f8", card2: "#e4eaf0", border: "#a0b8cc" },
+  { name: "Menta", bg: "#e8f0ec", surface: "#d8e8dc", card: "#f0f6f2", card2: "#e4eee8", border: "#a0c4a8" },
+  { name: "Rosa", bg: "#f4e8ec", surface: "#ecd8dc", card: "#faf0f2", card2: "#f0e4e8", border: "#c8a0a8" },
+];
+function trackerHex(value) {
+  if (typeof value !== "string") return null;
+  const v = value.trim();
+  if (/^#[0-9a-f]{6}$/i.test(v)) return v;
+  if (/^#[0-9a-f]{3}$/i.test(v)) return "#" + [...v.slice(1)].map(x => x+x).join("");
+  return null;
 }
+function trackerBlend(a,b,t) {
+  return "#" + [1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,"0")).join("");
+}
+function resolveCombatantTheme(f, isDark = dark) {
+  if (!f) return null;
+  const c = f.colors || {};
+  const accentPreset = TRACKER_ACCENT_PRESETS[c.accentIdx];
+  const accent = trackerHex(c.customAccent) || accentPreset?.gold || null;
+  const customBg = trackerHex(c.customBg);
+  const font = trackerHex(c.customFieldFontColor);
+  const legacy = trackerHex(f.bg);
+  let palette = (isDark ? TRACKER_BG_DARK_PRESETS : TRACKER_BG_LIGHT_PRESETS)[c.bgIdx] || null;
+  if (customBg) {
+    palette = isDark
+      ? {bg:customBg,surface:trackerBlend(customBg,"#ffffff",.06),card:trackerBlend(customBg,"#ffffff",.12),card2:trackerBlend(customBg,"#ffffff",.18),border:trackerBlend(customBg,"#ffffff",.25)}
+      : {bg:customBg,surface:trackerBlend(customBg,"#000000",.06),card:trackerBlend(customBg,"#ffffff",.5),card2:trackerBlend(customBg,"#000000",.04),border:trackerBlend(customBg,"#000000",.2)};
+  }
+  if (!accent && !font && !legacy && !palette) return null;
+  const gold = accent || (isDark ? "#c8a86b" : "#7a5c10");
+  return {name:font || accent || legacy || gold,accent:gold,font,palette};
+}
+function getCombatantTheme(c) {
+  return c.fichaTheme ? resolveCombatantTheme(c.fichaTheme) : null;
+}
+function getCombatantColor(c) {
+  const theme = getCombatantTheme(c);
+  if (theme && c.type !== "monster") return theme.name;
+  if (c.type === "player") return trackerHex(c.customBg) || "#4a9c2e";
+  if (c.type === "monster") return "#c05050";
+  return "#2a5080";
+}
+function refreshCombatantThemes() {
+  if (!combatants.some(c=>c.fichaId)) return;
+  const fichas = new Map(loadAllFichas().map(f=>[f.id,f]));
+  let changed = false;
+  for (const c of combatants) {
+    const f = fichas.get(c.fichaId);
+    if (!f) continue;
+    const next = {colors:f.colors || {},bg:f.bg || null};
+    if (JSON.stringify(c.fichaTheme) !== JSON.stringify(next)) {
+      c.fichaTheme = next;
+      c.customBg = resolveCombatantTheme(f)?.name || null;
+      changed = true;
+    }
+  }
+  if (changed) render();
+}
+window.addEventListener("focus",refreshCombatantThemes);
+window.addEventListener("storage",e=>{if(e.key==="rpg_fichas_v1" || e.key===null)refreshCombatantThemes();});
 
 // ── LOG ───────────────────────────────────────────────────────────────────────
 function addLog(t) {
@@ -247,7 +317,7 @@ function renderImportList(fichas, type, defaultColor) {
       const ca = (f.combat?.find((x) => x.id === "ca") || { val: 10 }).val;
       const init = (f.combat?.find((x) => x.id === "init") || { val: 0 }).val;
       const color =
-        (f.colors && f.colors.customFieldFontColor) || f.bg || defaultColor;
+        resolveCombatantTheme(f)?.name || defaultColor;
       const instances = combatants.filter((x) => x.fichaId === f.id).length;
       const badgeText =
         instances > 0
@@ -404,7 +474,7 @@ function importFicha(id, type) {
   const ca = (f.combat?.find((x) => x.id === "ca") || { val: 10 }).val;
   const init = (f.combat?.find((x) => x.id === "init") || { val: 0 }).val;
 
-  const corFicha = (f.colors && f.colors.customFieldFontColor) || f.bg || null;
+  const corFicha = resolveCombatantTheme(f)?.name || null;
 
   let finalName = f.name;
   const existingCopies = combatants.filter((x) => x.fichaId === f.id);
@@ -449,6 +519,7 @@ function importFicha(id, type) {
     fichaLevel: f.level || null,
     groupId: null,
     customBg: corFicha,
+    fichaTheme: {colors:f.colors || {},bg:f.bg || null},
   });
 
   addLog(

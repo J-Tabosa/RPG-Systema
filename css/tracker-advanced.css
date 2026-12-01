@@ -258,8 +258,11 @@ body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-s
 .advanced-tracker .dice-popover .dice-row{flex-wrap:wrap}
 .advanced-tracker .dice-popover .dice-close{order:1;margin-left:auto;font-size:16px;line-height:1}
 .advanced-tracker .map-bottom{padding:3px 9px;flex-shrink:0}
-.advanced-tracker .advanced-sidebar .c-card{border-color:color-mix(in srgb,var(--combatant-theme,var(--border)) 55%,var(--border));background:color-mix(in srgb,var(--combatant-theme,var(--card)) 8%,var(--card))}
-.advanced-tracker .advanced-sidebar .c-card.active-turn{border-color:var(--combatant-theme,var(--gold));background:color-mix(in srgb,var(--combatant-theme,var(--card2)) 12%,var(--card2));box-shadow:inset 3px 0 var(--gold)}
+.advanced-tracker .advanced-sidebar .c-card{border-color:var(--sheet-border,color-mix(in srgb,var(--combatant-theme,var(--border)) 55%,var(--border)));background:var(--sheet-card,color-mix(in srgb,var(--combatant-theme,var(--card)) 8%,var(--card)))}
+.advanced-tracker .advanced-sidebar .c-card.active-turn{border-color:var(--sheet-accent,var(--combatant-theme,var(--gold)));background:var(--sheet-card-active,color-mix(in srgb,var(--combatant-theme,var(--card2)) 12%,var(--card2)));box-shadow:inset 3px 0 var(--sheet-accent,var(--gold))}
+.advanced-tracker .advanced-sidebar .has-sheet-theme .inspect-ficha{color:var(--sheet-accent);border-color:var(--sheet-accent)}
+.advanced-tracker .advanced-sidebar .has-sheet-theme .quick-stats,.advanced-tracker .advanced-sidebar .has-sheet-theme .compact-budget{color:var(--sheet-font,var(--muted))}
+.advanced-tracker .advanced-sidebar .has-sheet-theme .hp-bar-bg{border-color:var(--sheet-border,var(--border))}
 .advanced-tracker .advanced-sidebar .c-card-top{flex-wrap:wrap}
 .advanced-tracker .advanced-sidebar .c-info{flex:1 1 100px}
 .advanced-tracker .advanced-sidebar .c-actions{margin-left:auto}
