@@ -561,7 +561,7 @@ function importarMonstroJSON(event) {
       const dados = JSON.parse(e.target.result);
       if(dados?.schema===RPGMonsterCollections.schema){
         const counts=RPGMonsterCollections.validate(dados);
-        const localized=dados.localization?.locale==='pt-BR'&&dados.localization?.version===1;
+        const localized=dados.localization?.locale==='pt-BR'&&[1,2].includes(dados.localization?.version);
         if(!confirm(localized?'Importar '+dados.monstros.length+' criaturas e atualizar nomes e campos traduzidos ainda iguais aos originais? Personalizações, imagens e estatísticas serão preservadas.':'Importar '+dados.monstros.length+' criaturas das coleções locais? Fichas existentes com o mesmo ID serão preservadas.'))return;
         const result=RPGMonsterCollections.importLocal(dados);
         pastas=result.folders;
@@ -665,6 +665,7 @@ function editarMonstro(id){
   magiasTemporarias=RPGCatalogo.clone(m.spells||[]);
   
   acoesTemporarias = (m.habilidades || []).map(h => ({
+    ...RPGCatalogo.clone(h),
     name: h.name,
     type: h.level,
     desc: h.desc
@@ -786,7 +787,7 @@ async function mostrarFormulario(mon = null){
         </div>
         <div class="form-field">
           <label>Drops (Itens, Moedas, Materiais)</label>
-          <textarea id="mFormDrops" rows="3" placeholder="3x Presas Afiadas (10 PO)...">${mon ? mon.traits : ''}</textarea>
+          <textarea id="mFormDrops" rows="3" placeholder="3x Presas Afiadas (10 PO)...">${RPGMonsterCollections.esc(mon?.traits||'')}</textarea>
         </div>
       </div>
 
@@ -1049,12 +1050,13 @@ function comporESalvarObjetoMonstro(silencioso = false) {
       { id: 'hpcur', label: 'HP Atual', val: hp }
     ],
     habilidades: acoesTemporarias.map(a => ({
-      id: uid(),
+      ...a,
+      id: a.id || uid(),
       name: a.name,
-      level: a.type, 
+      level: a.type,
       desc: a.desc,
-      uses: 0,
-      usesSpent: 0
+      uses: a.uses ?? 0,
+      usesSpent: a.usesSpent ?? 0
     })),
     equipment: RPGCatalogo.clone(equipamentosTemporarios),
     spells: RPGCatalogo.clone(magiasTemporarias),
