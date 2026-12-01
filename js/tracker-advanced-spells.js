@@ -57,7 +57,7 @@
     let data=[],failed=false;
     try{data=await getLibrary();}catch(e){failed=true;}
     if(version!==request||!el('spellPicker').open)return;
-    const list=[...abilities.map(h=>window.RPGMonsterEffects.asEffect(h,ficha)),...known.map(sp=>matchSpell(sp,data))];
+    const list=[...abilities.flatMap(h=>window.RPGMonsterEffects.asEffects(h,ficha)),...known.map(sp=>matchSpell(sp,data))];
     function renderList(){
       const root=el('spellList');root.replaceChildren();
       if(failed)root.append(make('p','Catálogo indisponível. Use os dados locais ou configure manualmente.','report-muted'));
