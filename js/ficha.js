@@ -1609,5 +1609,6 @@ document.addEventListener("click", (e) => {
   if (nav && nav.classList.contains("open") && !nav.contains(e.target) && !e.target.closest("#mobMenuBtn")) closeMobMenu();
 });
 
+window.addEventListener('storage',e=>{if(e.key!==SK&&e.key!==null)return;fichas=load();if(!fichas.some(f=>f.id===activeId))activeId=fichas[0]?.id||null;renderSidebar();renderEditor();applyFichaColors();});
 // ── INIT ──────────────────────────────────────────────────────────────────────
 carregarDB();

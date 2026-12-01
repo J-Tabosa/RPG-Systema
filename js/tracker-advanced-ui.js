@@ -32,38 +32,24 @@
   ['terrainPaint','terrainErase','mapAlign','coverPaint','mapHand'].forEach(id=>toolObserver.observe(el(id),{attributes:true,attributeFilter:['aria-pressed']}));
   el('freePlacement').addEventListener('change',toolIndicators);
   let pending=null,effectId=null;
-  function chooseMode(mode){
-    if(!pending)return;
-    pending.mode=mode;
-    for(const b of el('quickCombatMode').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.quickMode===mode));
-    const isSpell=mode==='spell',isDamage=pending.kind==='damage';
-    el('quickAmountLabel').hidden=isSpell;
-    el('quickAmount').required=!isSpell;el('quickAmount').disabled=isSpell;
-    el('quickCombatApply').textContent=isSpell?'Escolher magia':'Confirmar';
-    el('quickCombatHint').textContent=isSpell?'Escolha o conjurador. A magia será posicionada no mapa e os alvos definidos pela área.':isDamage?'Informe o dano final recebido e sua origem.':pending.kind==='heal'?'Informe a cura recebida e sua origem.':'Informe os pontos de vida temporários a adicionar.';
-  }
+  function openAbility(id){const c=get(id);if(!c||c.dead||Number(c.hpCur)<=0)return;togglePanel(tab);spells.openPicker(id);}
   function openQuick(id,kind){
     const c=get(id);if(!c)return;
-    pending={id,kind,mode:'attack'};
+    pending={id,kind};
     el('quickCombatTitle').textContent=({damage:'Dano',heal:'Cura',shield:'Escudo'})[kind]+' — '+c.name;
-    el('quickCombatMode').hidden=kind!=='damage';
-    el('quickSourceLabel').hidden=kind==='shield';
+    el('quickCombatHint').textContent=kind==='damage'?'Informe o dano final recebido e quem o causou.':kind==='heal'?'Informe a cura recebida e sua origem.':'Informe os pontos de vida temporários.';
+    el('quickSourceLabel').hidden=kind==='shield';el('quickSource').disabled=kind==='shield';el('quickSourceLabel').firstChild.textContent=kind==='damage'?'Quem causou o dano?':kind==='heal'?'Quem realizou a cura?':'Origem';
     const src=el('quickSource');src.replaceChildren();
     for(const v of combatants){const o=make('option','',v.name+(v.id===combatants[currentTurn]?.id?' · turno atual':''));o.value=v.id;src.append(o);}
     const env=make('option','','Ambiente / sem autor');env.value='';src.append(env);
     src.value=combatants[currentTurn]?.id||'';
-    el('quickAmount').value='';chooseMode('attack');el('quickCombatModal').showModal();el('quickAmount').focus();
+    el('quickAmount').value='';el('quickCombatModal').showModal();el('quickAmount').focus();
   }
-  el('quickCombatMode').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>chooseMode(b.dataset.quickMode)));
   el('quickCombatCancel').addEventListener('click',()=>el('quickCombatModal').close());
   el('quickCombatModal').addEventListener('close',()=>{pending=null;});
   el('quickCombatForm').addEventListener('submit',e=>{
     e.preventDefault();if(!pending||!get(pending.id))return;
     const p={...pending},source=el('quickSource').value||null,amt=Number(el('quickAmount').value);
-    if(p.mode==='spell'){
-      const c=get(source);if(!c||c.dead||Number(c.hpCur)<=0){el('quickCombatHint').textContent='Selecione um conjurador vivo para continuar.';return;}
-      el('quickCombatModal').close();togglePanel(tab);spells.openPicker(source);return;
-    }
     if(!Number.isSafeInteger(amt)||amt<=0)return;
     el('quickCombatModal').close();
     if(p.kind==='shield')applyTempHp(p.id,amt);else rules.recordAction(source,p.id,amt,p.kind==='heal');
@@ -108,6 +94,7 @@
       }
       const inspect=card.querySelector('.c-actions a');
       if(inspect){inspect.textContent='Inspecionar';inspect.classList.add('inspect-ficha');inspect.title='Inspecionar ficha';inspect.setAttribute('aria-label','Inspecionar ficha de '+c.name);}
+      const actions=card.querySelector('.c-actions');if(actions){const star=button('ti-sparkles','','quick-effect effect-star',()=>openEffects(c.id));star.title='Efeitos e condições';star.setAttribute('aria-label','Gerenciar efeitos de '+c.name);if(inspect)inspect.after(star);else actions.prepend(star);}
       const meta=card.querySelector('.c-meta');if(meta){meta.classList.add('quick-stats');const level=c.advancedLevel??c.fichaLevel??null;meta.textContent='CA '+c.ac+' · Nível '+(level??'—')+' · Iniciativa '+c.init;}card.querySelector('.c-init-badge')?.remove();card.querySelector('.conditions')?.remove();
       // Keep the movement budget element for the engine's indexed live updates, but not visible.
       const budget=card.querySelector('.move-budget');if(budget){budget.classList.add('compact-budget');budget.textContent=rules.fmt(rules.remaining(c.id))+'/'+rules.fmt(rules.maxSpeed(c.id))+' m';}
@@ -120,7 +107,8 @@
         if(icons.childNodes.length)name.append(icons);
       }
       const holder=card.querySelector('.hp-actions');if(!holder)return;
-      holder.replaceChildren(button(null,'Dano','danger',()=>openQuick(c.id,'damage')),button(null,'Cura','quick-heal',()=>openQuick(c.id,'heal')),button(null,'Escudo','quick-shield',()=>openQuick(c.id,'shield')),button(null,'Efeito','quick-effect',()=>openEffects(c.id)));
+      const ability=button(null,'Habilidade','spell-button',()=>openAbility(c.id));ability.disabled=c.dead||Number(c.hpCur)<=0;ability.title='Magias e habilidades de '+c.name;
+      holder.replaceChildren(button(null,'Dano','danger',()=>openQuick(c.id,'damage')),button(null,'Cura','quick-heal',()=>openQuick(c.id,'heal')),button(null,'Escudo','quick-shield',()=>openQuick(c.id,'shield')),ability);
     });
   }
   const oldRender=render;render=function(){oldRender();simplify();toolIndicators();};

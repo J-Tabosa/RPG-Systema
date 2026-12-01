@@ -269,3 +269,20 @@ body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-s
 .advanced-tracker .advanced-sidebar .inspect-ficha{display:inline-flex;align-items:center;text-decoration:none;color:var(--gold);border-color:var(--gold);font-size:10px;letter-spacing:0}
 .advanced-tracker .advanced-sidebar .hp-actions .btn{min-height:32px}
 @media(max-width:768px){.advanced-tracker .round-bar .turn-info{flex:1 1 130px}.advanced-tracker .advanced-map{height:max(420px,72dvh)}.advanced-tracker .advanced-sidebar .hp-actions .btn{min-height:40px}}
+
+.advanced-tracker .advanced-sidebar .effect-star{display:inline-flex;align-items:center;justify-content:center;min-width:27px;min-height:26px;padding:4px 5px}
+.advanced-tracker .advanced-sidebar .effect-star i{font-size:15px;line-height:1}
+.advanced-tracker .advanced-sidebar .spell-button{color:var(--sheet-accent,var(--gold));border-color:var(--sheet-accent,var(--gold));font-size:10px}
+.advanced-tracker .advanced-sidebar .spell-button:disabled,.spell-dialog .source-choice:disabled{opacity:.45;cursor:not-allowed}
+.advanced-tracker .advanced-sidebar .c-actions{max-width:100%;flex-wrap:wrap}
+.ability-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.ability-tabs button[aria-pressed=true]{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+.ability-slot-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:12px;color:var(--muted)}
+.ability-slot-summary span{border:1px solid var(--border);padding:3px;text-align:center;border-radius:3px}
+.ability-level-title{font:600 11px Cinzel,serif;color:var(--gold);margin:8px 0 2px}
+.cast-slot-label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px}
+.cast-slot-label[hidden]{display:none}
+.cast-slot-label select,.ability-dice input,.ability-dice select{background:var(--card);color:var(--text);border:1px solid var(--border);padding:5px;border-radius:4px}
+.ability-dice{display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:8px;border:1px solid var(--border);border-radius:5px}
+.ability-dice label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.ability-dice input{width:65px}.ability-dice #abilityDiceResult{font-size:13px;color:var(--gold2);overflow-wrap:anywhere}
