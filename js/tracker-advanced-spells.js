@@ -41,32 +41,33 @@
       const c=combatants[i];if(!c)return;
       const holder=card.querySelector('.hp-actions');if(!holder)return;
       const button=make('button',undefined,'btn sm spell-button');button.type='button';button.disabled=c.dead||Number(c.hpCur)<=0;
-      const icon=make('i',undefined,'ti ti-wand');button.append(icon,document.createTextNode(' Magias / efeitos'));
+      const icon=make('i',undefined,'ti ti-wand');button.append(icon,document.createTextNode(c.type==='monster'?' Habilidades / magias':' Magias / efeitos'));
       button.addEventListener('click',()=>openPicker(c.id));holder.append(button);
     });
   }
   async function openPicker(id){
     const c=get(id);if(!c||c.dead||Number(c.hpCur)<=0)return;
     cancelCast();pickerId=id;const version=++request;
-    el('spellPickerTitle').textContent='Magias e efeitos — '+c.name;
+    el('spellPickerTitle').textContent=(c.type==='monster'?'Habilidades, magias e efeitos — ':'Magias e efeitos — ')+c.name;
     el('spellSearch').value='';el('spellList').replaceChildren(make('p','Carregando grimório…'));
     el('spellPicker').showModal();
     const ficha=loadAllFichas().find(f=>f.id===c.fichaId);
     const known=Array.isArray(ficha?.spells)?ficha.spells:[];
+    const abilities=c.type==='monster'&&Array.isArray(ficha?.habilidades)?ficha.habilidades.filter(h=>h.name&&h.desc):[];
     let data=[],failed=false;
     try{data=await getLibrary();}catch(e){failed=true;}
     if(version!==request||!el('spellPicker').open)return;
-    const list=known.map(sp=>matchSpell(sp,data));
+    const list=[...abilities.map(h=>window.RPGMonsterEffects.asEffect(h,ficha)),...known.map(sp=>matchSpell(sp,data))];
     function renderList(){
       const root=el('spellList');root.replaceChildren();
       if(failed)root.append(make('p','Catálogo indisponível. Use os dados locais ou configure manualmente.','report-muted'));
       const query=norm(el('spellSearch').value);
-      for(const sp of list.filter(x=>norm(x.nome).includes(query)).sort((a,b)=>Number(a.nivel)-Number(b.nivel)||String(a.nome).localeCompare(String(b.nome),'pt-BR'))){
+      for(const sp of list.filter(x=>norm(x.nome).includes(query)).sort((a,b)=>Number(!!b.habilidade)-Number(!!a.habilidade)||(Number(a.nivel||0)-Number(b.nivel||0))||String(a.nome).localeCompare(String(b.nome),'pt-BR'))){
         const b=make('button',undefined,'btn source-choice');b.type='button';
-        b.append(make('strong',sp.nome||'Magia'),make('small',(Number(sp.nivel)?sp.nivel+'º nível':'Truque')+' · '+RPGCatalogo.formatRange(sp.alcance)+' · '+RPGCatalogo.formatArea(sp.area)));
+        b.append(make('strong',sp.nome||'Magia'),make('small',(sp.habilidade?(({trait:'Traço',action:'Ação',bonus:'Ação bônus',reaction:'Reação',legendary:'Ação lendária',lair:'Ação de covil'})[sp.tipoHabilidade]||'Habilidade'):(Number(sp.nivel)?sp.nivel+'º nível':'Truque'))+' · '+(sp.trajetoria?'Trajetória · ': '')+RPGCatalogo.formatRange(sp.alcance)+' · '+RPGCatalogo.formatArea(sp.area)));
         b.addEventListener('click',()=>openSetup(sp));root.append(b);
       }
-      if(!known.length)root.append(make('p','Esta ficha não possui magias cadastradas.','report-muted'));
+      if(!list.length)root.append(make('p','Esta ficha não possui magias ou habilidades cadastradas.','report-muted'));
       const manual=make('button','+ Efeito de arma / habilidade personalizada','btn primary');
       manual.addEventListener('click',()=>openSetup({nome:'Efeito personalizado',alcance:{tipo:'distancia',distancia:9,unidade:'m'},area:{forma:'esfera',origem:'ponto',raio:3,unidade:'m'},resolucao:{},geometriaStatus:'personalizado'}));root.append(manual);
     }
@@ -78,7 +79,7 @@
     el('castEffectName').value=sp.nome||'Magia';
     el('spellSetupRules').textContent=sp.descricaoCompleta||sp.descricao||sp.desc||'Sem descrição disponível.';
     const a=sp.area||{},r=sp.alcance||{};
-    el('spellSetupNote').textContent=sp.geometriaStatus==='revisar-variante'?'Área variável ou pendente de revisão. Confira as regras e ajuste as dimensões.':'Confirme alcance, forma e dimensões. O mapa representa a projeção horizontal.';
+    el('spellSetupNote').textContent=sp.trajetoria?'Trajetória de movimento, não dano em área. O comprimento inicial é a distância mínima da investida; ajuste conforme o deslocamento permitido. O token não será movido automaticamente.':sp.geometriaStatus==='revisar-variante'?'Área variável ou pendente de revisão. Confira as regras e ajuste as dimensões.':'Confirme alcance, forma e dimensões. O mapa representa a projeção horizontal.';
     el('castRangeType').value=r.tipo||'especial';el('castRange').value=unit(r.distancia,r.unidade);
     el('castShape').value=a.forma||'nenhuma';el('castOrigin').value=a.origem||'ponto';
     el('castRadius').value=unit(a.raio,a.unidade);el('castLength').value=unit(a.comprimento,a.unidade);el('castWidth').value=unit(a.largura,a.unidade);
@@ -99,7 +100,7 @@
     if(!el('fieldRounds').value.trim())cast.field.rounds=null;
     el('castRotation').value=0;
     el('spellSetup').close();map.setTool('move');setCover(false);map.select(pickerId);
-    el('castBar').hidden=false;el('castName').textContent=cast.spell.nome;
+    el('castBar').hidden=false;el('castName').textContent=cast.spell.nome;el('castConfirm').textContent=cast.spell.habilidade?'Usar habilidade':'Conjurar';
     aim={...positions.get(pickerId)};castLocked=false;redraw();
     // Return to the map after selecting a spell from cards below it on a phone.
     if(window.matchMedia('(max-width: 768px)').matches)requestAnimationFrame(()=>el('castBar').scrollIntoView({block:'start',behavior:'auto'}));
@@ -215,7 +216,7 @@
       }else if(area>20000&&g.element){const e=g.element;e.setAttribute('fill',flags.includes('damage')?'#d83b38':flags.includes('effect')?'#3d83d9':flags.includes('cover')?'#707070':'#c28539');e.setAttribute('fill-opacity','.4');root.append(e);}
     }
     const list=el('activeZones');list.replaceChildren();
-    if(!zones.length)list.append(make('p','Nenhuma área mágica ativa.','report-muted'));
+    if(!zones.length)list.append(make('p','Nenhuma área de efeito ativa.','report-muted'));
     for(const z of zones){
       const line=make('div',undefined,'zone-row'),info=make('div');info.append(make('strong',z.cast.spell.nome),make('small',z.field.flags.map(f=>flagLabels[f]).join(' + ')+' · '+(z.expires===null?'remoção manual':Math.max(0,z.expires-round)+' rodada(s)')));
       const b=make('button','Remover','btn sm danger');b.type='button';b.onclick=()=>{zones.splice(zones.indexOf(z),1);refreshZones();map.drawMovementRange();redraw();};line.append(info,b);list.append(line);
@@ -271,7 +272,7 @@
         hit=map.footprint(c.id).some(q=>{const mid=map.center(q.col,q.row);return [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,-r*.7],[r*.7,-r*.7],[-r*.7,r*.7]].some(([x,y])=>g.test({x:mid.x+x,y:mid.y+y}));});
         if(self&&directional&&c.id===cast.id)hit=false;
       }else hit=self?c.id===cast.id:map.footprint(c.id).some(q=>key(q)===key(aim));
-      if(!hit)continue;
+      if(!hit||cast.spell.trajetoria)continue;
       const cov=targetCover(g?base:origin,c);results.push({id:c.id,cover:cov});
       root.append(svgNode('path',{d:map.footprint(c.id).map(q=>map.shape(q.col,q.row)).join(' '),fill:'none',stroke:cov===100?'#888':'#f6ca68','stroke-width':Math.max(2,settings.size*.045),'stroke-dasharray':cov?settings.size*.12:0}));
     }
@@ -285,8 +286,9 @@
   }
   function resolve(){
     if(!cast||el('castConfirm').disabled)return;
+    if(cast.spell.trajetoria){const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));addLog('➜ '+escape(get(cast.id).name)+' projetou '+escape(cast.spell.nome)+' · trajetória de '+rules.fmt(cast.length)+' m (sem dano automático)');cancelCast();return;}
     el('spellResolveTitle').textContent=cast.spell.nome+' — '+get(cast.id)?.name;
-    el('spellResolveNote').textContent='Confirme os alvos e informe valores finais após testes, resistências e cobertura. Cobertura total vem desmarcada; o mestre pode ajustar exceções (ex.: Bola de Fogo contorna cantos).'+(cast.form==='nenhuma'?' Para efeitos com múltiplos alvos, selecione os permitidos pelas regras da magia.':'');
+    el('spellResolveNote').textContent='Confirme os alvos e informe valores finais após testes, resistências e cobertura. Cobertura total vem desmarcada; o mestre pode ajustar exceções (ex.: Bola de Fogo contorna cantos).'+(cast.form==='nenhuma'?'  Para efeitos com múltiplos alvos, selecione os permitidos pelas regras da habilidade ou magia.':'');
     const r=cast.spell.resolucao||{};
     el('spellEffect').value=r.tipo==='cura'||r.cura?'heal':r.dano?'damage':'effect';
     el('spellAmount').value=0;
@@ -318,7 +320,7 @@
     if(mode!=='effect'&&(!Number.isFinite(base)||base<0||amounts.some(a=>!Number.isFinite(a.value)||a.value<0))){alert('Informe valores válidos.');return;}
     for(const a of amounts)if(mode!=='effect')rules.recordAction(id,a.id,a.value,mode==='heal',name);
     const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-    addLog('✦ '+escape(get(id).name)+' conjurou '+escape(name)+' · '+chosenRows.length+' alvo(s) selecionado(s)');
+    addLog('✦ '+escape(get(id).name)+(cast.spell.habilidade?' usou ':' conjurou ')+escape(name)+' · '+chosenRows.length+' alvo(s) selecionado(s)');
     registerZone();el('spellResolve').close();cancelCast();map.drawMovementRange();
   }
   el('spellPickerClose').addEventListener('click',()=>el('spellPicker').close());
