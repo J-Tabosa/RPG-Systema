@@ -95,7 +95,7 @@
     const radius=n(el('castRadius').value),length=n(el('castLength').value),width=n(el('castWidth').value);
     if(['esfera','cilindro','emanacao'].includes(form)&&!radius||['cone','linha','cubo','quadrado','retangulo'].includes(form)&&!length||['linha','retangulo'].includes(form)&&!width){alert('Preencha as dimensões necessárias para a área.');return;}
     if(rangeType==='distancia'&&!n(el('castRange').value)){alert('Informe o alcance da conjuração.');return;}
-    cast={id:pickerId,spell:{...chosen,nome:el('castEffectName').value.trim()||chosen.nome},form,origin,rangeType,range:n(el('castRange').value),radius,length,width};
+    cast={id:pickerId,spell:{...chosen,nome:el('castEffectName').value.trim()||chosen.nome},form,origin,rangeType,range:n(el('castRange').value),radius,length,width,centered:!!chosen.area?.centrada&&origin==='conjurador'};
     cast.field={flags:[['fieldDifficult','difficult'],['fieldDamage','damage'],['fieldEffect','effect'],['fieldCover','cover']].filter(([id])=>el(id).checked).map(x=>x[1]),cover:Number(el('fieldCoverType').value),rounds:Math.max(1,Math.floor(Number(el('fieldRounds').value)))||null,follow:el('fieldFollow').checked};
     if(!el('fieldRounds').value.trim())cast.field.rounds=null;
     el('castRotation').value=0;
@@ -180,7 +180,7 @@
       return {test:p=>{const q=local(p);return q.x>=-1e-6&&q.x<=length+1e-6&&Math.abs(q.y)<=Math.max(0,q.x)/2+1e-6;},element:svgNode('polygon',{points:[origin,left,right].map(p=>p.x+','+p.y).join(' ')})};
     }
     if(['linha','retangulo','cubo','quadrado'].includes(c.form)){
-      const directional=c.form==='linha'||c.origin==='conjurador';
+      const directional=c.form==='linha'||(c.origin==='conjurador'&&!c.centered);
       const x0=directional?0:-length/2,x1=x0+length,y0=-width/2,y1=width/2;
       const corners=[world(x0,y0),world(x1,y0),world(x1,y1),world(x0,y1)];
       return {test:p=>{const q=local(p);return q.x>=x0-1e-6&&q.x<=x1+1e-6&&q.y>=y0-1e-6&&q.y<=y1+1e-6;},element:svgNode('polygon',{points:corners.map(p=>p.x+','+p.y).join(' ')})};
@@ -225,7 +225,7 @@
   function registerZone(){
     if(!cast.field?.flags.length||!aim)return;
     const self=cast.rangeType==='pessoal'||cast.origin==='conjurador',origin=pointFor(cast.id),target=map.center(aim.col,aim.row);
-    const angle=self&&['cone','linha','retangulo','cubo','quadrado'].includes(cast.form)?Math.atan2(target.y-origin.y,target.x-origin.x):Number(el('castRotation').value||0)*Math.PI/180;
+    const angle=self&&!cast.centered&&['cone','linha','retangulo','cubo','quadrado'].includes(cast.form)?Math.atan2(target.y-origin.y,target.x-origin.x):Number(el('castRotation').value||0)*Math.PI/180;
     const field={...cast.field,flags:[...cast.field.flags]};
     zones.push({id:'zone-'+(++zoneSequence),cast:{...cast},field,anchor:{...(self?positions.get(cast.id):aim)},angle,expires:field.rounds===null?null:round+field.rounds});
     refreshZones();map.drawMovementRange();
@@ -244,7 +244,7 @@
     if(!caster||!originCell){cancelCast();return;}
     const root=el('spellLayer');root.replaceChildren();const origin=pointFor(cast.id),target=map.center(aim.col,aim.row);
     const self=cast.rangeType==='pessoal'||cast.origin==='conjurador';
-    const directional=['cone','linha','retangulo','cubo','quadrado'].includes(cast.form);
+    const directional=['cone','linha','retangulo','cubo','quadrado'].includes(cast.form)&&!cast.centered;
     const limit=rangeLimit(cast),rangeDistance=map.tokenDistance(cast.id,aim)*settings.meters;
     const requiresPoint=!self;
     const pointCover=requiresPoint?traceCover(origin,target,[cast.id]):0;
@@ -270,7 +270,7 @@
       if(g){
         const r=settings.size*(c.advancedSizeName==='Miúdo'?.16:.35);
         hit=map.footprint(c.id).some(q=>{const mid=map.center(q.col,q.row);return [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,-r*.7],[r*.7,-r*.7],[-r*.7,r*.7]].some(([x,y])=>g.test({x:mid.x+x,y:mid.y+y}));});
-        if(self&&directional&&c.id===cast.id)hit=false;
+        if(self&&(directional||cast.spell.habilidade&&cast.form==='emanacao')&&c.id===cast.id)hit=false;
       }else hit=self?c.id===cast.id:map.footprint(c.id).some(q=>key(q)===key(aim));
       if(!hit||cast.spell.trajetoria)continue;
       const cov=targetCover(g?base:origin,c);results.push({id:c.id,cover:cov});
