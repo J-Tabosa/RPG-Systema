@@ -14,6 +14,7 @@
     const plain=()=>({area:{forma:'nenhuma',origem:'ponto',unidade:'m'},alcance:unknown,geometriaStatus:'revisar-variante'});
     // Explicit override supplied by editor/import; dimensions are never inferred over it.
     if(h.area?.forma&&h.alcance?.tipo)return {area:h.area,alcance:h.alcance,geometriaStatus:h.geometriaStatus||'personalizado',...(h.trajetoria?{trajetoria:true}:{})};
+    if(/\b(?:conjuracao|spellcasting)\b/.test(name)||/destroys? a [\d-]+foot cube|destroi um cubo/.test(s))return plain();
     const base=plain(),area=(forma,dim,origin='conjurador',reach=self,review=false)=>({area:{forma,origem:origin,unidade:'m',...dim},alcance:reach,geometriaStatus:review?'revisar-variante':'habilidade-fonte'});
     const ranged=read(s,String.raw`(?:range|distancia)\s*`+D)||read(s,String.raw`(?:range|distancia|alcance)\s*(\d+(?:[.,]\d+)?)\s*/\s*\d+(?:[.,]\d+)?\s*(feet|foot|ft\.?|pes?|metros?|m\b)`);
     const pointRange=read(s,String.raw`(?:centered on (?:a|one) point|point|ponto|espaco|space|local)\b[^.;]{0,100}?(?:within|a ate|ate)\s*`+D);
@@ -43,12 +44,12 @@
     if(emanation)return area('emanacao',{raio:emanation},origin,range,point&&!reach);
     if(/\b(?:cylinder|cilindro)\b/.test(shapeText)&&(radius||diameter))return area('cilindro',{raio:radius||diameter/2,altura:read(shapeText,D+'\\s*-?\\s*(?:high|tall|de altura)')},origin,range,point&&!reach);
     if(/\b(?:sphere|esfera)\b/.test(shapeText)&&(radius||diameter||sphere))return area('esfera',{raio:radius||diameter/2||sphere},origin,range,(!radius&&!diameter)||(point&&!reach));
-    if(cube)return area('cubo',{comprimento:cube,largura:cube},origin,range,point&&!reach);
+    if(cube){const d=/brecha extraplanar/.test(shapeText)?read(shapeText,String.raw`a ate\s*`+D):0;return area('cubo',{comprimento:cube,largura:cube,...(/centered on itself|centrad[oa] (?:em si|nele|nela|no espaco dele)/.test(shapeText)?{centrada:true}:{})},d?'ponto':origin,d?distance(d):range,point&&!reach);}
     if(square)return area('quadrado',{comprimento:square,largura:square},origin,range,point&&!reach);
     if(radius&&multi&&!/bright light|luz plena|luz brilhante|tunnel|tunel/.test(shapeText))return area('esfera',{raio:radius},origin,range,point&&!reach);
     // Straight-line charge is a movement guide, not an area attack.
-    const charge=read(s,D+String.raw`\s*(?:straight|em linha reta)\b`);
-    if(charge&&/investida|charge|bote|pounce|trampling/.test(name)&&/target|alvo|criatura|creature/.test(s)){
+    const charge=read(s,D.replace(String.raw`\s*-?`,String.raw`\+?\s*-?`)+String.raw`\s*(?:straight toward|em linha reta (?:ate|em direcao|na direcao))\b`);
+    if(charge&&/\b(?:investida|charge|bote|pounce|trampling)\b/.test(name)&&/target|alvo|criatura|creature/.test(s)){
       const width=({'grande':3,'enorme':4.5,'imenso':6})[norm(monster?.tamanho)]||1.5;
       return {...area('linha',{comprimento:charge,largura:width},'conjurador',self,true),trajetoria:true};
     }
