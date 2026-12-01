@@ -54,6 +54,11 @@
     for(const h of row.habilidades||[]){
       const source=abilities.get(h.id);if(!source)continue;
       update(h,source,'name');
+      const sameDescription=h.desc===source.desc||!!(source.descOriginalHash&&textHash(h.desc)===source.descOriginalHash);
+      if(sameDescription&&!h.area&&source.area?.forma&&source.alcance?.tipo){
+        for(const k of ['area','alcance','geometriaStatus','trajetoria'])if(source[k]!==undefined)h[k]=JSON.parse(JSON.stringify(source[k]));
+        changed=true;
+      }
       if(typeof source.desc==='string'&&source.descOriginalHash&&textHash(h.desc)===source.descOriginalHash&&h.desc!==source.desc){
         h.desc=source.desc;changed=true;
       }
