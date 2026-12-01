@@ -15,13 +15,14 @@
     // Explicit override supplied by editor/import; dimensions are never inferred over it.
     if(h.area?.forma&&h.alcance?.tipo)return {area:h.area,alcance:h.alcance,geometriaStatus:h.geometriaStatus||'personalizado',...(h.trajetoria?{trajetoria:true}:{})};
     const base=plain(),area=(forma,dim,origin='conjurador',reach=self,review=false)=>({area:{forma,origem:origin,unidade:'m',...dim},alcance:reach,geometriaStatus:review?'revisar-variante':'habilidade-fonte'});
-    const ranged=read(s,String.raw`(?:range|alcance)\s*`+D);
+    const ranged=read(s,String.raw`(?:range|distancia)\s*`+D)||read(s,String.raw`(?:range|distancia|alcance)\s*(\d+(?:[.,]\d+)?)\s*/\s*\d+(?:[.,]\d+)?\s*(feet|foot|ft\.?|pes?|metros?|m\b)`);
     const pointRange=read(s,String.raw`(?:centered on (?:a|one) point|point|ponto|espaco|space|local)\b[^.;]{0,100}?(?:within|a ate|ate)\s*`+D);
     const teleport=read(s,String.raw`(?:teleports? up to|teleporta(?:-se)? ate)\s*`+D);
-    const targetPoint=/centered on (?:a|the|one|that) (?:point|target|creature)|centrad[oa] (?:em|no|na|nesse|naquele)|destination space|espaco de destino/.test(s);
+    const targetPoint=/centered on (?:a|the|one|that) (?:point|target|creature)|centrad[oa] (?:em um ponto|no ponto|nesse ponto|naquele ponto|no alvo|na criatura)|destination space|espaco de destino/.test(s);
     const centeredSelf=/centrad[oa] (?:em si|nele\b|nela\b|na propria|no proprio|no espaco dele|no espaco dela)|centered on (?:itself|the [\w-]+ itself)/.test(s);
     const point=!centeredSelf&&(targetPoint||!!pointRange);
-    const reach=pointRange||teleport||ranged;
+    const targetDistance=read(s,String.raw`(?:choose|chooses|targets?|escolhe|escolher)[^.;]{0,100}?(?:within|a ate|ate)\s*`+D);
+    const reach=pointRange||teleport||targetDistance||ranged;
     const origin=point?'ponto':'conjurador',range=point?(reach?distance(reach):unknown):self;
     // A ray that disintegrates part of an object is not a cube-shaped attack.
     const shapeText=s.split(/if the target is a nonmagical object|se o alvo for um objeto nao magico|\bspellcasting\.|\bconjuracao\./)[0];
@@ -61,7 +62,9 @@
   }
   function asEffect(h,m){
     const g=geometry(h,m);
-    return {nome:h.name||'Habilidade',descricao:h.desc||'',...g,habilidade:true,habilidadeId:h.id,tipoHabilidade:h.level,resolucao:g.trajetoria?{}:{dano:/\b(?:damage|dano)\b/i.test(h.desc||'')?'manual':'',cura:/\b(?:regains? hit points|recupera pontos de vida)\b/i.test(h.desc||'')?'manual':''},campo:{flags:[],review:g.geometriaStatus==='revisar-variante'}};
+    const generic=/^(acoes|caracteristicas)$/i.test(norm(h.name));
+    const title=generic?String(h.desc||'').match(/^([^.!?]{1,85})\.\s+(?=Ataque|O |A |Os |As |Um |Uma |Cada )/u)?.[1]:null;
+    return {nome:title||h.name||'Habilidade',descricao:h.desc||'',...g,habilidade:true,habilidadeId:h.id,tipoHabilidade:h.level,resolucao:g.trajetoria?{}:{dano:/\b(?:damage|dano)\b/i.test(h.desc||'')?'manual':'',cura:/\b(?:regains? hit points|recupera pontos de vida)\b/i.test(h.desc||'')?'manual':''},campo:{flags:[],review:g.geometriaStatus==='revisar-variante'}};
   }
   function asEffects(h,m){
     // Some abilities explicitly choose between cone and line (e.g. Xarrorn).
@@ -71,7 +74,7 @@
       if(parts.length===2){
         const variants=parts.map(part=>geometry({...h,descOriginal:part},m));
         if(variants.every(v=>v.area.forma!=='nenhuma')&&variants[0].area.forma!==variants[1].area.forma){
-          return variants.map(v=>({...asEffect(h,m),...v,nome:(h.name||'Habilidade')+' — '+(v.area.forma==='linha'?'Linha':'Cone'),geometriaStatus:'revisar-variante'}));
+          return variants.map(v=>({...asEffect(h,m),...v,nome:(h.name||'Habilidade')+' — '+(v.area.forma==='linha'?'Linha':'Cone'),geometriaStatus:'revisar-variante',campo:{flags:[],review:true}}));
         }
       }
     }
