@@ -29,8 +29,18 @@
     }
     return counts;
   }
-  // Localization packages update only fields that still equal the original source.
-  // IDs, statistics, descriptions, custom names and IndexedDB portraits are untouched.
+  // Version 2 also updates descriptions only when their source fingerprint matches.
+  // Avoid duplicating the full English text in localStorage.
+  function textHash(s){
+    let h=2166136261;
+    for(const ch of String(s??''))h=Math.imul(h^ch.codePointAt(0),16777619)>>>0;
+    return h.toString(16).padStart(8,'0');
+  }
+  function cleanLocalization(row){
+    for(const h of row.habilidades||[])delete h.descOriginalHash;
+    return row;
+  }
+  // IDs, statistics, custom edits and IndexedDB portraits are preserved.
   function applyLocalization(old,incoming){
     if(old.type!=='monster'||old.folder!==incoming.folder||old.statblock?.source!==incoming.statblock?.source||old.statblock?.page!==incoming.statblock?.page)return old;
     const row=JSON.parse(JSON.stringify(old));
@@ -41,7 +51,18 @@
     }
     for(const k of ['name','race','alignment'])update(row,incoming,k);
     const abilities=new Map(incoming.habilidades.map(h=>[h.id,h]));
-    for(const h of row.habilidades||[])update(h,abilities.get(h.id),'name');
+    for(const h of row.habilidades||[]){
+      const source=abilities.get(h.id);if(!source)continue;
+      update(h,source,'name');
+      const sameDescription=h.desc===source.desc||!!(source.descOriginalHash&&textHash(h.desc)===source.descOriginalHash);
+      if(sameDescription&&!h.area&&source.area?.forma&&source.alcance?.tipo){
+        for(const k of ['area','alcance','geometriaStatus','trajetoria'])if(source[k]!==undefined)h[k]=JSON.parse(JSON.stringify(source[k]));
+        changed=true;
+      }
+      if(typeof source.desc==='string'&&source.descOriginalHash&&textHash(h.desc)===source.descOriginalHash&&h.desc!==source.desc){
+        h.desc=source.desc;changed=true;
+      }
+    }
     for(const e of row.equipment||[]){
       const matches=incoming.equipment.filter(x=>x.nameOriginal===e.name);
       if(matches.length===1)update(e,matches[0],'name');
@@ -51,10 +72,10 @@
   function merge(pack,existing,oldFolders){
     const counts=validate(pack),list=Array.isArray(existing)?existing.slice():[],index=new Map(list.map((m,i)=>[m.id,i]));
     let added=0,skipped=0,updated=0;
-    const localized=pack.localization?.locale==='pt-BR'&&pack.localization?.version===1;
+    const localized=pack.localization?.locale==='pt-BR'&&[1,2].includes(pack.localization?.version);
     for(const m of pack.monstros){
       if(index.has(m.id)){const i=index.get(m.id),next=localized?applyLocalization(list[i],m):list[i];if(next!==list[i]){list[i]=next;updated++;}else skipped++;continue;}
-      const row=JSON.parse(JSON.stringify(m));
+      const row=cleanLocalization(JSON.parse(JSON.stringify(m)));
       // Keep the structured mechanics and provenance in localStorage, not duplicate raw source text.
       if(row.statblock)delete row.statblock.originalText;
       index.set(row.id,list.length);list.push(row);added++;
