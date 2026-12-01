@@ -19,28 +19,29 @@
     const pointRange=read(s,String.raw`(?:centered on (?:a|one) point|point|ponto|espaco|space|local)\b[^.;]{0,100}?(?:within|a ate|ate)\s*`+D);
     const teleport=read(s,String.raw`(?:teleports? up to|teleporta(?:-se)? ate)\s*`+D);
     const targetPoint=/centered on (?:a|the|one|that) (?:point|target|creature)|centrad[oa] (?:em|no|na|nesse|naquele)|destination space|espaco de destino/.test(s);
-    const point=targetPoint||!!pointRange;
+    const centeredSelf=/centrad[oa] (?:em si|nele\b|nela\b|na propria|no proprio|no espaco dele|no espaco dela)|centered on (?:itself|the [\w-]+ itself)/.test(s);
+    const point=!centeredSelf&&(targetPoint||!!pointRange);
     const reach=pointRange||teleport||ranged;
     const origin=point?'ponto':'conjurador',range=point?(reach?distance(reach):unknown):self;
     // A ray that disintegrates part of an object is not a cube-shaped attack.
-    const shapeText=s.split(/if the target is a nonmagical object|se o alvo for um objeto nao magico/)[0];
-    const cone=read(shapeText,D+String.raw`\s*(?:-\s*)?cone\b`)||read(shapeText,String.raw`\bcone (?:de|com)\s*`+D);
+    const shapeText=s.split(/if the target is a nonmagical object|se o alvo for um objeto nao magico|\bspellcasting\.|\bconjuracao\./)[0];
+    const cone=read(shapeText,D+String.raw`\s*(?:-\s*)?cone\b`)||read(shapeText,String.raw`\bcone (?:de|com)\s*(?:[a-z]+\s+){0,4}?`+D);
     const long=read(shapeText,D+String.raw`\s*-?\s*(?:long|de comprimento)\b`);
     const wide=read(shapeText,D+String.raw`\s*-?\s*(?:wide|de largura)\b`);
-    const line=read(shapeText,String.raw`\blinha (?:de|com)\s*`+D);
-    const lineShape=/\b(?:line|linha)\b/.test(shapeText)&&!/\b(?:line of sight|linha de visao)\b/.test(shapeText);
-    if(lineShape&&long&&wide)return area('linha',{comprimento:long,largura:wide},'conjurador',self);
-    if(line&&wide&&!/linha reta/.test(shapeText))return area('linha',{comprimento:long||line,largura:wide},'conjurador',self,!long);
+    const line=read(shapeText,String.raw`\blinha (?:de|com)\s*(?:[a-z]+\s+){0,4}?`+D);
+    const lineShape=/\b(?:line|linha)\b/.test(shapeText.replace(/\b(?:line of sight|linha de visao)\b/g,''));
+    if(lineShape&&long&&wide&&!cone)return area('linha',{comprimento:long,largura:wide},'conjurador',self);
+    if(line&&wide&&!cone&&!/linha reta/.test(shapeText))return area('linha',{comprimento:long||line,largura:wide},'conjurador',self,!long);
     if(cone)return area('cone',{comprimento:cone},'conjurador',self,!!(long&&wide));
     const radius=read(shapeText,D+String.raw`\s*-?\s*(?:radius|de raio)\b`)||read(shapeText,String.raw`\b(?:raio de|raio igual a)\s*`+D);
     const diameter=read(shapeText,D+String.raw`\s*-?\s*(?:diameter|de diametro)\b`)||read(shapeText,String.raw`\bdiametro de\s*`+D);
     const emanation=read(shapeText,D+String.raw`\s*-?\s*emanation\b`)||read(shapeText,String.raw`\bemanacao de\s*`+D);
     const size=shape=>read(shapeText,D+'\\s*-?\\s*'+shape+'\\b')||read(shapeText,'\\b'+shape+' (?:de|com)\\s*'+D);
-    const cube=size('(?:cube|cubo)'),square=size('(?:square|quadrado)');
+    const cube=size('(?:cube|cubo)'),square=size('(?:square|quadrado)'),sphere=size('(?:sphere|esfera)');
     const multi=/\b(?:each|every|all|any) (?:\w+ ){0,5}(?:creature|enemy|ally|creatures|enemies|allies)\b|\b(?:cada|qualquer|todas? as|todos? os) (?:\w+ ){0,5}(?:criaturas?|inimigos?|aliados?)\b/.test(shapeText);
     if(emanation)return area('emanacao',{raio:emanation},origin,range,point&&!reach);
     if(/\b(?:cylinder|cilindro)\b/.test(shapeText)&&(radius||diameter))return area('cilindro',{raio:radius||diameter/2,altura:read(shapeText,D+'\\s*-?\\s*(?:high|tall|de altura)')},origin,range,point&&!reach);
-    if(/\b(?:sphere|esfera)\b/.test(shapeText)&&(radius||diameter))return area('esfera',{raio:radius||diameter/2},origin,range,point&&!reach);
+    if(/\b(?:sphere|esfera)\b/.test(shapeText)&&(radius||diameter||sphere))return area('esfera',{raio:radius||diameter/2||sphere},origin,range,(!radius&&!diameter)||(point&&!reach));
     if(cube)return area('cubo',{comprimento:cube,largura:cube},origin,range,point&&!reach);
     if(square)return area('quadrado',{comprimento:square,largura:square},origin,range,point&&!reach);
     if(radius&&multi&&!/bright light|luz plena|luz brilhante|tunnel|tunel/.test(shapeText))return area('esfera',{raio:radius},origin,range,point&&!reach);
@@ -62,6 +63,20 @@
     const g=geometry(h,m);
     return {nome:h.name||'Habilidade',descricao:h.desc||'',...g,habilidade:true,habilidadeId:h.id,tipoHabilidade:h.level,resolucao:g.trajetoria?{}:{dano:/\b(?:damage|dano)\b/i.test(h.desc||'')?'manual':'',cura:/\b(?:regains? hit points|recupera pontos de vida)\b/i.test(h.desc||'')?'manual':''},campo:{flags:[],review:g.geometriaStatus==='revisar-variante'}};
   }
-  const api={geometry,asEffect};
+  function asEffects(h,m){
+    // Some abilities explicitly choose between cone and line (e.g. Xarrorn).
+    const text=h.descOriginal||h.desc||'';
+    if(!h.area&&/\b(?:cone)\b/i.test(text)&&/\b(?:linha|line)\b/i.test(text)){
+      const parts=text.split(/\s+(?:ou|or)\s+(?=(?:uma? |an? )?(?:linha|line|cone)\b)/i);
+      if(parts.length===2){
+        const variants=parts.map(part=>geometry({...h,descOriginal:part},m));
+        if(variants.every(v=>v.area.forma!=='nenhuma')&&variants[0].area.forma!==variants[1].area.forma){
+          return variants.map(v=>({...asEffect(h,m),...v,nome:(h.name||'Habilidade')+' — '+(v.area.forma==='linha'?'Linha':'Cone'),geometriaStatus:'revisar-variante'}));
+        }
+      }
+    }
+    return [asEffect(h,m)];
+  }
+  const api={geometry,asEffect,asEffects};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RPGMonsterEffects=api;
 })(typeof window==='undefined'?globalThis:window);
