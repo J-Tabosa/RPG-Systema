@@ -200,6 +200,7 @@
         <span id="mapRoomStatus" class="map-hint transmission-status" role="status" aria-live="polite" data-state="idle">Escolha Local ou Wi-Fi.</span>
       </div>
       <div id="mapRoomDetails" class="transmission-room" hidden>
+        <small id="mapRoomDiagnostic" class="map-hint" role="status" aria-live="polite">Nenhuma tentativa de entrada registrada.</small>
         <div class="transmission-code-group"><small>Código da sala</small><strong id="mapRoomCode" aria-label="Código da sala"></strong><button id="mapRoomCopyCode" type="button" class="btn sm" disabled>Copiar código</button></div>
         <div class="transmission-link-group"><label for="mapRoomLink">Link para os jogadores</label><input id="mapRoomLink" type="text" readonly><button id="mapRoomCopy" class="btn sm" type="button" disabled>Copiar link</button></div>
         <div class="transmission-actions"><span class="map-hint"><span id="mapRoomCount">0</span>/6 telas</span><button type="button" id="mapRoomRetry" class="btn sm" hidden>Tentar novamente</button><button type="button" id="mapRoomEnd" class="btn sm danger" disabled>Encerrar sala</button></div>
@@ -487,9 +488,9 @@
     <script src="../js/monster-effects.js"></script>
     <script src="../js/tracker-advanced-spells.js"></script>
     <script src="../js/tracker-advanced-ui.js"></script>
-    <script src="../js/tracker-map-tv.js"></script>
-    <script src="../js/tracker-map-room-core.js"></script>
-    <script src="../js/tracker-map-room-host.js"></script>
+    <script src="../js/tracker-map-tv.js?v=15"></script>
+    <script src="../js/tracker-map-room-core.js?v=15"></script>
+    <script src="../js/tracker-map-room-host.js?v=15"></script>
   <script src="../js/navigation.js"></script>
 </body>
 </html>

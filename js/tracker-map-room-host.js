@@ -6,7 +6,7 @@
   if(!source||!button||!toolbar)return;
   if(!api||!projection){button.addEventListener('click',()=>{el('mapRoomStatus').textContent='Arquivos da transmissão não carregaram. Atualize a página (Ctrl+F5) e tente novamente.';el('mapRoomStatus').dataset.state='error';});return;}
   let snapshot=api.snapshotter(source,projection);
-  let peer=null,session=0,room='',timer=null,observer=null,dirty=true,building=false,current=null,seq=0,starting=false,ready=false,warning='',phase='',lastError='',deadline=null,reconnecting=false;
+  let peer=null,session=0,room='',timer=null,observer=null,dirty=true,building=false,current=null,seq=0,starting=false,ready=false,warning='',phase='',lastError='',deadline=null,reconnecting=false,lastDiagnostic='';
   const clients=new Map(),limit=6;
   const viewerURL=new URL('tracker-map-room.html',location.href);
   el('mapRoomViewer').href=viewerURL.href;
@@ -27,6 +27,7 @@
     el('mapRoomCopyCode').disabled=!online;
     el('mapRoomCopy').disabled=!online;
     el('mapRoomCount').textContent=String(count);
+    const diagnostic=el('mapRoomDiagnostic');if(diagnostic)diagnostic.textContent=lastDiagnostic||'Nenhuma tentativa de entrada registrada.';
   }
   function remove(c){
     clearTimeout(c.deadline);clients.delete(c.conn);
@@ -34,7 +35,7 @@
     if(c.session===session)status();
   }
   function stop(message){
-    ++session;clearTimeout(deadline);deadline=null;starting=false;ready=false;reconnecting=false;room='';warning='';phase='';lastError='';dirty=true;building=false;current=null;snapshot=api.snapshotter(source,projection);
+    ++session;clearTimeout(deadline);deadline=null;starting=false;ready=false;reconnecting=false;room='';warning='';phase='';lastError='';lastDiagnostic='';dirty=true;building=false;current=null;snapshot=api.snapshotter(source,projection);
     if(observer)observer.disconnect();observer=null;clearInterval(timer);timer=null;
     for(const c of [...clients.values()])remove(c);
     const old=peer;peer=null;if(old)try{old.destroy();}catch(e){}
@@ -59,7 +60,7 @@
     if(dirty){
       building=true;dirty=false;
       try{const next=await snapshot();if(active!==session)return;current={...next,seq:++seq};if(warning.startsWith('Mapa:')){warning='';status();}}
-      catch(e){if(active===session){warning='Mapa: '+e.message;status();for(const c of clients.values())if(c.authorized&&c.conn.open&&!c.sending)try{c.conn.send({v:1,t:'notice',message:warning});}catch(_){} }}
+      catch(e){if(active===session){warning='Mapa: '+e.message;lastDiagnostic=warning;status();for(const c of clients.values())if(c.authorized&&c.conn.open&&!c.sending)try{c.conn.send({v:1,t:'notice',message:warning});}catch(_){} }}
       finally{if(active===session)building=false;}
     }
     if(active===session&&current)for(const c of clients.values())void deliver(c,current);
@@ -68,16 +69,24 @@
     if(active!==session||!ready||clients.size>=limit){conn.on('open',()=>conn.close());setTimeout(()=>conn.close(),5000);return;}
     const c={conn,session:active,authorized:false,sending:false,last:-1,known:new Set(),deadline:null};
     clients.set(conn,c);
-    c.deadline=setTimeout(()=>{if(!c.authorized)remove(c);},15000);
+    lastDiagnostic='Tentativa recebida: negociando conexão entre dispositivos.';status();
+    c.deadline=setTimeout(()=>{if(!c.authorized){lastDiagnostic='Tempo limite na negociação ou autorização ('+api.connectionState(conn)+').';remove(c);}},35000);
+    conn.on('open',()=>{if(active!==session||!clients.has(conn))return;lastDiagnostic='Canal de dados aberto; aguardando código.';status();});
+    api.watchConnection(conn,(state,ice)=>{if(active!==session||!clients.has(conn)||c.authorized)return;lastDiagnostic='Negociação WebRTC: '+state;status();if(ice==='failed'){lastDiagnostic='Falha ICE: rede não estabeleceu uma rota entre os aparelhos.';remove(c);}});
     conn.on('data',msg=>{
       if(active!==session||!clients.has(conn))return;
-      if(c.authorized)return; // viewers never control the master
-      if(msg?.v!==1||msg.t!=='hello'||msg.code!==room){remove(c);return;}
-      clearTimeout(c.deadline);c.authorized=true;
-      conn.send({v:1,t:'welcome'});dirty=true;status();void pump();
+      if(c.authorized){
+        if(msg?.v===1&&msg.t==='ack'&&typeof msg.id==='string'){lastDiagnostic='Mapa recebido e exibido pelo espectador.';status();}
+        if(msg?.v===1&&msg.t==='viewer-error'){lastDiagnostic='Erro informado pelo espectador: '+String(msg.message||'').slice(0,160);status();}
+        return;
+      }
+      if(msg?.v!==1||msg.t!=='hello'||msg.code!==room){lastDiagnostic='Tentativa recusada: código ou protocolo inválido.';remove(c);return;}
+      clearTimeout(c.deadline);c.authorized=true;lastDiagnostic='Espectador autorizado; preparando o primeiro mapa.';
+      try{conn.send({v:1,t:'welcome'});}catch(e){lastDiagnostic='Falha ao confirmar entrada: '+e.message;remove(c);return;}
+      dirty=true;status();void pump();
     });
-    conn.on('close',()=>{if(clients.has(conn)){clearTimeout(c.deadline);clients.delete(conn);if(active===session)status();}});
-    conn.on('error',()=>{if(clients.has(conn))remove(c);});
+    conn.on('close',()=>{if(clients.has(conn)){clearTimeout(c.deadline);clients.delete(conn);if(active===session){if(!c.authorized)lastDiagnostic='Canal fechado antes da autorização ('+api.connectionState(conn)+').';status();}}});
+    conn.on('error',err=>{if(clients.has(conn)){lastDiagnostic='Erro do canal: '+String(err?.type||err?.message||'desconhecido');remove(c);}});
   }
   function fail(message){
     stop();lastError=message;el('mapRoomCode').textContent='—';status();

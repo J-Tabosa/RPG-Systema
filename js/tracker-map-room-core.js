@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const NS='http://www.w3.org/2000/svg',alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const ASSET_MAX=32*1024*1024,FRAME_MAX=8*1024*1024,TOTAL_MAX=64*1024*1024,CHUNK=12000;
+  const ASSET_MAX=32*1024*1024,FRAME_MAX=8*1024*1024,TOTAL_MAX=64*1024*1024,CHUNK=12000,SEND_CHUNK=4000;
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const cleanCode=s=>String(s||'').toUpperCase().replace(/[\s-]/g,'');
   const validCode=s=>s.length===12&&[...s].every(c=>alphabet.includes(c));
@@ -73,7 +73,7 @@
     if(typeof value!=='string'||!value.length||value.length>max)throw Error('Pacote fora dos limites.');
     const parts=[];
     for(let at=0;at<value.length;){
-      let end=Math.min(value.length,at+CHUNK);
+      let end=Math.min(value.length,at+SEND_CHUNK);
       if(end<value.length&&/[\uD800-\uDBFF]/.test(value[end-1]))end--;
       parts.push(value.slice(at,end));at=end;
     }
@@ -92,7 +92,7 @@
     let pending=null;
     return p=>{
       if(!p||p.v!==1||p.t!=='part'||!['asset','frame'].includes(p.kind)||typeof p.id!=='string'||p.id.length>32||
-        !Number.isInteger(p.i)||!Number.isInteger(p.n)||p.n<1||p.n>4000||p.i<0||p.i>=p.n||typeof p.s!=='string'||p.s.length>CHUNK)throw Error('Pacote inválido.');
+        !Number.isInteger(p.i)||!Number.isInteger(p.n)||p.n<1||p.n>12000||p.i<0||p.i>=p.n||typeof p.s!=='string'||p.s.length>CHUNK)throw Error('Pacote inválido.');
       const max=p.kind==='asset'?ASSET_MAX:FRAME_MAX;
       if(p.i===0){if(pending)throw Error('Pacote interrompido.');pending={kind:p.kind,id:p.id,n:p.n,parts:[],size:0};}
       if(!pending||pending.kind!==p.kind||pending.id!==p.id||pending.n!==p.n||pending.parts.length!==p.i)throw Error('Pacote fora de ordem.');
@@ -132,6 +132,17 @@
       onFrame();
     });
   }
-  const api={cleanCode,validCode,code,format,peerId,loadPeer,snapshotter,sendParts,assembler,receiver,validAsset,ASSET_MAX,FRAME_MAX,CHUNK};
+  function connectionState(conn){
+    const pc=conn?.peerConnection;
+    return [pc?.connectionState,pc?.iceConnectionState,conn?.dataChannel?.readyState].filter(Boolean).join(' / ')||'aguardando negociação';
+  }
+  function watchConnection(conn,notify){
+    const pc=conn?.peerConnection;
+    if(!pc?.addEventListener)return;
+    const update=()=>notify(connectionState(conn),pc.iceConnectionState,pc.connectionState);
+    for(const event of ['iceconnectionstatechange','connectionstatechange','signalingstatechange'])pc.addEventListener(event,update);
+    update();
+  }
+  const api={connectionState,watchConnection,cleanCode,validCode,code,format,peerId,loadPeer,snapshotter,sendParts,assembler,receiver,validAsset,ASSET_MAX,FRAME_MAX,CHUNK};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RPGMapRoom=api;
 })(typeof window==='undefined'?globalThis:window);
