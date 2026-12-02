@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>RPG Systema — Sala do mapa</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101010;color:#eee;font:16px system-ui,sans-serif}
+[hidden]{display:none!important}
+#tvMap{width:100%;height:100%;display:block;pointer-events:none;user-select:none}
+#tvMap .map-token text{pointer-events:none;fill:white;font-family:Georgia,serif;font-weight:700;text-anchor:middle;dominant-baseline:central}
+#tvMap .map-token .token-ring{stroke:#f9e9cc;stroke-width:1.6;filter:drop-shadow(0 1px 2px #0008)}
+#tvMap .map-token.active .token-ring{stroke:#ffc95b;stroke-width:3}
+#tvMap .map-token.selected .token-ring{stroke:#fff;stroke-width:3;stroke-dasharray:3 2}
+#tvMap .map-token.dead{opacity:.48}
+#roomPanel{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:20px;background:#101010}
+#roomForm{max-width:440px;width:100%;border:1px solid #5f523e;background:#1c1915;border-radius:12px;padding:26px;display:grid;gap:12px}
+h1{font:700 24px Georgia,serif;color:#e3c28c;margin:0}p{margin:0;line-height:1.5;color:#bdb7ae}
+label{display:grid;gap:6px}input,button{font:inherit;padding:12px;border:1px solid #82705a;border-radius:6px;background:#26221b;color:#fff}input{width:100%;font-size:22px;text-align:center;letter-spacing:2px;text-transform:uppercase}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #e3c28c;outline-offset:2px}
+#roomJoin{background:#d6b579;color:#20180f;font-weight:700}a{color:#d6b579}
+#roomStatus{min-height:3em;font-size:14px}
+#roomControls{position:fixed;right:12px;top:12px;display:flex;gap:6px;opacity:.24;transition:opacity .15s}
+#roomControls:hover,#roomControls:focus-within{opacity:1}
+#roomControls button{font-size:13px;padding:8px 11px;background:#181818dc}
+:fullscreen #roomControls{opacity:0}:fullscreen #roomControls:hover,:fullscreen #roomControls:focus-within{opacity:1}
+</style>
+</head>
+<body>
+<svg id="tvMap" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" aria-label="Mapa de combate, somente visualização"></svg>
+<section id="roomPanel">
+<form id="roomForm">
+<h1>Assistir ao mapa</h1>
+<p>Conecte esta TV ou celular à sala do mestre. Nenhuma ficha ou controle de combate será compartilhado.</p>
+<label for="roomCode">Código da sala<input id="roomCode" type="text" maxlength="14" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+<button id="roomJoin" type="submit">Conectar</button>
+<button id="roomCancel" type="button">Cancelar / desconectar</button>
+<p id="roomStatus" role="status" aria-live="polite">Digite o código fornecido pelo mestre.</p>
+<a href="../index.html">Voltar ao início</a>
+</form>
+</section>
+<div id="roomControls" hidden><button id="roomFullscreen" type="button" title="Tela cheia (F)">⛶ Tela cheia</button><button id="roomLeave" type="button">Sair da sala</button></div>
+<script src="../js/tracker-map-tv.js"></script>
+<script src="../js/tracker-map-room-core.js"></script>
+<script src="../js/tracker-map-room-viewer.js"></script>
+</body>
+</html>
