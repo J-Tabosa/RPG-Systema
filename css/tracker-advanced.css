@@ -286,3 +286,19 @@ body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-s
 .ability-dice{display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:8px;border:1px solid var(--border);border-radius:5px}
 .ability-dice label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .ability-dice input{width:65px}.ability-dice #abilityDiceResult{font-size:13px;color:var(--gold2);overflow-wrap:anywhere}
+
+/* Transmissão: painel integrado às ferramentas do mapa. */
+#mapPanel-transmission .transmission-tools{align-items:center}
+#mapPanel-transmission .transmission-status{flex:1;min-width:160px;overflow-wrap:anywhere;line-height:1.4}
+#mapRoomStatus[data-state="connecting"]{color:var(--gold)}
+#mapRoomStatus[data-state="online"]{color:#68b880}
+#mapRoomStatus[data-state="error"]{color:#f17c78}
+#mapPanel-transmission .transmission-room{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:7px 9px 10px;background:var(--card);border-bottom:1px solid var(--border)}
+#mapPanel-transmission .transmission-room[hidden],#mapPanel-transmission button[hidden]{display:none!important}
+.transmission-code-group,.transmission-link-group,.transmission-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.transmission-code-group small,.transmission-link-group label{font-size:12px;color:var(--muted)}
+#mapRoomCode{font-family:monospace;font-size:17px;letter-spacing:1px;color:var(--gold);user-select:all;overflow-wrap:anywhere}
+.transmission-link-group{flex:1;min-width:220px}
+#mapRoomLink{flex:1;min-width:80px;width:120px;max-width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:6px 8px;font:inherit}
+#mapPanel-transmission .transmission-room>small{flex-basis:100%}
+@media(max-width:600px){#mapPanel-transmission .transmission-status{flex-basis:100%}.transmission-link-group{min-width:0;flex-basis:100%}.transmission-code-group{width:100%}}
