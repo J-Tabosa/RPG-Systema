@@ -4,7 +4,9 @@
   const el=id=>document.getElementById(id),api=window.RPGMapRoom,projection=window.RPGMapProjection;
   const form=el('roomForm'),target=el('tvMap'),field=el('roomCode'),join=el('roomJoin'),status=el('roomStatus'),panel=el('roomPanel'),controls=el('roomControls'),full=el('roomFullscreen');
   let peer=null,conn=null,session=0,deadline=null,connected=false;
+  if(!api||!projection){status.textContent='Arquivos da sala não carregaram. Atualize a página.';join.disabled=true;return;}
   function say(message){status.textContent=message;}
+  function arm(active,ms,message){clearTimeout(deadline);deadline=setTimeout(()=>{if(active===session&&!connected)close(message());},ms);}
   function close(message){
     ++session;clearTimeout(deadline);deadline=null;connected=false;
     const c=conn,p=peer;conn=null;peer=null;
@@ -15,19 +17,24 @@
   async function connect(){
     if(join.disabled)return;
     const code=api.cleanCode(field.value);if(!api.validCode(code)){say('Confira o código: são 12 letras ou números.');field.focus();return;}
-    field.value=api.format(code);const active=++session;join.disabled=true;field.disabled=true;say('Conectando à sala…');
+    field.value=api.format(code);const active=++session;join.disabled=true;field.disabled=true;say('Carregando serviço de conexão…');
+    arm(active,30000,()=> 'Tempo limite ao conectar ao servidor de sinalização.');
     try{
       const Peer=await api.loadPeer(),id=await api.peerId(code);if(active!==session)return;
+      say('Conectando ao servidor de sinalização…');
       const p=new Peer({debug:0});peer=p;
-      deadline=setTimeout(()=>{if(active===session&&!connected)close('Não foi possível conectar. Confira o código, a internet e se o mestre mantém a sala aberta.');},25000);
       p.on('open',()=>{
         if(active!==session||conn)return;
-        const c=p.connect(id,{reliable:true,serialization:'binary',label:'rpg-map-v1'});conn=c;
+        say('Servidor conectado. Procurando o mestre e negociando WebRTC…');
+        const c=p.connect(id,{reliable:true,serialization:'json',label:'rpg-map-v1'});if(!c){close('Não foi possível iniciar o canal de dados.');return;}conn=c;
+        arm(active,35000,()=> 'Tempo limite entre os aparelhos (WebRTC: '+api.connectionState(c)+'). Confira se a sala está online.');
+        api.watchConnection(c,(state,ice)=>{if(active!==session||c.open)return;say('Negociando conexão: '+state);if(ice==='failed')close('Falha ICE: não foi possível estabelecer uma rota entre os aparelhos.');});
         let welcomed=false;
         const receive=api.receiver(target,projection,()=>{
-          if(active!==session)return;clearTimeout(deadline);deadline=null;connected=true;panel.hidden=true;controls.hidden=false;
+          if(active!==session)return;clearTimeout(deadline);deadline=null;
+          if(!connected){connected=true;panel.hidden=true;controls.hidden=false;try{c.send({v:1,t:'ack',id:'first-frame'});}catch(e){console.warn(e);}}
         });
-        c.on('open',()=>{if(active!==session)return;c.send({v:1,t:'hello',code});say('Aguardando autorização da sala…');});
+        c.on('open',()=>{if(active!==session)return;say('Canal aberto. Aguardando autorização do mestre…');arm(active,20000,()=> 'Canal aberto, mas o mestre não confirmou a entrada.');try{c.send({v:1,t:'hello',code});}catch(e){close('Falha ao enviar código: '+e.message);}});
         c.on('data',msg=>{
           if(active!==session)return;
           try{
@@ -37,12 +44,12 @@
             }
             if(msg?.v===1&&msg.t==='notice'){if(!connected)say(String(msg.message||'Mapa indisponível.').slice(0,220));return;}
             receive(msg);
-          }catch(e){close('Falha ao receber mapa: '+e.message);}
+          }catch(e){try{if(c.open)c.send({v:1,t:'viewer-error',message:String(e.message).slice(0,160)});}catch(_){}close('Falha ao receber mapa: '+e.message);}
         });
         c.on('close',()=>{if(active===session)close('A sala foi encerrada ou a conexão caiu. Você pode conectar novamente.');});
-        c.on('error',()=>{if(active===session)close('Conexão interrompida. Tente novamente.');});
+        c.on('error',err=>{if(active===session)close('Erro no canal de dados: '+(err?.type||err?.message||'desconhecido')+' ('+api.connectionState(c)+').');});
       });
-      p.on('error',err=>{if(active===session&&!connected)close('Não foi possível conectar: '+(err.type==='peer-unavailable'?'sala não encontrada ou indisponível':err.type||err.message||'erro de conexão'));});
+      p.on('error',err=>{if(active===session&&!connected)close('Falha de sinalização: '+(err.type==='peer-unavailable'?'sala não encontrada ou indisponível':err.type||err.message||'erro de conexão'));});
       p.on('disconnected',()=>{if(active===session&&!connected)close('Sinalização desconectada. Tente novamente.');});
       p.on('close',()=>{if(active===session)close('Conexão encerrada.');});
     }catch(e){if(active===session)close(e.message);}
@@ -50,7 +57,7 @@
   form.addEventListener('submit',e=>{e.preventDefault();void connect();});
   el('roomCancel').addEventListener('click',()=>close());
   el('roomLeave').addEventListener('click',()=>close('Você saiu da sala.'));
-  field.addEventListener('input',()=>{field.value=api.format(api.cleanCode(field.value).slice(0,12));});
+  field.addEventListener('input',()=>{const raw=api.cleanCode(field.value).replace(/[^A-Z0-9]/g,'');if(raw.length===12)field.value=api.format(raw);});
   async function fullscreen(){
     try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
     catch(e){full.title='Tela cheia indisponível. Use o modo tela cheia do navegador.';}
