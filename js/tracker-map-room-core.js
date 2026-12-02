@@ -18,7 +18,7 @@
     if(typeof root.Peer==='function')return Promise.resolve(root.Peer);
     if(!root.RTCPeerConnection||!root.crypto?.subtle)return Promise.reject(Error('Este navegador não suporta WebRTC seguro. Use Chrome, Edge ou um dispositivo compatível.'));
     if(!loading)loading=new Promise((resolve,reject)=>{
-      const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';s.async=true;s.crossOrigin='anonymous';
+      const s=document.createElement('script');s.src=new URL('../vendor/peerjs-1.5.5.min.js',location.href).href;s.async=true;s.crossOrigin='anonymous';
       const fail=()=>{s.remove();loading=null;reject(Error('Não foi possível carregar a conexão. Confira a internet e tente novamente.'));};
       const timer=setTimeout(fail,15000);
       s.onload=()=>{clearTimeout(timer);if(typeof root.Peer==='function')resolve(root.Peer);else fail();};
