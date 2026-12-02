@@ -41,6 +41,7 @@
   }
   // Pure DOM projection is separately testable without opening windows.
   if(typeof module!=='undefined'&&module.exports){module.exports={syncMap,copyChildren,safeImage};return;}
+  root.RPGMapProjection={syncMap,copyChildren,safeImage};
   const source=document.getElementById('battleMap'),button=document.getElementById('mapTv');
   if(!source||!button)return;
   const url=new URL('tracker-map-display.html',location.href);

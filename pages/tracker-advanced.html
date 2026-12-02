@@ -168,7 +168,7 @@
       
       <div class="main advanced-main">
         <section class="advanced-map" aria-label="Mapa tático">
-  <div class="map-top"><div class="panel-title">Campo de batalha</div><div class="map-toolbar" role="group" aria-label="Ferramentas do mapa"><button type="button" class="btn sm map-tab" data-map-panel="grid" aria-expanded="false" aria-controls="mapPanel-grid" title="Grid"><i class="ti ti-grid-dots"></i><span>Grid</span></button><button type="button" class="btn sm map-tab" data-map-panel="terrain" aria-expanded="false" aria-controls="mapPanel-terrain" title="Terreno"><i class="ti ti-brush"></i><span>Terreno</span></button><button type="button" class="btn sm map-tab" data-map-panel="image" aria-expanded="false" aria-controls="mapPanel-image" title="Imagem"><i class="ti ti-photo"></i><span>Imagem</span></button><button type="button" class="btn sm map-tab" data-map-panel="zones" aria-expanded="false" aria-controls="mapPanel-zones" title="Áreas mágicas"><i class="ti ti-wand"></i><span>Áreas</span></button><button type="button" class="btn sm map-tab" data-map-panel="move" aria-expanded="false" aria-controls="mapPanel-move" title="Movimento"><i class="ti ti-hand-move"></i><span>Movimento</span></button><button type="button" class="btn sm map-tab" id="mapTv" aria-pressed="false" title="Exibir mapa na TV" aria-label="Exibir mapa na TV"><i class="ti ti-device-tv"></i><span>Exibir na TV</span></button><button class="btn sm" id="mapFit" type="button" title="Enquadrar mapa" aria-label="Enquadrar mapa"><i class="ti ti-maximize"></i></button></div></div>
+  <div class="map-top"><div class="panel-title">Campo de batalha</div><div class="map-toolbar" role="group" aria-label="Ferramentas do mapa"><button type="button" class="btn sm map-tab" data-map-panel="grid" aria-expanded="false" aria-controls="mapPanel-grid" title="Grid"><i class="ti ti-grid-dots"></i><span>Grid</span></button><button type="button" class="btn sm map-tab" data-map-panel="terrain" aria-expanded="false" aria-controls="mapPanel-terrain" title="Terreno"><i class="ti ti-brush"></i><span>Terreno</span></button><button type="button" class="btn sm map-tab" data-map-panel="image" aria-expanded="false" aria-controls="mapPanel-image" title="Imagem"><i class="ti ti-photo"></i><span>Imagem</span></button><button type="button" class="btn sm map-tab" data-map-panel="zones" aria-expanded="false" aria-controls="mapPanel-zones" title="Áreas mágicas"><i class="ti ti-wand"></i><span>Áreas</span></button><button type="button" class="btn sm map-tab" data-map-panel="move" aria-expanded="false" aria-controls="mapPanel-move" title="Movimento"><i class="ti ti-hand-move"></i><span>Movimento</span></button><button type="button" class="btn sm map-tab" id="mapTv" aria-pressed="false" title="Exibir mapa na TV" aria-label="Exibir mapa na TV"><i class="ti ti-device-tv"></i><span>Exibir na TV</span></button><button type="button" class="btn sm map-tab" id="mapRoom" aria-pressed="false" title="Salas de transmissão sem fio" aria-label="Salas de transmissão sem fio"><i class="ti ti-wifi"></i><span>Sala Wi-Fi</span></button><button class="btn sm" id="mapFit" type="button" title="Enquadrar mapa" aria-label="Enquadrar mapa"><i class="ti ti-maximize"></i></button></div></div>
   <div class="map-config-panels">
     <section id="mapPanel-grid" class="map-config-panel" hidden>  <div class="map-tools">
     <label>Grid <select id="gridType"><option value="square">Quadrado</option><option value="hex">Hexagonal</option></select></label>
@@ -465,6 +465,23 @@
     <dialog id="spellResolve" class="advanced-dialog report-dialog"><h3 id="spellResolveTitle">Conjuração</h3><p id="spellResolveNote" class="report-muted"></p><p id="spellResourceSummary" class="report-muted"></p><div class="ability-dice"><label>Dados<input id="abilityDiceQty" type="number" min="1" max="100" value="1"></label><label>Faces<select id="abilityDiceSide"><option>4</option><option selected>6</option><option>8</option><option>10</option><option>12</option><option>20</option><option>100</option></select></label><label>Modificador<input id="abilityDiceMod" type="number" value="0"></label><button id="abilityDiceRoll" type="button" class="btn sm">Rolar valor</button><span id="abilityDiceResult" role="status"></span></div><div class="spell-resolve-tools"><label>Aplicar<select id="spellEffect"><option value="effect">Somente registrar efeito</option><option value="damage">Dano</option><option value="heal">Cura</option></select></label><label>Valor base<input id="spellAmount" type="number" min="0" step="1" value="0"></label><span class="report-muted" id="spellBaseHint">Base 0: use os valores individuais.</span></div><div id="spellTargets" class="source-list"></div><div class="modal-actions"><button class="btn" id="spellResolveCancel">Voltar</button><button class="btn primary" id="spellApply">Confirmar efeito</button></div></dialog>
 <dialog id="quickCombatModal" class="advanced-dialog quick-combat-dialog"><form id="quickCombatForm"><h3 id="quickCombatTitle"></h3><p class="report-muted" id="quickCombatHint"></p><label id="quickSourceLabel">Origem<select id="quickSource"></select></label><label id="quickAmountLabel">Quantidade<input type="number" id="quickAmount" inputmode="numeric" min="1" step="1" required></label><div class="modal-actions"><button type="button" class="btn" id="quickCombatCancel">Cancelar</button><button type="submit" class="btn primary" id="quickCombatApply">Confirmar</button></div></form></dialog>
 <dialog id="quickEffectsModal" class="advanced-dialog quick-combat-dialog"><form id="quickEffectsForm"><h3 id="quickEffectsTitle">Efeitos</h3><p class="report-muted">Marque os efeitos ativos. Desmarque para removê-los.</p><div id="quickEffectsList" class="quick-effects-list"></div><details class="quick-turn-actions"><summary>Ações de movimento e defesa</summary><div id="quickTurnActions"></div></details><div class="modal-actions"><button type="button" class="btn" id="quickEffectsCancel">Cancelar</button><button type="submit" class="btn primary">Aplicar efeitos</button></div></form></dialog>
+    <dialog id="mapRoomDialog" class="advanced-dialog" aria-labelledby="mapRoomTitle">
+<h3 id="mapRoomTitle">Sala de transmissão</h3>
+<p class="report-muted">Exiba somente o mapa em TVs, celulares ou computadores compatíveis com WebRTC. Até seis telas. Internet necessária para conectar; prefira a mesma rede Wi-Fi.</p>
+<p id="mapRoomStatus" role="status" aria-live="polite" class="report-muted">Nenhuma sala ativa.</p>
+<div id="mapRoomDetails" hidden>
+  <p class="report-muted">Código privado da sala · <span id="mapRoomCount">0</span> tela(s)</p>
+  <div id="mapRoomCode" style="font-size:clamp(20px,4vw,30px);letter-spacing:2px;text-align:center;font-weight:700;margin:10px 0;overflow-wrap:anywhere;user-select:all"></div>
+  <label for="mapRoomLink">Link para assistir</label>
+  <input id="mapRoomLink" type="text" readonly style="width:100%;min-width:0" onclick="this.select()">
+  <button id="mapRoomCopy" class="btn sm" type="button">Copiar link</button>
+</div>
+<p class="report-muted"><a id="mapRoomViewer" href="tracker-map-room.html" target="_blank" rel="noopener">Abrir página de entrada na sala</a>. Na TV, entre no site e escolha Assistir ao mapa.</p>
+<div class="modal-actions" style="flex-wrap:wrap">
+<button type="button" id="mapRoomCreate" class="btn primary">Criar sala</button>
+<button type="button" id="mapRoomEnd" class="btn danger" disabled>Encerrar sala</button>
+<button type="button" id="mapRoomClose" class="btn">Voltar ao mapa</button>
+</div></dialog>
     <script src="../js/catalogo.js"></script>
     <script src="../js/tracker.js"></script>
     <script src="../js/tracker-portraits.js"></script>
@@ -474,6 +491,8 @@
     <script src="../js/tracker-advanced-spells.js"></script>
     <script src="../js/tracker-advanced-ui.js"></script>
     <script src="../js/tracker-map-tv.js"></script>
+    <script src="../js/tracker-map-room-core.js"></script>
+    <script src="../js/tracker-map-room-host.js"></script>
   <script src="../js/navigation.js"></script>
 </body>
 </html>
