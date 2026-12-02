@@ -4,7 +4,7 @@
   const el=id=>document.getElementById(id),api=window.RPGMapRoom,projection=window.RPGMapProjection;
   const source=el('battleMap'),button=el('mapRoom'),dialog=el('mapRoomDialog');
   if(!source||!button||!dialog||!api||!projection)return;
-  const snapshot=api.snapshotter(source,projection);
+  let snapshot=api.snapshotter(source,projection);
   let peer=null,session=0,room='',timer=null,observer=null,dirty=true,building=false,current=null,seq=0,starting=false,ready=false,warning='';
   const clients=new Map(),limit=6;
   const viewerURL=new URL('tracker-map-room.html',location.href);
@@ -24,7 +24,7 @@
     if(c.session===session)status();
   }
   function stop(message){
-    ++session;starting=false;ready=false;room='';warning='';dirty=true;building=false;current=null;
+    ++session;starting=false;ready=false;room='';warning='';dirty=true;building=false;current=null;snapshot=api.snapshotter(source,projection);
     if(observer)observer.disconnect();observer=null;clearInterval(timer);timer=null;
     for(const c of [...clients.values()])remove(c);
     const old=peer;peer=null;if(old)try{old.destroy();}catch(e){}
@@ -44,12 +44,12 @@
     }finally{c.sending=false;}
   }
   async function pump(){
-    if(!ready||building||![...clients.values()].some(c=>c.authorized&&c.conn.open))return;
+    if(!ready||building||![...clients.values()].some(c=>c.authorized&&c.conn.open&&!c.sending))return;
     const active=session;
-    if(dirty||!current){
+    if(dirty){
       building=true;dirty=false;
       try{const next=await snapshot();if(active!==session)return;current={...next,seq:++seq};if(warning.startsWith('Mapa:')){warning='';status();}}
-      catch(e){if(active===session){warning='Mapa: '+e.message;status();}}
+      catch(e){if(active===session){warning='Mapa: '+e.message;status();for(const c of clients.values())if(c.authorized&&c.conn.open&&!c.sending)try{c.conn.send({v:1,t:'notice',message:warning});}catch(_){} }}
       finally{if(active===session)building=false;}
     }
     if(active===session&&current)for(const c of clients.values())void deliver(c,current);
