@@ -35,6 +35,7 @@
               if(msg?.v!==1||msg.t!=='welcome')throw Error('Resposta de sala inválida.');
               welcomed=true;clearTimeout(deadline);deadline=setTimeout(()=>{if(active===session&&!connected)close('O mapa não chegou. Tente novamente ou peça ao mestre uma imagem menor.');},180000);say('Sala encontrada. Recebendo o mapa…');return;
             }
+            if(msg?.v===1&&msg.t==='notice'){if(!connected)say(String(msg.message||'Mapa indisponível.').slice(0,220));return;}
             receive(msg);
           }catch(e){close('Falha ao receber mapa: '+e.message);}
         });
