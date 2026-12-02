@@ -47,6 +47,7 @@
   let popup=null,observer=null,monitor=null,scheduled=null,target=null,dirty=false;
   function label(active){
     button.setAttribute('aria-pressed',String(active));
+    button.classList.toggle('tool-active',active);
     button.title=active?'Encerrar transmissão para a TV':'Abrir mapa em uma segunda janela para a TV';
     button.setAttribute('aria-label',button.title);
     button.querySelector('span').textContent=active?'Encerrar TV':'Exibir na TV';
@@ -68,7 +69,7 @@
     }catch(e){stop(false);return null;}
   }
   function flush(){
-    scheduled=null;
+    clearTimeout(scheduled);scheduled=null;
     if(!popup)return;
     const next=screen();if(!next)return;
     if(next!==target){target=next;dirty=true;}
