@@ -2,20 +2,30 @@
 (function(){
   'use strict';
   const el=id=>document.getElementById(id),api=window.RPGMapRoom,projection=window.RPGMapProjection;
-  const source=el('battleMap'),button=el('mapRoom'),dialog=el('mapRoomDialog');
-  if(!source||!button||!dialog||!api||!projection)return;
+  const source=el('battleMap'),button=el('mapRoom'),toolbar=el('mapTransmission');
+  if(!source||!button||!toolbar)return;
+  if(!api||!projection){button.addEventListener('click',()=>{el('mapRoomStatus').textContent='Arquivos da transmissão não carregaram. Atualize a página (Ctrl+F5) e tente novamente.';el('mapRoomStatus').dataset.state='error';});return;}
   let snapshot=api.snapshotter(source,projection);
-  let peer=null,session=0,room='',timer=null,observer=null,dirty=true,building=false,current=null,seq=0,starting=false,ready=false,warning='';
+  let peer=null,session=0,room='',timer=null,observer=null,dirty=true,building=false,current=null,seq=0,starting=false,ready=false,warning='',phase='',lastError='',deadline=null,reconnecting=false;
   const clients=new Map(),limit=6;
   const viewerURL=new URL('tracker-map-room.html',location.href);
   el('mapRoomViewer').href=viewerURL.href;
   function status(message){
     const count=[...clients.values()].filter(c=>c.authorized&&c.conn.open).length;
-    el('mapRoomStatus').textContent=message||(starting?'Criando sala…':ready?(count+' de '+limit+' telas conectadas'+(warning?' · '+warning:'')):'Nenhuma sala ativa.');
-    button.setAttribute('aria-pressed',String(ready));button.classList.toggle('tool-active',ready);
-    el('mapRoomCreate').disabled=starting||ready;
+    const online=ready&&!reconnecting;
+    const state=starting||reconnecting?'connecting':ready?'online':lastError?'error':'idle';
+    const node=el('mapRoomStatus');
+    node.dataset.state=state;
+    node.textContent=message||(starting?phase:reconnecting?'Reconectando ao servidor…':ready?('Sala online · '+count+'/'+limit+' telas'+(warning?' · '+warning:'')):lastError||'Escolha Local ou Wi-Fi.');
+    button.setAttribute('aria-pressed',String(starting||ready));
+    button.classList.toggle('tool-active',starting||ready);
+    toolbar.classList.toggle('tool-active',starting||ready||el('mapTv').getAttribute('aria-pressed')==='true');
+    button.querySelector('span').textContent=starting?'Conectando…':ready?'Wi-Fi ativo':'Wi-Fi';
     el('mapRoomEnd').disabled=!starting&&!ready;
-    el('mapRoomDetails').hidden=!ready;
+    el('mapRoomDetails').hidden=!starting&&!ready&&!lastError;
+    el('mapRoomRetry').hidden=!lastError||starting||ready;
+    el('mapRoomCopyCode').disabled=!online;
+    el('mapRoomCopy').disabled=!online;
     el('mapRoomCount').textContent=String(count);
   }
   function remove(c){
@@ -24,7 +34,7 @@
     if(c.session===session)status();
   }
   function stop(message){
-    ++session;starting=false;ready=false;room='';warning='';dirty=true;building=false;current=null;snapshot=api.snapshotter(source,projection);
+    ++session;clearTimeout(deadline);deadline=null;starting=false;ready=false;reconnecting=false;room='';warning='';phase='';lastError='';dirty=true;building=false;current=null;snapshot=api.snapshotter(source,projection);
     if(observer)observer.disconnect();observer=null;clearInterval(timer);timer=null;
     for(const c of [...clients.values()])remove(c);
     const old=peer;peer=null;if(old)try{old.destroy();}catch(e){}
@@ -69,40 +79,71 @@
     conn.on('close',()=>{if(clients.has(conn)){clearTimeout(c.deadline);clients.delete(conn);if(active===session)status();}});
     conn.on('error',()=>{if(clients.has(conn))remove(c);});
   }
+  function fail(message){
+    stop();lastError=message;el('mapRoomCode').textContent='—';status();
+  }
+  const errors={
+    'browser-incompatible':'Navegador incompatível com WebRTC.',
+    'invalid-id':'Identificador de sala recusado pelo servidor.',
+    'unavailable-id':'Código em uso. Tente gerar outro.',
+    'network':'Falha de rede ao acessar o servidor de sinalização.',
+    'server-error':'Servidor de sinalização indisponível.',
+    'socket-error':'Falha na conexão WebSocket. Verifique a rede ou firewall.',
+    'socket-closed':'Conexão com o servidor encerrada.',
+    'ssl-unavailable':'Conexão HTTPS segura indisponível.',
+    'disconnected':'Servidor desconectado.'
+  };
   async function start(){
     if(starting||ready)return;
-    const active=++session;starting=true;warning='';status();
+    const active=++session;starting=true;lastError='';warning='';reconnecting=false;phase='Preparando sala…';status();
+    deadline=setTimeout(()=>{if(active===session&&!ready)fail('Tempo limite da conexão. Confira a internet e tente novamente.');},30000);
     try{
+      if(!window.crypto?.getRandomValues||!window.crypto?.subtle)throw Error('Abra o RPG-Systema por HTTPS em um navegador compatível.');
+      room=api.code();el('mapRoomCode').textContent=api.format(room);
+      const link=new URL(viewerURL.href);link.hash=room;el('mapRoomLink').value=link.href;
+      phase='Carregando conexão Wi-Fi…';status();
       const Peer=await api.loadPeer();if(active!==session)return;
-      room=api.code();const id=await api.peerId(room);if(active!==session)return;
+      phase='Conectando ao servidor de sinalização…';status();
+      const id=await api.peerId(room);if(active!==session)return;
       const p=new Peer(id,{debug:0});peer=p;
-      const timeout=setTimeout(()=>{if(active===session&&!ready)stop('Não foi possível criar a sala. Confira a internet e tente novamente.');},20000);
       p.on('open',()=>{
-        if(active!==session||ready)return;
-        clearTimeout(timeout);starting=false;ready=true;
-        el('mapRoomCode').textContent=api.format(room);
-        const link=new URL(viewerURL.href);link.hash=room;el('mapRoomLink').value=link.href;
+        if(active!==session)return;
+        clearTimeout(deadline);deadline=null;
+        if(ready){reconnecting=false;warning='';status();return;}
+        starting=false;ready=true;warning='';phase='';
         observer=new MutationObserver(()=>{dirty=true;});
         observer.observe(source,{attributes:true,childList:true,characterData:true,subtree:true});
         timer=setInterval(pump,125);status();
       });
       p.on('connection',conn=>incoming(conn,active));
-      p.on('disconnected',()=>{if(active===session&&ready){warning='Sinalização desconectada; tentando reconectar.';status();try{p.reconnect();}catch(e){}}});
-      p.on('error',err=>{if(active!==session)return;if(!ready){clearTimeout(timeout);stop('Falha ao criar sala: '+(err.type||err.message||'conexão indisponível'));}else{warning='Sinalização: '+(err.type||err.message||'erro');status();}});
-      p.on('close',()=>{if(active===session)stop('Sala encerrada.');});
-      p.on('open',()=>{if(active===session&&ready&&warning.startsWith('Sinalização')){warning='';status();}});
-    }catch(e){if(active===session)stop(e.message);}
+      p.on('disconnected',()=>{
+        if(active!==session)return;
+        if(!ready){fail('Servidor desconectado durante a criação da sala. Tente novamente.');return;}
+        reconnecting=true;status();
+        clearTimeout(deadline);deadline=setTimeout(()=>{if(active===session&&reconnecting)fail('Não foi possível restabelecer a sinalização. Gere outra sala.');},20000);
+        try{p.reconnect();}catch(e){fail('Não foi possível reconectar. Tente novamente.');}
+      });
+      p.on('error',err=>{
+        if(active!==session)return;
+        const reason=errors[err.type]||err.message||err.type||'Erro desconhecido de conexão.';
+        if(!ready||reconnecting){fail(reason);return;}
+        warning=reason;status();
+      });
+      p.on('close',()=>{if(active===session)fail('Conexão encerrada pelo servidor. Tente novamente.');});
+    }catch(e){if(active===session)fail(e.message||'Falha ao iniciar a sala.');}
   }
-  async function copy(){
-    const field=el('mapRoomLink');if(!field.value)return;
-    try{await navigator.clipboard.writeText(field.value);el('mapRoomCopy').textContent='Copiado!';setTimeout(()=>{el('mapRoomCopy').textContent='Copiar link';},1500);}
-    catch(e){field.focus();field.select();}
+  async function copy(value,buttonId){
+    if(!ready||reconnecting||!value)return;
+    const b=el(buttonId),original=buttonId==='mapRoomCopy'?'Copiar link':'Copiar código';
+    try{await navigator.clipboard.writeText(value);b.textContent='Copiado!';setTimeout(()=>{b.textContent=original;},1500);}
+    catch(e){el('mapRoomLink').focus();el('mapRoomLink').select();status('Não foi possível copiar automaticamente. Selecione o código ou link.');}
   }
-  button.addEventListener('click',()=>{status();if(!dialog.open)dialog.showModal();});
-  el('mapRoomCreate').addEventListener('click',start);
+  button.addEventListener('click',()=>{if(starting||ready){status();return;}void start();});
+  el('mapRoomRetry').addEventListener('click',start);
   el('mapRoomEnd').addEventListener('click',()=>stop('Sala encerrada.'));
-  el('mapRoomClose').addEventListener('click',()=>dialog.close());
-  el('mapRoomCopy').addEventListener('click',copy);
+  el('mapRoomCopy').addEventListener('click',()=>copy(el('mapRoomLink').value,'mapRoomCopy'));
+  el('mapRoomCopyCode').addEventListener('click',()=>copy(el('mapRoomCode').textContent,'mapRoomCopyCode'));
+  new MutationObserver(()=>toolbar.classList.toggle('tool-active',starting||ready||el('mapTv').getAttribute('aria-pressed')==='true')).observe(el('mapTv'),{attributes:true,attributeFilter:['aria-pressed']});
   window.addEventListener('pagehide',()=>stop());
   status();
 })();

@@ -51,7 +51,7 @@
     button.classList.toggle('tool-active',active);
     button.title=active?'Encerrar transmissão para a TV':'Abrir mapa em uma segunda janela para a TV';
     button.setAttribute('aria-label',button.title);
-    button.querySelector('span').textContent=active?'Encerrar TV':'Exibir na TV';
+    button.querySelector('span').textContent=active?'Encerrar local':'Local';
   }
   function stop(close=true){
     if(observer){observer.disconnect();observer=null;}
