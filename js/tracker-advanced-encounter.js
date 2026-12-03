@@ -1,4 +1,4 @@
-/* Reusable encounter drafts and D&D 5e (2014) XP estimates. */
+/* Reusable encounter drafts and party-relative difficulty estimates. */
 (function () {
   'use strict';
 
@@ -19,6 +19,15 @@
     [2000,3900,5900,8800], [2100,4200,6300,9500], [2400,4900,7300,10900],
     [2800,5700,8500,12700],
   ];
+  // House scale: normalize threat to four level-4 characters, so the same
+  // enemies rate higher against a smaller or lower-level party.
+  const referenceBudget = thresholds[3][3] * 4;
+  const challengeScale = Object.entries(xpByCr).sort((a,b) => a[1]-b[1]);
+  function encounterCr(adjusted, partyBudget) {
+    if (adjusted === 0) return '0';
+    const threat = adjusted * referenceBudget / partyBudget;
+    return challengeScale.find(([, weight]) => threat <= weight)?.[0] ?? '30+';
+  }
   const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   function parseCr(value) {
     const match = /^(?:(?:nd|cr|challenge(?: rating)?|nivel de desafio|desafio)\b\s*:?\s*)?(\d+(?:[.,]\d+|\s*[/⁄]\s*\d+)?)(?=\s|\(|$)/.exec(
@@ -63,7 +72,8 @@
     const ratings = ['Fácil', 'Médio', 'Difícil', 'Mortal'];
     let rating = total && !unknown && levels?.length ? 'Abaixo de fácil' : null;
     if (rating !== null) for (let i = 0; i < budget.length; i++) if (adjusted >= budget[i]) rating = ratings[i];
-    return {base, adjusted, multiplier, unknown, total, rating, budget};
+    const nd = rating === null ? null : encounterCr(adjusted, budget[3]);
+    return {base, adjusted, multiplier, unknown, total, rating, budget, nd};
   }
   if (typeof module === 'object' && module.exports) {
     module.exports = {parseCr, crOf, monsterXp, parseParty, estimate};
@@ -136,11 +146,11 @@
     const result = estimate([...draft.values()].map(item => ({...item, xp:monsterXp(item.cr, catalog.get(item.id))})), levels);
     const bits = !result.total ? ['Adicione inimigos para calcular a dificuldade.'] : [fmt(result.total) + ' inimigo(s)'];
     if (result.total) {
-      bits.push(fmt(result.base) + ' XP base' + (result.unknown ? ' (parcial)' : ''));
       if (result.unknown) bits.push(fmt(result.unknown) + ' sem ND válido. Informe o ND para concluir.');
-      else if (levels?.length) bits.push(fmt(result.adjusted) + ' XP ajustado (×' + fmt(result.multiplier) + ')', result.rating);
+      else if (levels?.length) bits.unshift('ND do combate: ' + result.nd + ' (estimado)', result.rating);
       else bits.push(levels === null ? 'Informe níveis válidos (1 a 20).' : 'Informe os níveis do grupo para calcular a dificuldade.');
     }
+    if (levels?.length) bits.push(fmt(levels.length) + (levels.length === 1 ? ' jogador' : ' jogadores'));
     if (result.total > 50) bits.push('Máximo de 50 inimigos por adição ao tracker.');
     el('encounterDifficulty').textContent = bits.filter(Boolean).join(' · ');
     el('startEncounter').disabled = !result.total || result.total > 50 || [...draft.keys()].some(id => !catalog.has(id));
