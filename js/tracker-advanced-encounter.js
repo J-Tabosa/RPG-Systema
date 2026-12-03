@@ -19,14 +19,11 @@
     [2000,3900,5900,8800], [2100,4200,6300,9500], [2400,4900,7300,10900],
     [2800,5700,8500,12700],
   ];
-  // House scale: normalize threat to four level-4 characters, so the same
-  // enemies rate higher against a smaller or lower-level party.
-  const referenceBudget = thresholds[3][3] * 4;
-  const challengeScale = Object.entries(xpByCr).sort((a,b) => a[1]-b[1]);
-  function encounterCr(adjusted, partyBudget) {
-    if (adjusted === 0) return '0';
-    const threat = adjusted * referenceBudget / partyBudget;
-    return challengeScale.find(([, weight]) => threat <= weight)?.[0] ?? '30+';
+  // Invert the encounter budget: recommend the lowest uniform party level
+  // whose Hard budget can cover this fight, holding the selected party size fixed.
+  function recommendedPartyLevel(adjusted, size) {
+    const index = thresholds.findIndex(level => adjusted <= level[2] * size);
+    return index < 0 ? '>20' : index + 1;
   }
   const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   function parseCr(value) {
@@ -72,8 +69,8 @@
     const ratings = ['Fácil', 'Médio', 'Difícil', 'Mortal'];
     let rating = total && !unknown && levels?.length ? 'Abaixo de fácil' : null;
     if (rating !== null) for (let i = 0; i < budget.length; i++) if (adjusted >= budget[i]) rating = ratings[i];
-    const nd = rating === null ? null : encounterCr(adjusted, budget[3]);
-    return {base, adjusted, multiplier, unknown, total, rating, budget, nd};
+    const recommendedLevel = rating === null ? null : recommendedPartyLevel(adjusted, levels.length);
+    return {base, adjusted, multiplier, unknown, total, rating, budget, recommendedLevel};
   }
   if (typeof module === 'object' && module.exports) {
     module.exports = {parseCr, crOf, monsterXp, parseParty, estimate};
@@ -147,7 +144,14 @@
     const bits = !result.total ? ['Adicione inimigos para calcular a dificuldade.'] : [fmt(result.total) + ' inimigo(s)'];
     if (result.total) {
       if (result.unknown) bits.push(fmt(result.unknown) + ' sem ND válido. Informe o ND para concluir.');
-      else if (levels?.length) bits.unshift('ND do combate: ' + result.nd + ' (estimado)', result.rating);
+      else if (levels?.length) {
+        const group = levels.length === 1 ? '1 jogador' : fmt(levels.length) + ' jogadores';
+        const level = result.recommendedLevel;
+        const recommendation = level === '>20'
+          ? 'ND do combate: acima de 20 (estimado). O combate supera a faixa recomendada para ' + group + ' no nível 20.'
+          : 'ND do combate: ' + level + ' (estimado). Recomendado para ' + group + ' de nível ' + level + '.';
+        bits.unshift(recommendation, 'Para seu grupo: ' + result.rating);
+      }
       else bits.push(levels === null ? 'Informe níveis válidos (1 a 20).' : 'Informe os níveis do grupo para calcular a dificuldade.');
     }
     if (levels?.length) bits.push(fmt(levels.length) + (levels.length === 1 ? ' jogador' : ' jogadores'));

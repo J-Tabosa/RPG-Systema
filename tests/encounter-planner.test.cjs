@@ -13,7 +13,7 @@ test('reconhece ND do bestiário e ficha, sem confundir desconhecido com ND 0', 
 
 test('3 criaturas ND 4 são mortais contra quatro jogadores de nível 4', () => {
   const r = estimate([{qty:3,xp:1100}], parseParty('4, 4, 4, 4'));
-  assert.deepEqual(r, {base:3300, adjusted:6600, multiplier:2, unknown:0, total:3, rating:'Mortal', budget:[500,1000,1500,2000], nd:'11'});
+  assert.deepEqual(r, {base:3300, adjusted:6600, multiplier:2, unknown:0, total:3, rating:'Mortal', budget:[500,1000,1500,2000], recommendedLevel:10});
 });
 
 test('adapta multiplicador por grupo pequeno/grande; criaturas ignoradas ainda contam no XP', () => {
@@ -33,15 +33,18 @@ test('limiares somam níveis mistos e ND faltante não inventa resultado', () =>
 });
 
 
-test('ND do combate muda com a quantidade e o nível dos dois lados', () => {
-  const r = (qty, xp, levels) => estimate([{qty,xp}],levels).nd;
-  assert.equal(r(1,1100,[4,4,4,4]), '4');
-  assert.equal(r(3,1100,[4,4,4,4]), '11');
-  assert.equal(r(3,1100,[5,5,5,5]), '8');
-  assert.equal(r(3,1100,[4,4,4,4,4]), '10');
-  assert.equal(r(3,1100,[4,4,4]), '13');
-  assert.equal(r(3,1100,[]), null);
-  assert.equal(r(3,null,[4,4,4,4]), null);
-  assert.equal(r(1,0,[4,4,4,4]), '0');
-  assert.equal(r(50,155000,[1]), '30+');
+test('ND do combate é o nível recomendado para o tamanho de grupo informado', () => {
+  const r = (qty, xp, levels) => estimate([{qty,xp}],levels);
+  assert.equal(r(1,1100,[4,4,4,4]).recommendedLevel, 4);
+  assert.equal(r(3,1100,[4,4,4,4]).recommendedLevel, 10);
+  assert.equal(r(3,1100,[5,5,5,5]).recommendedLevel, 10);
+  assert.equal(r(3,1100,[4,4,4,4,4]).recommendedLevel, 8);
+  assert.equal(r(3,1100,[4,4,4]).recommendedLevel, 11);
+  assert.equal(r(3,1100,[4,4]).recommendedLevel, 15);
+  assert.equal(r(3,1100,[10,10,10,10]).rating, 'Médio');
+  assert.equal(r(3,1100,[4,4,4,4]).rating, 'Mortal');
+  assert.equal(r(3,1100,[]).recommendedLevel, null);
+  assert.equal(r(3,null,[4,4,4,4]).recommendedLevel, null);
+  assert.equal(r(1,0,[4,4,4,4]).recommendedLevel, 1);
+  assert.equal(r(50,155000,[1]).recommendedLevel, '>20');
 });
