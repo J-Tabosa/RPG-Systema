@@ -1,0 +1,14 @@
+.encounter-dialog h2{color:var(--gold2)}
+.encounter-dialog label{display:grid;gap:4px;color:var(--muted);margin:6px 0}
+.encounter-dialog input:not([type=checkbox]),.encounter-dialog select{min-width:0;width:100%;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:6px;font:inherit}
+.encounter-dialog .encounter-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.encounter-dialog .encounter-list{max-height:24dvh;overflow:auto;overscroll-behavior:contain}
+.encounter-dialog .encounter-row{padding:6px;border:1px solid var(--border);border-radius:5px;margin-bottom:4px;overflow-wrap:anywhere}
+.encounter-dialog .encounter-row small{display:block;color:var(--muted)}
+.encounter-dialog .encounter-row label:has(input[type=checkbox]){display:flex;align-items:center;gap:5px}
+.encounter-dialog .encounter-row-grid{display:grid;grid-template-columns:1fr minmax(55px,.55fr);gap:6px}
+.encounter-dialog #encounterDifficulty{border-left:3px solid var(--gold);padding:6px 9px;margin:10px 0}
+.encounter-dialog #encounterFeedback{color:var(--gold2)}
+.encounter-dialog .modal-actions{flex-wrap:wrap}
+.encounter-dialog button[hidden]{display:none}
+@media(max-width:580px){.encounter-dialog .encounter-pair{grid-template-columns:1fr}.encounter-dialog .encounter-list{max-height:20dvh}}

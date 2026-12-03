@@ -35,9 +35,15 @@
     while(to.children.length>children.length)to.lastElementChild.remove();
   }
   function syncMap(source,target){
-    const view=source.getAttribute('viewBox');
-    if(view&&target.getAttribute('viewBox')!==view)target.setAttribute('viewBox',view);
+    const paper=source.querySelector('#mapPaper');
+    const width=Number(paper?.getAttribute('width')),height=Number(paper?.getAttribute('height'));
+    const full=source.id==='battleMap'&&Number.isFinite(width)&&Number.isFinite(height)&&width>0&&height>0;
+    const view=full?'0 0 '+width+' '+height:source.getAttribute('viewBox');
+    const ownCamera=target.hasAttribute('data-view-camera');
+    if(!ownCamera&&view&&target.getAttribute('viewBox')!==view)target.setAttribute('viewBox',view);
     copyChildren(source,target);
+    if(full)root.AdvancedViewerLayers?.(target);
+    if(ownCamera)target.dispatchEvent(new target.ownerDocument.defaultView.Event('rpg-map-frame'));
   }
   // Pure DOM projection is separately testable without opening windows.
   if(typeof module!=='undefined'&&module.exports){module.exports={syncMap,copyChildren,safeImage};return;}

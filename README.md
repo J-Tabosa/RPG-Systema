@@ -102,6 +102,14 @@ A aplicação roda diretamente no navegador, sem instalação obrigatória, e ut
 
 ---
 
+## 🎲 Combat Tracker Avançado
+
+- **Transmitir → Local** abre a tela da TV em uma segunda janela; **Wi-Fi** abre uma sala por código. A tela de quem assiste começa preenchida, sem esticar o mapa. Ela pode aproximar, afastar e arrastar o mapa por conta própria, sem mover a visão do mestre. Use **Ver mapa inteiro** se preferir ver o mapa inteiro, mesmo com margens.
+- **Combates salvos** guarda o estado do combate, incluindo mapa e participantes, no navegador do mestre. Retome no mesmo navegador, perfil e endereço do site. A sala online não faz parte do arquivo: abra uma nova transmissão ao retomar.
+- **Preparar encontro** deixa escolher monstros do bestiário, quantidades e os níveis dos personagens. A dificuldade estimada compara a experiência ajustada dos monstros com os limites do grupo pelas [regras de D&D 5e de 2014](https://www.dndbeyond.com/sources/dnd/basic-rules-2014/building-combat-encounters). O ND individual não muda e não há um ND oficial único para o encontro. XP ajustado indica dificuldade; não é o XP de recompensa.
+
+---
+
 ## 🛠️ Tecnologias utilizadas
 
 O RPG System foi desenvolvido utilizando tecnologias web sem necessidade de framework:

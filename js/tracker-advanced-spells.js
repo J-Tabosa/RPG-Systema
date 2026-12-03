@@ -121,10 +121,10 @@
     coverMode=value;el('coverPaint').setAttribute('aria-pressed',String(value));svg.classList.toggle('cover-mode',value);
     if(value){cancelCast();map.setTool('move');}map.drawMovementRange();
   }
-  function coverDraw(){
-    const root=el('coverLayer');root.replaceChildren();const v=map.visibleRange();
+  function coverDraw(target=el('coverLayer'),v=map.visibleRange()){
+    const root=target;root.replaceChildren();
     for(const [k,type] of cover){
-      const [col,row]=k.split(',').map(Number);if(!map.inside(col,row)){cover.delete(k);continue;}
+      const [col,row]=k.split(',').map(Number);if(!map.inside(col,row)){if(target===el('coverLayer'))cover.delete(k);continue;}
       if(col<v.c0||col>v.c1||row<v.r0||row>v.r1)continue;
       root.append(svgNode('path',{d:map.shape(col,row),fill:type===100?'#343434':type===5?'#666666':'#a1a1a1','fill-opacity':.55,stroke:'#302b25','stroke-width':Math.max(.5,settings.size*.025)}));
     }
@@ -207,11 +207,9 @@
   }
   function areaDifficult(p,id){return zoneCache.some(({zone,g})=>zone.field.flags.includes('difficult')&&!(zone.field.follow&&zone.cast.id===id)&&zoneHits(g,p));}
   const flagLabels={difficult:'Terreno difícil',damage:'Dano recorrente',effect:'Efeito',cover:'Cobertura'};
-  function refreshZones(){
-    for(let i=zones.length-1;i>=0;i--)if(zones[i].expires!==null&&round>=zones[i].expires)zones.splice(i,1);
-    zoneCache=zones.map(zone=>({zone,g:zoneGeometry(zone)})).filter(x=>x.g);
-    const root=el('zoneLayer');root.replaceChildren();
-    const v=map.visibleRange(),area=(v.c1-v.c0+1)*(v.r1-v.r0+1);
+  function drawZoneLayer(root,v){
+    root.replaceChildren();
+    const area=(v.c1-v.c0+1)*(v.r1-v.r0+1);
     for(const {zone:z,g} of zoneCache){
       const flags=z.field.flags,paths=[];
       if(area<=20000)for(let row=v.r0;row<=v.r1;row++)for(let col=v.c0;col<=v.c1;col++){const p={col,row};if(zoneHits(g,p))paths.push(map.shape(col,row));}
@@ -221,8 +219,13 @@
         if(flags.includes('damage'))root.append(svgNode('path',{...attrs,fill:'#d83b38','fill-opacity':.51,stroke:'#ac2525','stroke-width':.8}));
         if(flags.includes('cover'))root.append(svgNode('path',{...attrs,fill:flags.includes('damage')||flags.includes('effect')?'none':'#707070','fill-opacity':.55,stroke:'#4c4c4c','stroke-width':Math.max(1,settings.size*.055)}));
         if(flags.includes('difficult')){if(!flags.some(f=>f!=='difficult'))root.append(svgNode('path',{...attrs,fill:'#c28539','fill-opacity':.46}));root.append(svgNode('path',{...attrs,fill:'url(#terrainHatch)'}));}
-      }else if(area>20000&&g.element){const e=g.element;e.setAttribute('fill',flags.includes('damage')?'#d83b38':flags.includes('effect')?'#3d83d9':flags.includes('cover')?'#707070':'#c28539');e.setAttribute('fill-opacity','.4');root.append(e);}
+      }else if(area>20000&&g.element){const e=g.element.cloneNode();e.setAttribute('fill',flags.includes('damage')?'#d83b38':flags.includes('effect')?'#3d83d9':flags.includes('cover')?'#707070':'#c28539');e.setAttribute('fill-opacity','.4');root.append(e);}
     }
+  }
+  function refreshZones(){
+    for(let i=zones.length-1;i>=0;i--)if(zones[i].expires!==null&&round>=zones[i].expires)zones.splice(i,1);
+    zoneCache=zones.map(zone=>({zone,g:zoneGeometry(zone)})).filter(x=>x.g);
+    drawZoneLayer(el('zoneLayer'),map.visibleRange());
     const list=el('activeZones');list.replaceChildren();
     if(!zones.length)list.append(make('p','Nenhuma área de efeito ativa.','report-muted'));
     for(const z of zones){
@@ -381,5 +384,19 @@
   window.addEventListener('advanced-map-view',()=>{coverDraw();refreshZones();redraw();});
   window.addEventListener('advanced-map-tokens',()=>{refreshZones();map.drawMovementRange();redraw();});
   const prevReset=resetCombat;resetCombat=function(){zones.length=0;zoneCache=[];cancelCast();setCover(false);prevReset();refreshZones();};
-  window.AdvancedSpells={openPicker,cancelCast,setCover,areaDifficult,isCasting:()=>!!cast,isPainting:()=>coverMode,get zones(){return zones.map(z=>({...z}));}};refreshZones();
+  window.AdvancedViewerSpellLayers=function(target){
+    const coverLayer=target.querySelector('#coverLayer'),zoneLayer=target.querySelector('#zoneLayer');
+    const whole={c0:0,r0:0,c1:settings.cols-1,r1:settings.rows-1};
+    if(coverLayer)coverDraw(coverLayer,whole);
+    if(zoneLayer)drawZoneLayer(zoneLayer,whole);
+  };
+  function captureState(){return {cover:[...cover],zones,zoneSequence};}
+  function restoreState(state){
+    request++;pickerId=null;chosen=null;stroke=null;cancelCast();setCover(false);
+    cover.clear();for(const [cell,type] of state.cover)cover.set(cell,type);
+    zones.length=0;for(const zone of state.zones)zones.push(zone);
+    zoneSequence=state.zoneSequence;zoneCache=[];
+    // The map redraw refreshes geometry against the restored grid and token positions.
+  }
+  window.AdvancedSpells={captureState,restoreState,openPicker,cancelCast,setCover,areaDifficult,isCasting:()=>!!cast,isPainting:()=>coverMode,get zones(){return zones.map(z=>({...z}));}};refreshZones();
 })();
