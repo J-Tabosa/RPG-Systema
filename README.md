@@ -301,3 +301,37 @@ Desenvolvido por **J-Tabosa**.
 ⭐ Se o projeto foi útil para você, considere deixar uma estrela no repositório.
 
 </div>
+
+### Sala online do mapa
+
+No Combat Tracker Avançado, abra **Transmissão → Wi-Fi** e só compartilhe o código
+depois de o status mostrar **Sala online**. Mantenha a aba do mestre aberta. O
+jogador pode colar o código em **Painel do Jogador → Juntar-se à sala**. A opção
+**Local** continua independente e abre o mapa em outra janela do mesmo computador.
+
+O site é estático no GitHub Pages. O PeerJS Cloud localiza os participantes pelo
+código; o mapa viaja por um canal WebRTC entre os navegadores. Eles não precisam
+estar na mesma rede, mas algumas redes (inclusive móveis) exigem um
+[retransmissor TURN](https://peerjs.com/client/faq). O
+[TURN gratuito antigo do PeerJS foi descontinuado](https://github.com/orgs/peers/discussions/1172).
+
+Se o seu grupo precisar de um retransmissor:
+
+1. Configure um serviço TURN que você controla, preferencialmente também com
+   TLS/TCP na porta 443, para redes em que UDP não passa.
+2. Use um endpoint HTTPS que emita **credenciais temporárias** e retorne
+   um objeto no formato mostrado abaixo. Configure CORS com a origem do site,
+   controle de acesso adequado ao uso e limite de emissão. CORS sozinho não
+   controla o acesso ao endpoint. Guarde a chave de emissão no servidor.
+3. Coloque a URL desse endpoint em "iceServersUrl" no arquivo
+   [config/map-room.json](config/map-room.json), sem chaves ou tokens na URL.
+   Deixe o valor nulo se não houver retransmissor. Cada aparelho consulta o
+   endpoint antes da tentativa de conexão. Se ele falhar, a sala ainda tenta a
+   rota direta e indica o problema quando a rede exigir TURN.
+
+Exemplo de resposta (valores ilustrativos):
+
+    {"iceServers":[{"urls":["turns:turn.example.com:443?transport=tcp"],
+      "username":"usuario-temporario","credential":"senha-temporaria"}]}
+
+Testes de código, configuração e fragmentos: "node --test tests/map-room.test.cjs".

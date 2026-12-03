@@ -20,16 +20,18 @@
     field.value=api.format(code);const active=++session;join.disabled=true;field.disabled=true;say('Carregando serviço de conexão…');
     arm(active,30000,()=> 'Tempo limite ao conectar ao servidor de sinalização.');
     try{
-      const Peer=await api.loadPeer(),id=await api.peerId(code);if(active!==session)return;
+      const [Peer,id,net]=await Promise.all([api.loadPeer(),api.peerId(code),api.roomNetwork()]);if(active!==session)return;
       say('Conectando ao servidor de sinalização…');
-      const p=new Peer({debug:0});peer=p;
+      const p=new Peer(net.peerOptions);peer=p;
       p.on('open',()=>{
         if(active!==session||conn)return;
         say('Servidor conectado. Procurando o mestre e negociando WebRTC…');
         const c=p.connect(id,{reliable:true,serialization:'json',label:'rpg-map-v1'});if(!c){close('Não foi possível iniciar o canal de dados.');return;}conn=c;
-        arm(active,35000,()=> 'Tempo limite entre os aparelhos (WebRTC: '+api.connectionState(c)+'). Confira se a sala está online.');
-        api.watchConnection(c,(state,ice)=>{if(active!==session||c.open)return;say('Negociando conexão: '+state);if(ice==='failed')close('Falha ICE: não foi possível estabelecer uma rota entre os aparelhos.');});
-        let welcomed=false;
+        arm(active,35000,()=> 'Tempo limite entre os aparelhos ('+api.connectionState(c)+'). '+api.routeError(net));
+        api.watchConnection(c,(state,ice)=>{if(active!==session||c.open)return;say('Negociando conexão: '+state);if(ice==='failed')close(api.routeError(net));});
+        let welcomed=false,firstFrameUntil=0;
+        const waitForMap=()=>arm(active,Math.max(0,Math.min(25000,firstFrameUntil-Date.now())),()=>
+          'A sala abriu, mas o mapa não chegou. Confira o mapa no aparelho do mestre e tente novamente.');
         const receive=api.receiver(target,projection,()=>{
           if(active!==session)return;clearTimeout(deadline);deadline=null;
           if(!connected){connected=true;panel.hidden=true;controls.hidden=false;try{c.send({v:1,t:'ack',id:'first-frame'});}catch(e){console.warn(e);}}
@@ -40,16 +42,17 @@
           try{
             if(!welcomed){
               if(msg?.v!==1||msg.t!=='welcome')throw Error('Resposta de sala inválida.');
-              welcomed=true;clearTimeout(deadline);deadline=setTimeout(()=>{if(active===session&&!connected)close('O mapa não chegou. Tente novamente ou peça ao mestre uma imagem menor.');},180000);say('Sala encontrada. Recebendo o mapa…');return;
+              welcomed=true;firstFrameUntil=Date.now()+120000;waitForMap();say('Sala encontrada. Recebendo o mapa…');return;
             }
-            if(msg?.v===1&&msg.t==='notice'){if(!connected)say(String(msg.message||'Mapa indisponível.').slice(0,220));return;}
+            if(msg?.v===1&&msg.t==='notice'){if(!connected)close(String(msg.message||'Não foi possível preparar o mapa.').slice(0,220));return;}
             receive(msg);
+            if(!connected)waitForMap();
           }catch(e){try{if(c.open)c.send({v:1,t:'viewer-error',message:String(e.message).slice(0,160)});}catch(_){}close('Falha ao receber mapa: '+e.message);}
         });
         c.on('close',()=>{if(active===session)close('A sala foi encerrada ou a conexão caiu. Você pode conectar novamente.');});
         c.on('error',err=>{if(active===session)close('Erro no canal de dados: '+(err?.type||err?.message||'desconhecido')+' ('+api.connectionState(c)+').');});
       });
-      p.on('error',err=>{if(active===session&&!connected)close('Falha de sinalização: '+(err.type==='peer-unavailable'?'sala não encontrada ou indisponível':err.type||err.message||'erro de conexão'));});
+      p.on('error',err=>{if(active===session&&!connected)close(err.type==='peer-unavailable'?'Sala não encontrada. Confira o código e confirme que o mestre deixou a aba aberta.':'Falha de sinalização: '+(err.type||err.message||'erro de conexão'));});
       p.on('disconnected',()=>{if(active===session&&!connected)close('Sinalização desconectada. Tente novamente.');});
       p.on('close',()=>{if(active===session)close('Conexão encerrada.');});
     }catch(e){if(active===session)close(e.message);}

@@ -65,14 +65,14 @@
     }
     if(active===session&&current)for(const c of clients.values())void deliver(c,current);
   }
-  function incoming(conn,active){
+  function incoming(conn,active,net){
     if(active!==session||!ready||clients.size>=limit){conn.on('open',()=>conn.close());setTimeout(()=>conn.close(),5000);return;}
     const c={conn,session:active,authorized:false,sending:false,last:-1,known:new Set(),deadline:null};
     clients.set(conn,c);
     lastDiagnostic='Tentativa recebida: negociando conexão entre dispositivos.';status();
     c.deadline=setTimeout(()=>{if(!c.authorized){lastDiagnostic='Tempo limite na negociação ou autorização ('+api.connectionState(conn)+').';remove(c);}},35000);
     conn.on('open',()=>{if(active!==session||!clients.has(conn))return;lastDiagnostic='Canal de dados aberto; aguardando código.';status();});
-    api.watchConnection(conn,(state,ice)=>{if(active!==session||!clients.has(conn)||c.authorized)return;lastDiagnostic='Negociação WebRTC: '+state;status();if(ice==='failed'){lastDiagnostic='Falha ICE: rede não estabeleceu uma rota entre os aparelhos.';remove(c);}});
+    api.watchConnection(conn,(state,ice)=>{if(active!==session||!clients.has(conn)||c.authorized)return;lastDiagnostic='Negociação WebRTC: '+state;status();if(ice==='failed'){lastDiagnostic=api.routeError(net);remove(c);}});
     conn.on('data',msg=>{
       if(active!==session||!clients.has(conn))return;
       if(c.authorized){
@@ -111,10 +111,10 @@
       room=api.code();el('mapRoomCode').textContent=api.format(room);
       const link=new URL(viewerURL.href);link.hash=room;el('mapRoomLink').value=link.href;
       phase='Carregando conexão Wi-Fi…';status();
-      const Peer=await api.loadPeer();if(active!==session)return;
+      const [Peer,net]=await Promise.all([api.loadPeer(),api.roomNetwork()]);if(active!==session)return;
       phase='Conectando ao servidor de sinalização…';status();
       const id=await api.peerId(room);if(active!==session)return;
-      const p=new Peer(id,{debug:0});peer=p;
+      const p=new Peer(id,net.peerOptions);peer=p;
       p.on('open',()=>{
         if(active!==session)return;
         clearTimeout(deadline);deadline=null;
@@ -124,7 +124,7 @@
         observer.observe(source,{attributes:true,childList:true,characterData:true,subtree:true});
         timer=setInterval(pump,125);status();
       });
-      p.on('connection',conn=>incoming(conn,active));
+      p.on('connection',conn=>incoming(conn,active,net));
       p.on('disconnected',()=>{
         if(active!==session)return;
         if(!ready){fail('Servidor desconectado durante a criação da sala. Tente novamente.');return;}
