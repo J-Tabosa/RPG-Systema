@@ -26,6 +26,49 @@
     });
     return loading;
   }
+  // The default PeerJS TURN relays are retired. Override the bundled
+  // RTC configuration instead of advertising unreachable relay candidates.
+  const stun={urls:'stun:stun.l.google.com:19302'};
+  function iceOptions(value){
+    const iceServers=[stun];
+    if(!Array.isArray(value))throw Error('Lista de servidores inválida.');
+    for(const entry of value.slice(0,8)){
+      const urls=(Array.isArray(entry?.urls)?entry.urls:[entry?.urls]).filter(u=>
+        typeof u==='string'&&u.length<=300&&/^(?:stun:|turns?:)[a-z0-9.:[\]-]+(?::[0-9]+)?(?:\?transport=(?:udp|tcp))?$/i.test(u));
+      const direct=urls.filter(u=>/^stun:/i.test(u)),relay=urls.filter(u=>/^turns?:/i.test(u));
+      if(direct.length)iceServers.push({urls:direct});
+      if(relay.length&&typeof entry.username==='string'&&entry.username&&typeof entry.credential==='string'&&entry.credential)
+        iceServers.push({urls:relay,username:entry.username,credential:entry.credential});
+    }
+    return {peerOptions:{debug:0,config:{iceServers,sdpSemantics:'unified-plan'}},
+      hasRelay:iceServers.some(s=>s.username!==undefined)};
+  }
+  async function requestConfig(url){
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),3000);
+    try {
+      const response=await fetch(url,{signal:ctrl.signal,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+      if(!response.ok)throw Error('Configuração indisponível.');
+      return await response.json();
+    }finally{clearTimeout(timer);}
+  }
+  async function roomNetwork(){
+    const defaults=iceOptions([]);
+    let settings;
+    try{settings=await requestConfig(new URL('../config/map-room.json',root.location.href));}
+    catch(_){return defaults;}
+    if(!settings?.iceServersUrl)return defaults;
+    try{
+      const url=new URL(settings.iceServersUrl,root.location.href);
+      if(url.protocol!=='https:'||url.username||url.password||url.hash)throw Error('Endereço HTTPS inválido.');
+      const body=await requestConfig(url);
+      const data=iceOptions(body?.iceServers);
+      if(!data.hasRelay)throw Error('Nenhum TURN foi fornecido.');
+      return data;
+    }catch(_){return {...defaults,relayUnavailable:true};}
+  }
+  const routeError=(net)=>net.relayUnavailable?'Retransmissor (TURN) configurado, mas indisponível.':
+    net.hasRelay?'Não foi possível conectar nem pelo retransmissor (TURN).':
+      'Não foi possível ligar os aparelhos. Redes que bloqueiam a conexão direta precisam de um retransmissor (TURN).';
   const validAsset=s=>typeof s==='string'&&s.length<=ASSET_MAX&&/^data:image\/(?:png|jpeg|jpg|webp|gif|bmp|avif|svg\+xml);base64,[a-z0-9+/=\s]+$/i.test(s);
   const assetId=s=>typeof s==='string'&&/^a[1-9]\d{0,11}$/.test(s);
   function readData(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Falha ao ler imagem.'));r.readAsDataURL(blob);});}
@@ -143,6 +186,6 @@
     for(const event of ['iceconnectionstatechange','connectionstatechange','signalingstatechange'])pc.addEventListener(event,update);
     update();
   }
-  const api={connectionState,watchConnection,cleanCode,validCode,code,format,peerId,loadPeer,snapshotter,sendParts,assembler,receiver,validAsset,ASSET_MAX,FRAME_MAX,CHUNK};
+  const api={iceOptions,roomNetwork,routeError,connectionState,watchConnection,cleanCode,validCode,code,format,peerId,loadPeer,snapshotter,sendParts,assembler,receiver,validAsset,ASSET_MAX,FRAME_MAX,CHUNK};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RPGMapRoom=api;
 })(typeof window==='undefined'?globalThis:window);
