@@ -242,6 +242,14 @@
     if(el('reportModal').open)el('reportModal').close();
     el('freePlacement').checked=false;updateOverride();oldReset();
   };
-  window.AdvancedCombat={speed,maxSpeed,remaining,canMove,consume,fmt,action,chooseAction,recordAction,sizeName,sizeWidth,isFree:()=>override};
+  function captureState(){return {participants:[...participants],spent:[...spent],actions:[...actions],events,override};}
+  function restoreState(state){
+    participants.clear();for(const [id,p] of state.participants)participants.set(id,p);
+    spent.clear();for(const [id,value] of state.spent)spent.set(id,value);
+    actions.clear();for(const [id,value] of state.actions)actions.set(id,value);
+    events.length=0;for(const entry of state.events)events.push(entry);
+    pending=null;el('freePlacement').checked=state.override;updateOverride();
+  }
+  window.AdvancedCombat={captureState,restoreState,speed,maxSpeed,remaining,canMove,consume,fmt,action,chooseAction,recordAction,sizeName,sizeWidth,isFree:()=>override};
   sync();
 })();

@@ -1,0 +1,14 @@
+#tvMap{width:100%;height:100%;display:block;touch-action:none;user-select:none;cursor:grab}
+#tvMap.panning{cursor:grabbing}
+#tvMap .map-token text{pointer-events:none;fill:white;font-family:Georgia,serif;font-weight:700;text-anchor:middle;dominant-baseline:central}
+#tvMap .map-token .token-ring{stroke:#f9e9cc;stroke-width:1.6;filter:drop-shadow(0 1px 2px #0008)}
+#tvMap .map-token.active .token-ring{stroke:#ffc95b;stroke-width:3}
+#tvMap .map-token.selected .token-ring{stroke:#fff;stroke-width:3;stroke-dasharray:3 2}
+#tvMap .map-token.dead{opacity:.48}
+.map-view-controls{position:fixed;right:max(8px,env(safe-area-inset-right));left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;pointer-events:none;opacity:.75;transition:opacity .15s}
+.map-view-controls:hover,.map-view-controls:focus-within{opacity:1}
+.map-view-controls[hidden]{display:none}
+.map-view-controls button{pointer-events:auto;font:600 13px system-ui,sans-serif;min-width:40px;min-height:40px;padding:5px 10px;color:#eee;background:#181818ed;border:1px solid #9a8464;border-radius:6px;cursor:pointer}
+.map-view-controls button:disabled{opacity:.55;cursor:default}
+.map-view-controls button:focus-visible{outline:3px solid #e3c28c;outline-offset:2px}
+@media (pointer:coarse){.map-view-controls{opacity:1}.map-view-controls button{min-height:44px}}

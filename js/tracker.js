@@ -470,6 +470,12 @@ function importFicha(id, type) {
   const todas = loadAllFichas();
   const f = todas.find((x) => x.id === id);
   if (!f) return;
+  appendFichaCombatant(f, type);
+  refreshImportModalView();
+  render();
+}
+
+function appendFichaCombatant(f, type) {
   const hpMax = (f.combat?.find((x) => x.id === "hpmax") || { val: 20 }).val;
   const ca = (f.combat?.find((x) => x.id === "ca") || { val: 10 }).val;
   const init = (f.combat?.find((x) => x.id === "init") || { val: 0 }).val;
@@ -522,11 +528,10 @@ function importFicha(id, type) {
     fichaTheme: {colors:f.colors || {},bg:f.bg || null},
   });
 
+  const safe = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   addLog(
-    `📜 <em>${finalName}</em> importado (HP ${hpMax}, Init ${init}, Defesa ${ca})`
+    `📜 <em>${safe(finalName)}</em> importado (HP ${safe(hpMax)}, Init ${safe(init)}, Defesa ${safe(ca)})`
   );
-  refreshImportModalView();
-  render();
 }
 
 // Remover especificamente uma instância do modal através do botão "-"

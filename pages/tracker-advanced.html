@@ -7,7 +7,8 @@
     <link rel="icon" type="image/png" href="../favicon-systema.png?v=3">
     <link rel="stylesheet" href="../css/base.css" />
     <link rel="stylesheet" href="../css/tracker.css" />
-    <link rel="stylesheet" href="../css/tracker-advanced.css" />
+    <link rel="stylesheet" href="../css/tracker-advanced.css?v=17" />
+    <link rel="stylesheet" href="../css/tracker-advanced-encounter.css?v=17" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
@@ -43,6 +44,7 @@
             <i class="ti ti-arrows-sort" aria-hidden="true"></i>
           </button>
           <button class="btn sm primary header-icon-action" id="finishCombat" type="button" title="Encerrar combate / relatório" aria-label="Encerrar combate / relatório" disabled><i class="ti ti-chart-bar" aria-hidden="true"></i></button>
+          <button class="btn sm" id="combatSavesOpen" type="button" title="Salvar ou retomar combate"><i class="ti ti-device-floppy" aria-hidden="true"></i> Combates salvos</button>
           <button class="btn sm danger" onclick="confirmResetCombat()">
             <i class="ti ti-refresh"></i> Resetar
           </button>
@@ -223,6 +225,7 @@
           </div>
         </div>
 
+        <button class="btn" id="openEncounterPlanner" type="button"><i class="ti ti-swords" aria-hidden="true"></i> Preparar encontro</button>
         <details class="advanced-add panel-right"><summary>Adicionar combatentes</summary>
           <div class="panel-title">Adicionar</div>
           <button
@@ -458,6 +461,36 @@
       </div>
     </div>
 
+    <dialog id="encounterPlanner" class="advanced-dialog report-dialog encounter-dialog" aria-labelledby="encounterTitle">
+      <h2 id="encounterTitle">Preparar encontro</h2>
+      <p class="report-muted">Monte um grupo de inimigos e salve-o neste navegador para usar em outras sessões.</p>
+      <div class="encounter-pair">
+        <label>Encontro salvo<select id="encounterPresets"><option value="">Novo encontro</option></select></label>
+        <label>Nome do encontro<input id="encounterName" maxlength="80" placeholder="Ex.: Emboscada no cânion"></label>
+      </div>
+      <div class="encounter-pair">
+        <section>
+          <label>Buscar no bestiário<input type="search" id="encounterSearch" placeholder="Nome ou coleção"></label>
+          <label>Coleção<select id="encounterCollection"><option value="">Todas as coleções</option></select></label>
+          <div id="encounterResults" class="encounter-list"></div>
+        </section>
+        <section>
+          <h3>Inimigos selecionados</h3>
+          <div id="encounterSelected" class="encounter-list"></div>
+        </section>
+      </div>
+      <label>Níveis dos jogadores (separados por vírgula)<input id="encounterParty" placeholder="Ex.: 4, 4, 4, 5"></label>
+      <button class="btn sm" type="button" id="encounterUseParty">Usar jogadores do tracker</button>
+      <p id="encounterDifficulty" role="status" aria-live="polite"></p>
+      <p class="report-muted">O ND do combate indica o nível recomendado dos personagens, mantendo a quantidade de jogadores que você informou. O sistema busca o primeiro nível em que a luta cabe no orçamento de um encontro Difícil, pelas <a href="https://www.dndbeyond.com/sources/dnd/basic-rules-2014/building-combat-encounters" target="_blank" rel="noopener noreferrer">regras de D&amp;D 5e (2014)</a>. É uma estimativa, não uma média dos NDs dos monstros.</p>
+      <p id="encounterFeedback" role="status"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="closeEncounter">Fechar</button>
+        <button type="button" class="btn danger" id="deleteEncounter" hidden>Excluir salvo</button>
+        <button type="button" class="btn" id="saveEncounter">Salvar encontro</button>
+        <button type="button" class="btn primary" id="startEncounter">Adicionar ao combate</button>
+      </div>
+    </dialog>
     <dialog id="sourceModal" class="advanced-dialog" aria-labelledby="sourceTitle">
       <h3 id="sourceTitle">Quem causou o dano?</h3>
       <p id="sourceDesc"></p>
@@ -480,15 +513,35 @@
 <dialog id="quickCombatModal" class="advanced-dialog quick-combat-dialog"><form id="quickCombatForm"><h3 id="quickCombatTitle"></h3><p class="report-muted" id="quickCombatHint"></p><label id="quickSourceLabel">Origem<select id="quickSource"></select></label><label id="quickAmountLabel">Quantidade<input type="number" id="quickAmount" inputmode="numeric" min="1" step="1" required></label><div class="modal-actions"><button type="button" class="btn" id="quickCombatCancel">Cancelar</button><button type="submit" class="btn primary" id="quickCombatApply">Confirmar</button></div></form></dialog>
 <dialog id="quickEffectsModal" class="advanced-dialog quick-combat-dialog"><form id="quickEffectsForm"><h3 id="quickEffectsTitle">Efeitos</h3><p class="report-muted">Marque os efeitos ativos. Desmarque para removê-los.</p><div id="quickEffectsList" class="quick-effects-list"></div><details class="quick-turn-actions"><summary>Ações de movimento e defesa</summary><div id="quickTurnActions"></div></details><div class="modal-actions"><button type="button" class="btn" id="quickEffectsCancel">Cancelar</button><button type="submit" class="btn primary">Aplicar efeitos</button></div></form></dialog>
     
+    <dialog id="combatSavesDialog" class="advanced-dialog" aria-labelledby="combatSavesTitle">
+      <h3 id="combatSavesTitle">Combates salvos</h3>
+      <p class="report-muted">Os arquivos ficam neste navegador. Retomar um combate não altera as fichas; espaços de magia e usos já registrados nelas continuam como estão.</p>
+      <form id="combatSavesForm">
+        <label for="combatSavesName">Nome para uma nova cópia</label>
+        <input id="combatSavesName" type="text" maxlength="100" required class="combat-saves-field">
+        <div class="modal-actions"><button id="combatSavesSave" type="submit" class="btn sm primary">Salvar combate atual</button></div>
+      </form>
+      <hr class="combat-saves-divider">
+      <label for="combatSavesList">Escolher combate salvo</label>
+      <select id="combatSavesList" size="4" class="combat-saves-field"></select>
+      <p id="combatSavesStatus" role="status" class="report-muted"></p>
+      <div class="modal-actions combat-saves-actions">
+        <button id="combatSavesClose" class="btn sm" type="button">Fechar</button>
+        <button id="combatSavesUpdate" class="btn sm" type="button">Atualizar salvo</button>
+        <button id="combatSavesRestore" class="btn sm primary" type="button">Retomar</button>
+      </div>
+    </dialog>
     <script src="../js/catalogo.js"></script>
-    <script src="../js/tracker.js"></script>
+    <script src="../js/tracker.js?v=17"></script>
     <script src="../js/tracker-portraits.js"></script>
-    <script src="../js/tracker-advanced-combat.js"></script>
-    <script src="../js/tracker-advanced.js"></script>
+    <script src="../js/tracker-advanced-combat.js?v=17"></script>
+    <script src="../js/tracker-advanced.js?v=17"></script>
     <script src="../js/monster-effects.js"></script>
-    <script src="../js/tracker-advanced-spells.js"></script>
+    <script src="../js/tracker-advanced-spells.js?v=17"></script>
     <script src="../js/tracker-advanced-ui.js"></script>
-    <script src="../js/tracker-map-tv.js?v=15"></script>
+    <script src="../js/tracker-advanced-saves.js?v=17"></script>
+    <script src="../js/tracker-advanced-encounter.js?v=19"></script>
+    <script src="../js/tracker-map-tv.js?v=17"></script>
     <script src="../js/tracker-map-room-core.js?v=16"></script>
     <script src="../js/tracker-map-room-host.js?v=16"></script>
   <script src="../js/navigation.js"></script>

@@ -198,6 +198,35 @@
     el('terrainCount').textContent=terrain.size+' células difíceis';
     el('terrainClear').disabled=!terrain.size;
   }
+  // The master's SVG uses viewport culling. Rebuild just those layers for
+  // the shared scene, so a viewer can pan to cells outside the master's camera.
+  let viewerClipKey='',viewerClip='';
+  window.AdvancedViewerLayers=function(target){
+    const {w,h}=bounds(),{type,cols,rows,size:s}=settings,r=s/Math.sqrt(3);
+    const key=[type,cols,rows,s].join(',');
+    if(key!==viewerClipKey){
+      viewerClipKey=key;
+      viewerClip='M0 0H'+w+'V'+h+'H0Z';
+      if(type==='hex'&&cols+rows<=5000){
+        const edges=[];
+        if(cols>2&&rows>2)edges.push('M'+s+' '+r+'H'+((cols-.5)*s)+'V'+(h-r)+'H'+s+'Z');
+        for(let row=0;row<rows;row++){
+          if(row===0||row===rows-1||cols<=2)for(let col=0;col<cols;col++)edges.push(shape(col,row));
+          else edges.push(shape(0,row),shape(cols-1,row));
+        }
+        viewerClip=edges.join(' ');
+      }
+    }
+    const paths=[];
+    for(const k of terrain){const [col,row]=k.split(',').map(Number);if(inside(col,row))paths.push(shape(col,row));}
+    const d=paths.join(' ');
+    target.querySelector('#mapClipShape')?.setAttribute('d',viewerClip);
+    target.querySelector('#terrainFill')?.setAttribute('d',d);
+    target.querySelector('#terrainTexture')?.setAttribute('d',d);
+    target.querySelector('#gridPatternLines')?.setAttribute('stroke-width',String(s*.022));
+    target.querySelector('#gridLines')?.removeAttribute('display');
+    window.AdvancedViewerSpellLayers?.(target);
+  };
   function drawGrid() {
     ensureGridFits();
     const {w,h}=bounds(),s=settings.size;
@@ -470,7 +499,7 @@
     if(version!==loadVersion){URL.revokeObjectURL(url);return;}
     if(image)URL.revokeObjectURL(image.url);
     const {w,h}=bounds();
-    image={url,w:img.naturalWidth,h:img.naturalHeight,x:0,y:0,scale:clamp(Math.min(w/img.naturalWidth,h/img.naturalHeight),.01,10)};
+    image={url,blob:file,w:img.naturalWidth,h:img.naturalHeight,x:0,y:0,scale:clamp(Math.min(w/img.naturalWidth,h/img.naturalHeight),.01,10)};
     if(el('imageAutoGrid').checked){image.scale=1;fitGridToImage();}else drawImage();imageControls();setAlign(false);
   });
   el('mapRemove').addEventListener('click',()=>{
@@ -639,6 +668,27 @@
   window.addEventListener('tracker-portraits-ready',drawTokens);
   window.addEventListener('advanced-movement-change',()=>{lastMove='';updateStatus();drawMovementRange();});
   drawGrid();
-  window.AdvancedMap={settings,positions,center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;},get pinching(){return pinchLock;},zoomTo,setAlign,paintManual,refreshTerrain,drawMovementRange,reachable,neighbors};
+  function captureState(){
+    const savedImage=image?{blob:image.blob,w:image.w,h:image.h,x:image.x,y:image.y,scale:image.scale}:null;
+    return {settings:{...settings},camera:{...camera},positions:[...positions],terrain:[...terrain],image:savedImage,
+      gridColor:el('gridColor').value,imageAutoGrid:el('imageAutoGrid').checked};
+  }
+  function restoreState(state){
+    const restoredImage=state.image?{...state.image,url:URL.createObjectURL(state.image.blob)}:null;
+    ++loadVersion; // Ignore any pending decode for the map being replaced.
+    if(image)URL.revokeObjectURL(image.url);
+    image=restoredImage;
+    if(drag&&svg.hasPointerCapture(drag.pointer))svg.releasePointerCapture(drag.pointer);
+    drag=null;selected=null;rangeSelected=false;lastMove='';svg.classList.remove('panning');
+    Object.assign(settings,state.settings);Object.assign(camera,state.camera);
+    settings.zoom=clamp(settings.zoom,minZoom(),4);
+    positions.clear();for(const [id,p] of state.positions)positions.set(id,p);
+    terrain.clear();for(const key of state.terrain)terrain.add(key);
+    for(const [input,value] of Object.entries({gridType:settings.type,gridCols:settings.cols,gridRows:settings.rows,
+      gridSize:settings.size,gridMeters:settings.meters,gridColor:state.gridColor}))el(input).value=value;
+    el('imageAutoGrid').checked=state.imageAutoGrid;
+    setAlign(false);setTool('move');imageControls();drawGrid();
+  }
+  window.AdvancedMap={captureState,restoreState,settings,positions,center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;},get pinching(){return pinchLock;},zoomTo,setAlign,paintManual,refreshTerrain,drawMovementRange,reachable,neighbors};
   requestAnimationFrame(fit);
 })();
