@@ -930,6 +930,7 @@ function renderWorkspaceSessao(c) {
         </div>
       </div>
 
+      <section id="sceneList" style="border:1px solid var(--border);padding:12px;border-radius:8px;"><strong>Cenários da sessão</strong><button class="btn sm" style="margin-left:8px" onclick="criarCenarioSessao()">+ Criar cenário</button><div style="display:grid;gap:6px;margin-top:8px;">${(s.cenarios||[]).map((scene,i)=>`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><strong>${String(scene.nome).replace(/[&<>"\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","\x27":"&#39;"}[c]))}</strong><button class="btn sm" onclick="abrirCenarioSessao(${i},'prepare')">Editar</button><button class="btn sm primary" onclick="abrirCenarioSessao(${i},'run')">Jogar / continuar</button><button class="btn sm" onclick="excluirCenarioSessao(${i})">Excluir</button></div>`).join("")}</div></section>
       <!-- BARRA DE FERRAMENTAS DO EDITOR ENRIQUECIDO -->
       <div class="campaign-editor-toolbar" onmousedown="salvarSelecaoEditor()">
         <div class="editor-tool-group editor-tool-selects">
@@ -1572,3 +1573,8 @@ function fecharModal(id) {
 document.addEventListener("DOMContentLoaded", () => {
   initCampanhas();
 });
+
+function sessaoCenariosAtual(){return getCampanhaAtiva()?.sessoes.find(x=>x.id===sessaoAtivaId);}
+function criarCenarioSessao(){const s=sessaoCenariosAtual();if(!s)return;const nome=prompt("Nome do cenário:");if(!nome?.trim())return;(s.cenarios||=[]).push({id:uid(),nome:nome.trim()});saveCampanhas();abrirCenarioSessao(s.cenarios.length-1,"prepare");}
+function abrirCenarioSessao(i,mode){const scene=sessaoCenariosAtual()?.cenarios?.[i];if(scene)location.href="tracker-advanced.html?"+new URLSearchParams({scene:scene.id,mode});}
+function excluirCenarioSessao(i){const s=sessaoCenariosAtual();if(!s||!confirm("Excluir este cenário da sessão?"))return;s.cenarios.splice(i,1);saveCampanhas();selecionarSessao(sessaoAtivaId);}
