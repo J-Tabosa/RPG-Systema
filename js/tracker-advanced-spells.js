@@ -132,7 +132,7 @@
   function paint(p,prev){
     if(!p)return;
     const type=Number(el('coverType').value),erase=el('brushErase').checked;
-    const change=c=>{if(!map.inside(c.col,c.row))return;const k=key(c);if(el('brushDifficult').checked)map.paintManual(c,erase);if(el('brushCover').checked){if(erase)cover.delete(k);else cover.set(k,type);}};
+    const change=c=>{if(!map.inside(c.col,c.row))return;const k=key(c);if(el('brushFog')?.checked)map.setFogCell(c,!erase);if(el('brushDifficult').checked)map.paintManual(c,erase);if(el('brushCover').checked){if(erase)cover.delete(k);else cover.set(k,type);}};
     if(prev)map.routeCells(prev,p,change);else change(p);
     coverDraw();map.refreshTerrain();
   }
@@ -381,5 +381,5 @@
   window.addEventListener('advanced-map-view',()=>{coverDraw();refreshZones();redraw();});
   window.addEventListener('advanced-map-tokens',()=>{refreshZones();map.drawMovementRange();redraw();});
   const prevReset=resetCombat;resetCombat=function(){zones.length=0;zoneCache=[];cancelCast();setCover(false);prevReset();refreshZones();};
-  window.AdvancedSpells={openPicker,cancelCast,setCover,areaDifficult,isCasting:()=>!!cast,isPainting:()=>coverMode,get zones(){return zones.map(z=>({...z}));}};refreshZones();
+  window.AdvancedSpells={snapshotTerrain:()=>({cover:[...cover],zones:structuredClone(zones)}),restoreTerrain(state){cover.clear();for(const [k,v] of state?.cover||[])cover.set(k,v);zones.splice(0,zones.length,...(state?.zones||[]));coverDraw();refreshZones();},openPicker,cancelCast,setCover,areaDifficult,isCasting:()=>!!cast,isPainting:()=>coverMode,get zones(){return zones.map(z=>({...z}));}};refreshZones();
 })();
