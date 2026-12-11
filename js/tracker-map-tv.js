@@ -13,13 +13,14 @@
       wanted.set(a.name,a.value);
     }
     // At overview zoom, the original hides the grid through an inline display rule.
+    if(from.id==='fogLayer')wanted.set('opacity','1');
     if(from.style?.display==='none')wanted.set('display','none');
     for(const a of Array.from(to.attributes))if(!wanted.has(a.name))to.removeAttribute(a.name);
     for(const [k,v] of wanted)if(to.getAttribute(k)!==v)to.setAttribute(k,v);
   }
   function copyChildren(from,to){
     // No tooltips or accessibility labels from tokens: those contain private HP.
-    const children=Array.from(from.children).filter(n=>n.namespaceURI===NS&&tags.has(n.localName));
+    const children=Array.from(from.children).filter(n=>n.namespaceURI===NS&&tags.has(n.localName)&&n.getAttribute('data-fog-hidden')!=='true');
     for(let i=0;i<children.length;i++){
       const src=children[i];let dst=to.children[i];
       if(!dst||dst.localName!==src.localName||dst.namespaceURI!==NS){
