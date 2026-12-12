@@ -1124,6 +1124,7 @@ function toggleAllSpellFolders(openState) {
 function uploadAvatar(event) {
   const file = event.target.files[0];
   if (!file) return;
+  try{RPGSecurity.imageFile(file);}catch(err){alert(err.message);return;}
   const reader = new FileReader();
   reader.onload = async function (e) {
     const f = getFicha();
@@ -1146,6 +1147,7 @@ async function removeAvatar() {
 function uploadFullBody(event) {
   const file = event.target.files[0];
   if (!file) return;
+  try{RPGSecurity.imageFile(file);}catch(err){alert(err.message);return;}
   const reader = new FileReader();
   reader.onload = async function (e) {
     const f = getFicha();
