@@ -13,7 +13,7 @@
       wanted.set(a.name,a.value);
     }
     // At overview zoom, the original hides the grid through an inline display rule.
-    if(from.id==='fogLayer'){wanted.set('opacity','1');wanted.set('fill','url(#rpgFogTexture)');}
+    if(from.id==='fogLayer'){wanted.set('opacity','1');wanted.set('fill','#101217');}
     if(from.style?.display==='none')wanted.set('display','none');
     for(const a of Array.from(to.attributes))if(!wanted.has(a.name))to.removeAttribute(a.name);
     for(const [k,v] of wanted)if(to.getAttribute(k)!==v)to.setAttribute(k,v);
@@ -38,28 +38,55 @@
   function syncMap(source,target){
     const view=source.getAttribute('viewBox');
     if(view&&target.getAttribute('viewBox')!==view)target.setAttribute('viewBox',view);
+    const savedDefs=Array.from(target.querySelectorAll('defs > [id^="rpgFog"]'));
+    const savedDecor=target.querySelector('#rpgFogDecor');
+    for(const n of savedDefs)n.remove();if(savedDecor)savedDecor.remove();
     copyChildren(source,target);
     if(!target.querySelector('#fogLayer'))return;
-    // Opaque procedural cloud texture: never reveal the underlying map.
+    // Keep a solid mask; animate only decorative clouds above it.
+    const fog=target.querySelector('#fogLayer'),d=fog.getAttribute('d')||'';
+    if(!d)return;
     let defs=target.querySelector('defs');
     if(!defs){defs=target.ownerDocument.createElementNS(NS,'defs');target.prepend(defs);}
-    if(defs.querySelector('#rpgFogTexture'))return;
+    if(savedDefs.length&&savedDecor){defs.append(...savedDefs);for(const p of savedDecor.children)p.setAttribute('d',d);fog.after(savedDecor);return;}
     const make=(tag,attrs)=>{const n=target.ownerDocument.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
+    // Local rendering only; these generated nodes are stripped and rebuilt by the receiver.
     const pattern=make('pattern',{id:'rpgFogTexture',patternUnits:'userSpaceOnUse',width:256,height:256});
-    pattern.append(make('rect',{width:256,height:256,fill:'#101217'}));
     let seed=721;
     const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-    for(let i=0;i<32;i++){
-      const x=random()*256,y=random()*256,r=24+random()*65;
-      for(const dx of [-256,0,256])for(const dy of [-256,0,256]){
-        const id='rpgFogCloud'+i;
-        pattern.append(make('circle',{cx:x+dx,cy:y+dy,r,fill:'url(#'+id+')'}));
-      }
-      const gradient=make('radialGradient',{id:'rpgFogCloud'+i});
-      gradient.append(make('stop',{offset:'0%', 'stop-color':i%3===0?'#78818d':'#444b56','stop-opacity':'.24'}),make('stop',{offset:'100%','stop-color':'#444b56','stop-opacity':'0'}));
+    for(let i=0;i<18;i++){
+      const x=random()*256,y=random()*256,r=32+random()*75,id='rpgFogCloud'+i;
+      const gradient=make('radialGradient',{id});
+      gradient.append(make('stop',{offset:'0%','stop-color':i%3===0?'#a0a9b5':'#697583','stop-opacity':'.32'}),make('stop',{offset:'100%','stop-color':'#697583','stop-opacity':'0'}));
       defs.append(gradient);
+      for(const dx of [-256,0,256])for(const dy of [-256,0,256])pattern.append(make('circle',{cx:x+dx,cy:y+dy,r,fill:'url(#'+id+')'}));
     }
     defs.append(pattern);
+    const second=make('pattern',{id:'rpgFogTexture2',patternUnits:'userSpaceOnUse',width:256,height:256});
+    for(const c of pattern.children)second.append(c.cloneNode(true));
+    defs.append(second);
+    pattern.append(make('animateTransform',{attributeName:'patternTransform',type:'translate',from:'0 0',to:'256 256',dur:'24s',repeatCount:'indefinite'}));
+    second.append(make('animateTransform',{attributeName:'patternTransform',type:'translate',from:'0 0',to:'-256 256',dur:'37s',repeatCount:'indefinite'}));
+    const filter=make('filter',{id:'rpgFogEdgeFilter',x:'-25%',y:'-25%',width:'150%',height:'150%'});
+    filter.append(make('feTurbulence',{type:'fractalNoise',baseFrequency:'.035',numOctaves:'3',seed:'7',result:'noise'}),make('feDisplacementMap',{in:'SourceGraphic',in2:'noise',scale:'17',xChannelSelector:'R',yChannelSelector:'G'}),make('feGaussianBlur',{stdDeviation:'3'}));
+    defs.append(filter);
+    const decor=make('g',{id:'rpgFogDecor','pointer-events':'none'});
+    decor.append(make('path',{id:'rpgFogEdge',d,fill:'none',stroke:'#65717d','stroke-width':'13','stroke-opacity':'.5',filter:'url(#rpgFogEdgeFilter)'}),make('path',{id:'rpgFogDriftA',d,fill:'url(#rpgFogTexture)','fill-rule':'evenodd'}),make('path',{id:'rpgFogDriftB',d,fill:'url(#rpgFogTexture2)','fill-rule':'evenodd',opacity:'.65'}));
+    fog.after(decor);
+    const doc=target.ownerDocument;
+    if(doc.head&&!doc.getElementById('rpgFogAnimationCSS')){
+      const style=doc.createElement('style');style.id='rpgFogAnimationCSS';
+      style.textContent=`
+        #rpgFogTexture{animation:rpgFogDriftA 24s linear infinite}
+        #rpgFogTexture2{animation:rpgFogDriftB 37s linear infinite}
+        #rpgFogEdge{animation:rpgFogBreathe 6s ease-in-out infinite alternate}
+        @keyframes rpgFogDriftA{from{transform:translate(0,0)}to{transform:translate(256px,256px)}}
+        @keyframes rpgFogDriftB{from{transform:translate(0,0)}to{transform:translate(-256px,256px)}}
+        @keyframes rpgFogBreathe{from{stroke-width:8;stroke-opacity:.28}to{stroke-width:21;stroke-opacity:.62}}
+        @media(prefers-reduced-motion:reduce){#rpgFogTexture,#rpgFogTexture2,#rpgFogEdge{animation:none}}
+      `;doc.head.append(style);
+    }
+
   }
   // Pure DOM projection is separately testable without opening windows.
   if(typeof module!=='undefined'&&module.exports){module.exports={syncMap,copyChildren,safeImage};return;}
