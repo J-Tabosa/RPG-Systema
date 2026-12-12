@@ -27,7 +27,7 @@
         if(active!==session||conn)return;
         say('Servidor conectado. Procurando o mestre e negociando WebRTC…');
         const c=p.connect(id,{reliable:true,serialization:'json',label:'rpg-map-v1'});if(!c){close('Não foi possível iniciar o canal de dados.');return;}conn=c;
-        arm(active,35000,()=> 'Tempo limite entre os aparelhos ('+api.connectionState(c)+'). '+api.routeError(net));
+        arm(active,60000,()=> 'Tempo limite entre os aparelhos ('+api.connectionState(c)+'). '+api.routeError(net));
         api.watchConnection(c,(state,ice)=>{if(active!==session||c.open)return;say('Negociando conexão: '+state);if(ice==='failed')close(api.routeError(net));});
         let welcomed=false,firstFrameUntil=0;
         const waitForMap=()=>arm(active,Math.max(0,Math.min(25000,firstFrameUntil-Date.now())),()=>
