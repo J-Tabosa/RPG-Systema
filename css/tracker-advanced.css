@@ -302,3 +302,7 @@ body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-s
 #mapRoomLink{flex:1;min-width:80px;width:120px;max-width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:6px 8px;font:inherit}
 #mapPanel-transmission .transmission-room>small{flex-basis:100%}
 @media(max-width:600px){#mapPanel-transmission .transmission-status{flex-basis:100%}.transmission-link-group{min-width:0;flex-basis:100%}.transmission-code-group{width:100%}}
+
+/* Independent fog controls; checkbox sizing must not shrink range inputs. */
+.map-tools .brush-check input[type=range]{width:100px;height:19px;min-width:72px}.map-tools .brush-check output{min-width:35px;font-variant-numeric:tabular-nums}.map-tools .brush-check:has(input[type=range]){flex-wrap:wrap}
+#scenePickerList details{border:1px solid var(--border);border-radius:5px;padding:3px;background:var(--card)}#scenePickerList details>div{padding-bottom:5px}#scenePickerList button{white-space:normal;overflow-wrap:anywhere}

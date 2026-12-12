@@ -15,7 +15,7 @@
   button.addEventListener('click',fullscreen);
   document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();fullscreen();}});
   function disconnected(){
-    svg.replaceChildren();status.hidden=false;status.textContent='Transmissão encerrada.\nAbra novamente pelo Combat Tracker Avançado.';
+    svg.replaceChildren();const cameraControls=document.getElementById('viewerCameraControls');if(cameraControls)cameraControls.style.display='none';status.hidden=false;status.textContent='Transmissão encerrada.\nAbra novamente pelo Combat Tracker Avançado.';
   }
   // The master writes only the sanitized SVG into this same-origin document.
   window.addEventListener('message',e=>{

@@ -1,12 +1,32 @@
 /* Mapa tático: extensão exclusiva do tracker avançado. O motor original continua responsável pelo combate. */
 (function () {
   'use strict';
+  function gridSteps(a,b,type){
+    if(type==='square')return Math.max(Math.abs(a.col-b.col),Math.abs(a.row-b.row));
+    const q=p=>p.col-(p.row-(p.row&1))/2;
+    const dq=q(a)-q(b),dr=a.row-b.row;
+    return (Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2;
+  }
+  function revealFogCells(fog,fogAll,origins,settings){
+    let changed=false;
+    for(const origin of origins)for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
+      const p={col:origin.col+dc,row:origin.row+dr};
+      if(p.col<0||p.row<0||p.col>=settings.cols||p.row>=settings.rows||gridSteps(origin,p,settings.type)>2)continue;
+      const key=p.col+','+p.row;
+      if(fogAll!==fog.has(key)){if(fogAll)fog.add(key);else fog.delete(key);changed=true;}
+    }
+    return changed;
+  }
+  if(typeof module!=='undefined'&&module.exports){module.exports={gridSteps,revealFogCells};return;}
   const el = id => document.getElementById(id);
   const svg = el('battleMap'), viewport = el('mapViewport');
   if (!svg || !viewport) return;
   const NS = 'http://www.w3.org/2000/svg';
   const positions = new Map(), terrain=new Set();
   const fog=new Set(); let fogAll=false;
+  // Optional fields only: old scenarios retain their original appearance.
+  const fogStyle={tone:0,opacity:100,autoReveal:true};
+  let preparingScene=new URLSearchParams(location.search).get('mode')==='prepare';
   const camera={x:0,y:0};
   let tool='move';
   const rules=window.AdvancedCombat;
@@ -68,12 +88,7 @@
     }
     return best;
   }
-  function steps(a,b) {
-    if(settings.type==='square')return Math.max(Math.abs(a.col-b.col),Math.abs(a.row-b.row));
-    const q = p => p.col-(p.row-(p.row&1))/2;
-    const dq=q(a)-q(b), dr=a.row-b.row;
-    return (Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2;
-  }
+  function steps(a,b){return gridSteps(a,b,settings.type);}
   const cellKey=p=>p.col+','+p.row;
   function routeCells(a,b,visit){
     const n=steps(a,b);
@@ -192,7 +207,7 @@
     const {c0,c1,r0,r1}=visibleRange(),paths=[];
     for(const key of terrain){
       const [col,row]=key.split(',').map(Number);
-      if(col>=c0&&col<=c1&&row>=r0&&row<=r1)paths.push(shape(col,row));
+      if(inside(col,row))paths.push(shape(col,row));
     }
     const d=paths.join(' ');
     el('terrainFill').setAttribute('d',d);el('terrainTexture').setAttribute('d',d);
@@ -200,6 +215,24 @@
     el('terrainClear').disabled=!terrain.size;
   }
   let fogDirty=true, fogGeometry='';
+  function updateFogStyle(){
+    const layer=el('fogLayer');if(!layer)return;
+    const shade=Math.round(fogStyle.tone*2.55),hex=shade.toString(16).padStart(2,'0');
+    const color='#'+hex.repeat(3);
+    layer.setAttribute('fill',color);
+    layer.setAttribute('opacity',String(.35*fogStyle.opacity/100));
+    layer.setAttribute('data-fog-tone',String(fogStyle.tone));
+    layer.setAttribute('data-fog-opacity',String(fogStyle.opacity));
+    for(const [id,key] of [['fogTone','tone'],['fogOpacity','opacity']]){
+      if(el(id))el(id).value=fogStyle[key];
+      if(el(id+'Value'))el(id+'Value').textContent=fogStyle[key]+'%';
+    }
+    if(el('fogAutoReveal'))el('fogAutoReveal').checked=fogStyle.autoReveal;
+  }
+  function revealNear(id,p=positions.get(id)){
+    if(preparingScene||!fogStyle.autoReveal||!combatants.some(c=>c.id===id&&c.type==='player'&&!c.dead&&Number(c.hpCur)>0))return;
+    if(revealFogCells(fog,fogAll,footprint(id,p),settings))fogDirty=true;
+  }
   function drawFog(){
     const layer=el('fogLayer'); if(!layer)return;
     const geometry=[settings.type,settings.cols,settings.rows,settings.size].join(':');
@@ -360,7 +393,7 @@
     if(!selected||!rangeSelected||tool!=='move'||align||window.AdvancedSpells?.isCasting()||window.AdvancedSpells?.isPainting())return;
     const reach=reachable(selected);if(!reach)return;
     const v=visibleRange(),paths=[];
-    for(const k of reach.costs.keys()){const [col,row]=k.split(',').map(Number);if(col>=v.c0&&col<=v.c1&&row>=v.r0&&row<=v.r1)paths.push(shape(col,row));}
+    for(const k of reach.costs.keys()){const [col,row]=k.split(',').map(Number);if(inside(col,row))paths.push(shape(col,row));}
     if(paths.length)root.append(node('path',{d:paths.join(' '),fill:'#4a9c2e','fill-opacity':.13,stroke:'#388442','stroke-opacity':.75,'stroke-width':Math.max(.75,settings.size*.025)}));
   }
   function paintManual(p,erase){
@@ -388,12 +421,15 @@
     const old=positions.get(id);if(!old||!p)return;
     if(!fitsToken(id,p)){lastMove='A criatura não cabe nessa posição.';drawTokens();return;}
     let {n,cost,difficult}=movementCost(id,old,p);
-    const reach=reachable(id),units=reach?.costs.get(cellKey(p));
-    if(units!==undefined){let count=0,at=p;while(cellKey(at)!==cellKey(old)){at=reach.parents.get(cellKey(at));if(!at)break;count++;}n=count;cost=units*settings.meters;difficult=units-count;}
+    const reach=reachable(id),units=reach?.costs.get(cellKey(p)),trail=[];
+    if(units!==undefined){let count=0,at=p;while(cellKey(at)!==cellKey(old)){trail.push(at);at=reach.parents.get(cellKey(at));if(!at)break;count++;}n=count;cost=units*settings.meters;difficult=units-count;}
     selected=id;
     const blocked=rules.canMove(id,cost);
     if(blocked){lastMove=blocked;drawTokens();return;}
     positions.set(id,{col:p.col,row:p.row});
+    if(trail.length)for(const step of trail)revealNear(id,step);
+    else if(steps(old,p)<=2000)routeCells(old,p,step=>revealNear(id,step));
+    revealNear(id);
     rules.consume(id,cost);
     lastMove=n+' célula'+(n===1?'':'s')+' / '+rules.fmt(cost)+' m'+(rules.isFree()?' (reposicionamento livre)':' gastos')+(difficult?' · '+difficult+' célula(s) de terreno difícil':'');
     drawTokens();
@@ -411,6 +447,7 @@
       blocked=rules.canMove(state.id,cost);
       if(blocked)return false;
       positions.set(state.id,{col:next.col,row:next.row});
+      revealNear(state.id);
       rules.consume(state.id,cost);
       state.cells++;state.cost+=rules.isFree()?0:cost;
       if(difficult)state.difficult++;
@@ -653,8 +690,10 @@
   render=function(){renderOriginal();lastMove='';if(ensureGridFits())drawGrid();else{syncPositions();drawTokens();}};
   window.addEventListener('tracker-portraits-ready',drawTokens);
   window.addEventListener('advanced-movement-change',()=>{lastMove='';updateStatus();drawMovementRange();});
-  drawGrid();
-  window.AdvancedMap={settings,positions,fog,drawFog, get fogAll(){return fogAll;},setFogAll(value){fogAll=!!value;fog.clear();fogDirty=true;drawFog();},setFogCell(p,hidden,defer=false){if(!p||!inside(p.col,p.row))return;const key=cellKey(p),next=hidden!==fogAll;if(fog.has(key)===next)return;if(next)fog.add(key);else fog.delete(key);fogDirty=true;if(!defer)drawFog();},async snapshot(){let savedImage=null;if(image){const {url,blob,...meta}=image;if(blob instanceof Blob)savedImage={...meta,blob};else if(typeof url==='string'&&url.startsWith('data:image/'))savedImage={...meta,url};else throw Error('Imagem sem arquivo local. Importe o mapa novamente.');}return {terrainExtras:window.AdvancedSpells?.snapshotTerrain(),gridColor:el('gridColor').value,settings:{...settings},positions:[...positions],terrain:[...terrain],fog:[...fog],fogAll,image:savedImage,combatants:JSON.parse(JSON.stringify(combatants)),currentTurn,round};},restore(state){Object.assign(settings,state.settings);if(state.gridColor)el('gridColor').value=state.gridColor;for(const [key,id] of Object.entries({type:'gridType',cols:'gridCols',rows:'gridRows',size:'gridSize',meters:'gridMeters'}))el(id).value=settings[key];combatants=structuredClone(state.combatants);currentTurn=state.currentTurn||0;round=state.round||1;positions.clear();for(const [id,p] of state.positions)positions.set(id,p);terrain.clear();for(const key of state.terrain||[])terrain.add(key);fog.clear();for(const key of state.fog||[])fog.add(key);fogAll=!!state.fogAll;fogDirty=true;if(image)URL.revokeObjectURL(image.url);image=state.image?{...state.image,url:state.image.blob instanceof Blob?URL.createObjectURL(state.image.blob):state.image.url}:null;imageControls();drawGrid();render();fit();window.AdvancedSpells?.restoreTerrain(state.terrainExtras);drawFog();},center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;},get pinching(){return pinchLock;},zoomTo,setAlign,paintManual,refreshTerrain,drawMovementRange,reachable,neighbors};
+  for(const [id,key] of [['fogTone','tone'],['fogOpacity','opacity']])el(id)?.addEventListener('input',e=>{fogStyle[key]=clamp(Number(e.target.value)||0,0,100);updateFogStyle();});
+  el('fogAutoReveal')?.addEventListener('change',e=>{fogStyle.autoReveal=e.target.checked;});
+  updateFogStyle();drawGrid();
+  window.AdvancedMap={settings,positions,fog,drawFog,fogStyle,setPreparation(value){preparingScene=!!value;}, get fogAll(){return fogAll;},setFogAll(value){fogAll=!!value;fog.clear();fogDirty=true;drawFog();},setFogCell(p,hidden,defer=false){if(!p||!inside(p.col,p.row))return;const key=cellKey(p),next=hidden!==fogAll;if(fog.has(key)===next)return;if(next)fog.add(key);else fog.delete(key);fogDirty=true;if(!defer)drawFog();},async snapshot(){let savedImage=null;if(image){const {url,blob,...meta}=image;if(blob instanceof Blob)savedImage={...meta,blob};else if(typeof url==='string'&&url.startsWith('data:image/'))savedImage={...meta,url};else throw Error('Imagem sem arquivo local. Importe o mapa novamente.');}return {terrainExtras:window.AdvancedSpells?.snapshotTerrain(),gridColor:el('gridColor').value,settings:{...settings},positions:[...positions],terrain:[...terrain],fog:[...fog],fogAll,fogStyle:{...fogStyle},image:savedImage,combatants:JSON.parse(JSON.stringify(combatants)),currentTurn,round};},restore(state){Object.assign(settings,state.settings);if(state.gridColor)el('gridColor').value=state.gridColor;for(const [key,id] of Object.entries({type:'gridType',cols:'gridCols',rows:'gridRows',size:'gridSize',meters:'gridMeters'}))el(id).value=settings[key];combatants=structuredClone(state.combatants);currentTurn=state.currentTurn||0;round=state.round||1;positions.clear();for(const [id,p] of state.positions)positions.set(id,p);terrain.clear();for(const key of state.terrain||[])terrain.add(key);fog.clear();for(const key of state.fog||[])fog.add(key);fogAll=!!state.fogAll;fogDirty=true;const style=state.fogStyle||{};fogStyle.tone=clamp(Number(style.tone)||0,0,100);fogStyle.opacity=style.opacity==null?100:clamp(Number(style.opacity)||0,0,100);fogStyle.autoReveal=style.autoReveal!==false;updateFogStyle();if(image)URL.revokeObjectURL(image.url);image=state.image?{...state.image,url:state.image.blob instanceof Blob?URL.createObjectURL(state.image.blob):state.image.url}:null;imageControls();drawGrid();render();fit();window.AdvancedSpells?.restoreTerrain(state.terrainExtras);drawFog();},center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;},get pinching(){return pinchLock;},zoomTo,setAlign,paintManual,refreshTerrain,drawMovementRange,reachable,neighbors};
   requestAnimationFrame(fit);
 
 })();

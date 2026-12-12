@@ -3,7 +3,7 @@
   'use strict';
   const NS='http://www.w3.org/2000/svg';
   const tags=new Set('defs clipPath pattern g rect image path circle ellipse text polygon polyline line'.split(' '));
-  const attrs=new Set('id class x y x1 x2 y1 y2 cx cy r rx ry width height d points fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-dasharray stroke-linecap stroke-linejoin opacity transform clip-path clip-rule patternUnits patternContentUnits patternTransform preserveAspectRatio font-size font-weight text-anchor dominant-baseline paint-order pointer-events visibility display href vector-effect'.split(' '));
+  const attrs=new Set('id class x y x1 x2 y1 y2 cx cy r rx ry width height d points fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-dasharray stroke-linecap stroke-linejoin opacity transform clip-path clip-rule patternUnits patternContentUnits patternTransform preserveAspectRatio font-size font-weight text-anchor dominant-baseline paint-order pointer-events visibility display href vector-effect data-fog-tone data-fog-opacity data-fog-baked'.split(' '));
   const safeImage=v=>/^blob:/.test(v)||/^data:image\/(?:png|jpeg|jpg|webp|gif|bmp|avif|svg\+xml)(?:;[^,]*)?,/i.test(v);
   function copyAttrs(from,to){
     const wanted=new Map();
@@ -13,8 +13,9 @@
       wanted.set(a.name,a.value);
     }
     // At overview zoom, the original hides the grid through an inline display rule.
-    if(from.id==='fogLayer'){wanted.set('opacity','1');wanted.set('fill','#090a0c');}
-    if(from.style?.display==='none')wanted.set('display','none');
+    if(from.id==='fogLayer'){const tone=Number(from.getAttribute('data-fog-tone')||0),opacity=Number(from.getAttribute('data-fog-opacity')??100);const shade=Math.round(Math.max(0,Math.min(100,tone))*2.55).toString(16).padStart(2,'0');wanted.set('opacity',from.getAttribute('data-fog-baked')==='true'&&opacity<100?'0':String(Math.max(0,Math.min(100,opacity))/100));wanted.set('fill','#'+shade.repeat(3));}
+    if(from.style?.display==='none'&&from.id!=='gridLines')wanted.set('display','none');
+    if(from.id==='gridLines')wanted.delete('display');
     for(const a of Array.from(to.attributes))if(!wanted.has(a.name))to.removeAttribute(a.name);
     for(const [k,v] of wanted)if(to.getAttribute(k)!==v)to.setAttribute(k,v);
   }
@@ -35,35 +36,75 @@
     }
     while(to.children.length>children.length)to.lastElementChild.remove();
   }
+  const cameras=new WeakMap();
+  function cameraWindow(base,zoom,fill,aspect){
+    let w=base[2],h=base[3];if(fill&&aspect>0&&Number.isFinite(aspect)){if(w/h>aspect)w=h*aspect;else h=w/aspect;}
+    return {w:w/zoom,h:h/zoom};
+  }
+  function setView(target,base,reset=false){
+    const key=base.join(' ');let state=cameras.get(target);
+    if(!state||state.key!==key||reset){state={key,base,zoom:1,fill:false,x:base[0]+base[2]/2,y:base[1]+base[3]/2};cameras.set(target,state);}
+    const {w,h}=cameraWindow(base,state.zoom,state.fill,target.clientWidth/target.clientHeight);
+    state.x=Math.max(base[0]+w/2,Math.min(base[0]+base[2]-w/2,state.x));
+    state.y=Math.max(base[1]+h/2,Math.min(base[1]+base[3]-h/2,state.y));
+    const view=[state.x-w/2,state.y-h/2,w,h].join(' ');
+    if(target.getAttribute('viewBox')!==view)target.setAttribute('viewBox',view);
+    return state;
+  }
+  function attachViewerCamera(target){
+    if(target.dataset.viewerCamera)return;target.dataset.viewerCamera='true';target.style.pointerEvents='auto';target.style.touchAction='none';
+    const controls=target.ownerDocument.createElement('div');controls.id='viewerCameraControls';controls.style.cssText='position:fixed;bottom:12px;right:12px;display:flex;gap:5px;z-index:2;opacity:.75';
+    const update=(factor,reset=false)=>{const s=cameras.get(target);if(!s)return;if(!reset)s.zoom=Math.max(1,Math.min(8,s.zoom*factor));setView(target,s.base,reset);};
+    const fill=()=>{const s=cameras.get(target);if(!s)return;s.fill=true;s.zoom=1;s.x=s.base[0]+s.base[2]/2;s.y=s.base[1]+s.base[3]/2;setView(target,s.base);};
+    for(const [label,fn] of [['−',()=>update(1/1.25)],['Enquadrar',()=>update(1,true)],['Preencher',fill],['+',()=>update(1.25)]]){const b=target.ownerDocument.createElement('button');b.type='button';b.textContent=label;b.style.cssText='padding:8px;color:#eee;background:#171717dd;border:1px solid #777;border-radius:5px;cursor:pointer';b.onclick=fn;controls.append(b);}
+    target.ownerDocument.body.append(controls);
+    const RO=target.ownerDocument.defaultView?.ResizeObserver;if(RO)new RO(()=>{const s=cameras.get(target);if(s)setView(target,s.base);}).observe(target);
+    target.addEventListener('wheel',e=>{e.preventDefault();update(Math.exp(-e.deltaY*.002));},{passive:false});
+    const pointers=new Map();let previous=null;
+    function measure(){const a=[...pointers.values()];return a.length===1?{x:a[0].x,y:a[0].y,d:0}:a.length>=2?{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}:null;}
+    target.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});target.setPointerCapture(e.pointerId);previous=measure();});
+    target.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const next=measure(),s=cameras.get(target);if(s&&previous&&next){if(previous.d&&next.d)s.zoom=Math.max(1,Math.min(8,s.zoom*next.d/previous.d));const v=cameraWindow(s.base,s.zoom,s.fill,target.clientWidth/target.clientHeight),scale=Math.min(target.clientWidth/v.w,target.clientHeight/v.h);if(scale>0){s.x-=(next.x-previous.x)/scale;s.y-=(next.y-previous.y)/scale;}setView(target,s.base);}previous=next;});
+    for(const name of ['pointerup','pointercancel','lostpointercapture'])target.addEventListener(name,e=>{pointers.delete(e.pointerId);previous=measure();});
+  }
   function syncMap(source,target){
-    const view=source.getAttribute('viewBox');
-    if(view&&target.getAttribute('viewBox')!==view)target.setAttribute('viewBox',view);
+    const paper=source.querySelector('#mapPaper');
+    const width=Number(paper?.getAttribute('width')),height=Number(paper?.getAttribute('height'));
+    const base=width>0&&height>0?[0,0,width,height]:String(source.getAttribute('viewBox')||'').split(/\s+/).map(Number);
+    if(base.length===4&&base.every(Number.isFinite)&&base[2]>0&&base[3]>0){
+      if(target.isConnected){setView(target,base);attachViewerCamera(target);}
+      else target.setAttribute('viewBox',base.join(' '));
+    }
     const savedDefs=Array.from(target.querySelectorAll('defs > [id^="rpgFog"]'));
     const savedDecor=target.querySelector('#rpgFogDecor');
     for(const n of savedDefs)n.remove();if(savedDecor)savedDecor.remove();
     copyChildren(source,target);
+    if(width>0&&height>0){const clip=target.querySelector('#mapClipShape');if(clip)clip.setAttribute('d','M0 0H'+width+'V'+height+'H0Z');const grid=target.querySelector('#gridPatternLines');if(grid)grid.setAttribute('stroke-width','.7');}
     if(!target.querySelector('#fogLayer'))return;
     // Keep a solid mask; animate only decorative clouds above it.
     const fog=target.querySelector('#fogLayer'),d=fog.getAttribute('d')||'';
     if(!d||!target.isConnected)return;
+    const tone=Math.max(0,Math.min(100,Number(fog.getAttribute('data-fog-tone')||0))),alpha=Math.max(0,Math.min(100,Number(fog.getAttribute('data-fog-opacity')??100)))/100;
+    if(alpha===0)return;
+    const edgeColor='rgb('+Array(3).fill(Math.round(tone*2.55)).join(',')+')';
+    const smokeShade=Math.min(1,.19+tone*.0081),matrix='0 0 0 0 '+smokeShade+'  0 0 0 0 '+smokeShade+'  0 0 0 0 '+smokeShade+'  2.3 0 0 0 -0.95';
     let defs=target.querySelector('defs');
     if(!defs){defs=target.ownerDocument.createElementNS(NS,'defs');target.prepend(defs);}
-    if(savedDefs.length&&savedDecor){defs.append(...savedDefs);for(const p of savedDecor.children)p.setAttribute('d',d);fog.after(savedDecor);return;}
+    if(savedDefs.length&&savedDecor){defs.append(...savedDefs);for(const p of savedDecor.children)p.setAttribute('d',d);savedDecor.setAttribute('opacity',String(alpha));const e=savedDecor.querySelector('#rpgFogEdge');e.setAttribute('fill',edgeColor);e.setAttribute('stroke',edgeColor);defs.querySelector('#rpgFogSmoke feColorMatrix')?.setAttribute('values',matrix);fog.after(savedDecor);return;}
     const make=(tag,attrs)=>{const n=target.ownerDocument.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
     // Fractal smoke, no tiled circles or visible cell outlines.
     const filter=make('filter',{id:'rpgFogSmoke',x:'-35%',y:'-35%',width:'170%',height:'170%','color-interpolation-filters':'sRGB'});
     const noise=make('feTurbulence',{type:'fractalNoise',baseFrequency:'.012 .018',numOctaves:'4',seed:'19',result:'noise'});
     noise.append(make('animate',{attributeName:'baseFrequency',values:'.012 .018;.017 .012;.012 .018',dur:'19s',repeatCount:'indefinite'}));
-    filter.append(noise,make('feColorMatrix',{in:'noise',type:'matrix',values:'0 0 0 0 .19  0 0 0 0 .20  0 0 0 0 .22  2.3 0 0 0 -0.95',result:'smoke'}),make('feGaussianBlur',{in:'SourceAlpha',stdDeviation:'18',result:'soft'}),make('feComposite',{in:'smoke',in2:'soft',operator:'in'}));
+    filter.append(noise,make('feColorMatrix',{in:'noise',type:'matrix',values:matrix,result:'smoke'}),make('feGaussianBlur',{in:'SourceAlpha',stdDeviation:'18',result:'soft'}),make('feComposite',{in:'smoke',in2:'soft',operator:'in'}));
     defs.append(filter);
     const edge=make('filter',{id:'rpgFogEdgeFilter',x:'-40%',y:'-40%',width:'180%',height:'180%','color-interpolation-filters':'sRGB'});
     const turbulence=make('feTurbulence',{type:'fractalNoise',baseFrequency:'.018 .024',numOctaves:'3',seed:'8',result:'noise'});
     turbulence.append(make('animate',{attributeName:'baseFrequency',values:'.018 .024;.025 .016;.018 .024',dur:'14s',repeatCount:'indefinite'}));
     edge.append(turbulence,make('feDisplacementMap',{in:'SourceGraphic',in2:'noise',scale:'36',xChannelSelector:'R',yChannelSelector:'G'}),make('feGaussianBlur',{stdDeviation:'11'}));
     defs.append(edge);
-    const decor=make('g',{id:'rpgFogDecor','pointer-events':'none'});
+    const decor=make('g',{id:'rpgFogDecor','pointer-events':'none',opacity:alpha});
     // The opaque interior is retained; only the outward fringe is feathered.
-    decor.append(make('path',{id:'rpgFogEdge',d,fill:'#070809','fill-rule':'evenodd',stroke:'#08090a','stroke-width':'44',filter:'url(#rpgFogEdgeFilter)',opacity:'.94'}),make('path',{id:'rpgFogDriftA',d,fill:'#000','fill-rule':'evenodd',stroke:'#000','stroke-width':'34',filter:'url(#rpgFogSmoke)'}));
+    decor.append(make('path',{id:'rpgFogEdge',d,fill:edgeColor,'fill-rule':'evenodd',stroke:edgeColor,'stroke-width':'44',filter:'url(#rpgFogEdgeFilter)',opacity:'.94'}),make('path',{id:'rpgFogDriftA',d,fill:'#000','fill-rule':'evenodd',stroke:'#000','stroke-width':'34',filter:'url(#rpgFogSmoke)'}));
     fog.after(decor);
     const doc=target.ownerDocument;
     if(doc.head&&!doc.getElementById('rpgFogAnimationCSS')){
@@ -79,8 +120,8 @@
 
   }
   // Pure DOM projection is separately testable without opening windows.
-  if(typeof module!=='undefined'&&module.exports){module.exports={syncMap,copyChildren,safeImage};return;}
-  root.RPGMapProjection={syncMap,copyChildren,safeImage};
+  if(typeof module!=='undefined'&&module.exports){module.exports={syncMap,copyChildren,safeImage,cameraWindow};return;}
+  root.RPGMapProjection={syncMap,copyChildren,safeImage,resetCamera:target=>cameras.delete(target)};
   const source=document.getElementById('battleMap'),button=document.getElementById('mapTv');
   if(!source||!button)return;
   const url=new URL('tracker-map-display.html',location.href);

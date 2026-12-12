@@ -63,7 +63,7 @@
     const active=session;
     if(dirty){
       building=true;dirty=false;
-      try{const next=await snapshot();if(active!==session)return;current={...next,seq:++seq};if(warning.startsWith('Mapa:')){warning='';status();}}
+      try{const next=await snapshot();if(active!==session)return;if(!current||current.frame!==next.frame)current={...next,seq:++seq};if(warning.startsWith('Mapa:')){warning='';status();}}
       catch(e){if(active===session){warning='Mapa: '+e.message;lastDiagnostic=warning;status();for(const c of clients.values())if(c.authorized&&c.conn.open&&!c.sending)try{c.conn.send({v:1,t:'notice',message:warning});}catch(_){} }}
       finally{if(active===session)building=false;}
     }

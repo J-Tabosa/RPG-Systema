@@ -11,7 +11,7 @@
     ++session;clearTimeout(deadline);deadline=null;connected=false;
     const c=conn,p=peer;conn=null;peer=null;
     if(c)try{c.close();}catch(e){}if(p)try{p.destroy();}catch(e){}
-    target.replaceChildren();target.removeAttribute('viewBox');panel.hidden=false;controls.hidden=true;join.disabled=false;field.disabled=false;
+    target.replaceChildren();target.removeAttribute('viewBox');projection.resetCamera?.(target);const cameraControls=el('viewerCameraControls');if(cameraControls)cameraControls.hidden=true;panel.hidden=false;controls.hidden=true;join.disabled=false;field.disabled=false;
     say(message||'Digite o código fornecido pelo mestre.');
   }
   async function connect(){
@@ -34,7 +34,7 @@
           'A sala abriu, mas o mapa não chegou. Confira o mapa no aparelho do mestre e tente novamente.');
         const receive=api.receiver(target,projection,()=>{
           if(active!==session)return;clearTimeout(deadline);deadline=null;
-          if(!connected){connected=true;panel.hidden=true;controls.hidden=false;try{c.send({v:1,t:'ack',id:'first-frame'});}catch(e){console.warn(e);}}
+          if(!connected){connected=true;panel.hidden=true;controls.hidden=false;const cameraControls=el('viewerCameraControls');if(cameraControls)cameraControls.hidden=false;try{c.send({v:1,t:'ack',id:'first-frame'});}catch(e){console.warn(e);}}
         });
         c.on('open',()=>{if(active!==session)return;say('Canal aberto. Aguardando autorização do mestre…');arm(active,20000,()=> 'Canal aberto, mas o mestre não confirmou a entrada.');try{c.send({v:1,t:'hello',code});}catch(e){close('Falha ao enviar código: '+e.message);}});
         c.on('data',msg=>{
