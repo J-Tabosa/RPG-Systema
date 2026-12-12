@@ -37,10 +37,14 @@
     while(to.children.length>children.length)to.lastElementChild.remove();
   }
   const cameras=new WeakMap();
+  function cameraWindow(base,zoom,fill,aspect){
+    let w=base[2],h=base[3];if(fill&&aspect>0&&Number.isFinite(aspect)){if(w/h>aspect)w=h*aspect;else h=w/aspect;}
+    return {w:w/zoom,h:h/zoom};
+  }
   function setView(target,base,reset=false){
     const key=base.join(' ');let state=cameras.get(target);
-    if(!state||state.key!==key||reset){state={key,base,zoom:1,x:base[0]+base[2]/2,y:base[1]+base[3]/2};cameras.set(target,state);}
-    const w=base[2]/state.zoom,h=base[3]/state.zoom;
+    if(!state||state.key!==key||reset){state={key,base,zoom:1,fill:false,x:base[0]+base[2]/2,y:base[1]+base[3]/2};cameras.set(target,state);}
+    const {w,h}=cameraWindow(base,state.zoom,state.fill,target.clientWidth/target.clientHeight);
     state.x=Math.max(base[0]+w/2,Math.min(base[0]+base[2]-w/2,state.x));
     state.y=Math.max(base[1]+h/2,Math.min(base[1]+base[3]-h/2,state.y));
     const view=[state.x-w/2,state.y-h/2,w,h].join(' ');
@@ -51,13 +55,15 @@
     if(target.dataset.viewerCamera)return;target.dataset.viewerCamera='true';target.style.pointerEvents='auto';target.style.touchAction='none';
     const controls=target.ownerDocument.createElement('div');controls.id='viewerCameraControls';controls.style.cssText='position:fixed;bottom:12px;right:12px;display:flex;gap:5px;z-index:2;opacity:.75';
     const update=(factor,reset=false)=>{const s=cameras.get(target);if(!s)return;if(!reset)s.zoom=Math.max(1,Math.min(8,s.zoom*factor));setView(target,s.base,reset);};
-    for(const [label,fn] of [['−',()=>update(1/1.25)],['Enquadrar',()=>update(1,true)],['+',()=>update(1.25)]]){const b=target.ownerDocument.createElement('button');b.type='button';b.textContent=label;b.style.cssText='padding:8px;color:#eee;background:#171717dd;border:1px solid #777;border-radius:5px;cursor:pointer';b.onclick=fn;controls.append(b);}
+    const fill=()=>{const s=cameras.get(target);if(!s)return;s.fill=true;s.zoom=1;s.x=s.base[0]+s.base[2]/2;s.y=s.base[1]+s.base[3]/2;setView(target,s.base);};
+    for(const [label,fn] of [['−',()=>update(1/1.25)],['Enquadrar',()=>update(1,true)],['Preencher',fill],['+',()=>update(1.25)]]){const b=target.ownerDocument.createElement('button');b.type='button';b.textContent=label;b.style.cssText='padding:8px;color:#eee;background:#171717dd;border:1px solid #777;border-radius:5px;cursor:pointer';b.onclick=fn;controls.append(b);}
     target.ownerDocument.body.append(controls);
+    const RO=target.ownerDocument.defaultView?.ResizeObserver;if(RO)new RO(()=>{const s=cameras.get(target);if(s)setView(target,s.base);}).observe(target);
     target.addEventListener('wheel',e=>{e.preventDefault();update(Math.exp(-e.deltaY*.002));},{passive:false});
     const pointers=new Map();let previous=null;
     function measure(){const a=[...pointers.values()];return a.length===1?{x:a[0].x,y:a[0].y,d:0}:a.length>=2?{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}:null;}
     target.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});target.setPointerCapture(e.pointerId);previous=measure();});
-    target.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const next=measure(),s=cameras.get(target);if(s&&previous&&next){if(previous.d&&next.d)s.zoom=Math.max(1,Math.min(8,s.zoom*next.d/previous.d));const scale=Math.min(target.clientWidth/s.base[2],target.clientHeight/s.base[3])*s.zoom;if(scale>0){s.x-=(next.x-previous.x)/scale;s.y-=(next.y-previous.y)/scale;}setView(target,s.base);}previous=next;});
+    target.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const next=measure(),s=cameras.get(target);if(s&&previous&&next){if(previous.d&&next.d)s.zoom=Math.max(1,Math.min(8,s.zoom*next.d/previous.d));const v=cameraWindow(s.base,s.zoom,s.fill,target.clientWidth/target.clientHeight),scale=Math.min(target.clientWidth/v.w,target.clientHeight/v.h);if(scale>0){s.x-=(next.x-previous.x)/scale;s.y-=(next.y-previous.y)/scale;}setView(target,s.base);}previous=next;});
     for(const name of ['pointerup','pointercancel','lostpointercapture'])target.addEventListener(name,e=>{pointers.delete(e.pointerId);previous=measure();});
   }
   function syncMap(source,target){
@@ -114,7 +120,7 @@
 
   }
   // Pure DOM projection is separately testable without opening windows.
-  if(typeof module!=='undefined'&&module.exports){module.exports={syncMap,copyChildren,safeImage};return;}
+  if(typeof module!=='undefined'&&module.exports){module.exports={syncMap,copyChildren,safeImage,cameraWindow};return;}
   root.RPGMapProjection={syncMap,copyChildren,safeImage,resetCamera:target=>cameras.delete(target)};
   const source=document.getElementById('battleMap'),button=document.getElementById('mapTv');
   if(!source||!button)return;
