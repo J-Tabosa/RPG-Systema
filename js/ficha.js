@@ -559,7 +559,7 @@ async function renderSidebar() {
       return `<div class="fi${sel ? " sel" : ""}" onclick="selFicha('${f.id}')">
       <div class="fi-av" style="background:var(--border);border-color:var(--gold);color:var(--gold)">${avContent}</div>
       <div class="fi-info">
-        <div class="fi-name">${f.name}</div>
+        <div class="fi-name">${RPGSecurity.escape(f.name)}</div>
         <div class="fi-sub">${[f.race, f.class, f.level ? "Nv " + f.level : ""].filter(Boolean).join(" · ")}</div>
       </div>
       <div class="fi-actions">
@@ -593,7 +593,7 @@ function newFicha(presetId) {
 }
 async function delFicha(id) {
   const f = fichas.find((x) => x.id === id);
-  if (!f || !confirm(`Excluir "${f.name}"?`)) return;
+  if (!f || !confirm(`Excluir "${RPGSecurity.escape(f.name)}"?`)) return;
   fichas = fichas.filter((x) => x.id !== id);
   save(fichas);
   await deleteImageFromDB(id);
@@ -649,7 +649,7 @@ async function renderEditor() {
           <div style="display:grid;grid-template-columns: 1fr; gap:12px;" class="meta-grid">
             <div class="form-field" style="margin:0">
               <label>Nome do Personagem</label>
-              <input type="text" class="char-name-header" value="${f.name}" onchange="setField('name',this.value);renderSidebar()" style="font-family:'Cinzel',serif;font-size:18px; padding: 6px 10px;">
+              <input type="text" class="char-name-header" value="${RPGSecurity.escape(f.name)}" onchange="setField('name',this.value);renderSidebar()" style="font-family:'Cinzel',serif;font-size:18px; padding: 6px 10px;">
             </div>
           </div>
 
@@ -663,7 +663,7 @@ async function renderEditor() {
             </div>
             <div class="form-field" style="margin:0">
               <label>Subclasse</label>
-              <input type="text" value="${f.subclass || ""}" onchange="setField('subclass',this.value)" placeholder="Ex: Ladino..." style="padding: 6px 10px;">
+              <input type="text" value="${RPGSecurity.escape(f.subclass || "")}" onchange="setField('subclass',this.value)" placeholder="Ex: Ladino..." style="padding: 6px 10px;">
             </div>
             <div class="form-field" style="margin:0">
               <label>Raça</label>
@@ -684,7 +684,7 @@ async function renderEditor() {
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
             <div class="form-field" style="margin:0"><label>Nível</label><input type="number" value="${f.level}" min="1" max="20" onchange="setField('level',parseInt(this.value));autoProf()" style="padding: 6px 10px;"></div>
             <div class="form-field" style="margin:0"><label>Bônus</label><input type="number" value="${f.profBonus}" min="2" max="6" onchange="setField('profBonus',parseInt(this.value));renderEditor()" style="padding: 6px 10px;"></div>
-            <div class="form-field" style="margin:0"><label>Alinhamento</label><input type="text" value="${f.alignment || ""}" onchange="setField('alignment',this.value)" placeholder="Leal e Bom..." style="padding: 6px 10px;"></div>
+            <div class="form-field" style="margin:0"><label>Alinhamento</label><input type="text" value="${RPGSecurity.escape(f.alignment || "")}" onchange="setField('alignment',this.value)" placeholder="Leal e Bom..." style="padding: 6px 10px;"></div>
             <div class="form-field" style="margin:0"><label>Tipo</label>
               <select onchange="setField('type',this.value);renderSidebar();renderEditor()" style="padding: 6px 10px;">
                 <option value="player" ${f.type === "player" ? "selected" : ""}>Jogador</option>
@@ -707,7 +707,7 @@ async function renderEditor() {
         ${f.attrs.map((a) => `
           <div class="attr-card">
             <button class="rm-btn" onclick="removeAttr('${a.id}')"><i class="ti ti-x"></i></button>
-            <div class="attr-abr" onclick="editAttr('${a.id}')">${a.abr}</div>
+            <div class="attr-abr" onclick="editAttr('${a.id}')">${RPGSecurity.escape(a.abr)}</div>
             <div><input class="attr-val-input" type="number" value="${a.val}" min="1" max="30" onchange="setAttr('${a.id}',this.value)" oninput="document.getElementById('amod_${a.id}').textContent=fmod(parseInt(this.value)||10)"></div>
             <div class="attr-mod-display" id="amod_${a.id}">${fmod(a.val)}</div>
           </div>`).join("")}
@@ -723,7 +723,7 @@ async function renderEditor() {
         ${f.combat.map((cs) => `
           <div class="combat-card">
             <button class="rm-btn" onclick="removeCombat('${cs.id}')"><i class="ti ti-x"></i></button>
-            <div class="combat-label" onclick="renameCombat('${cs.id}')">${cs.label}</div>
+            <div class="combat-label" onclick="renameCombat('${cs.id}')">${RPGSecurity.escape(cs.label)}</div>
             <input class="combat-val-input" type="number" value="${cs.val}" onchange="setCombat('${cs.id}',this.value)">
           </div>`).join("")}
         <div class="add-card" style="min-height:64px" onclick="openAddCombat()"><i class="ti ti-plus"></i></div>
@@ -769,7 +769,7 @@ async function renderEditor() {
     const pc = s.prof === 2 ? "full" : s.prof === 1 ? "half" : "";
     return `<div class="skill-row">
       <div class="prof-dot ${pc}" onclick="cycleProf('${s.id}')"></div>
-      <span class="skill-name" onclick="cycleProf('${s.id}')">${s.name}</span>
+      <span class="skill-name" onclick="cycleProf('${s.id}')">${RPGSecurity.escape(s.name)}</span>
       <span class="skill-attr-lbl">${at ? at.abr : "—"}</span>
       <span class="skill-bonus" style="color:${bv >= 0 ? "#3a8c1e" : "#c05050"}">${bv >= 0 ? "+" : ""}${bv}</span>
       <button style="background:none;border:none;color:var(--red2);cursor:pointer;font-size:11px;padding:0 2px;opacity:0" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0" onclick="removeSkill('${s.id}')"><i class="ti ti-x"></i></button>
@@ -882,14 +882,14 @@ async function renderEditor() {
       <div class="habil-item" id="hitem_${i}">
         <button class="rm-btn" onclick="removeHabil(${i})"><i class="ti ti-x"></i></button>
         <div class="habil-head" onclick="document.getElementById('hitem_${i}').classList.toggle('expanded')">
-          <div class="habil-name">${h.name}</div>
+          <div class="habil-name">${RPGSecurity.escape(h.name)}</div>
           <div class="habil-badges">
             ${h.level > 1 ? `<span class="habil-badge lvl">Nv ${h.level}</span>` : ""}
             <span class="habil-badge uses">${h.uses > 0 ? `${h.uses - (h.usesSpent || 0)}/${h.uses} usos` : "Ilimitado"}</span>
           </div>
           <button class="btn xs print-hidden" onclick="event.stopPropagation();editHabil(${i})"><i class="ti ti-edit"></i></button>
         </div>
-        <div class="habil-desc">${h.desc || "Sem descrição."}</div>
+        <div class="habil-desc">${RPGSecurity.escape(h.desc || "Sem descrição.")}</div>
         ${h.uses > 0 ? `<div class="uses-tracker">${dots}<button class="btn xs print-hidden" style="margin-left:6px" onclick="resetUses(${i})" title="Resetar">↺</button></div>` : ""}
       </div>`;
     }).join("");
@@ -917,12 +917,12 @@ async function renderEditor() {
       <button class="rm-btn" onclick="removeEquip(${i})"><i class="ti ti-x"></i></button>
       <div class="equip-main">
         <div class="equip-name-row">
-          <span class="equip-name">${e.name}</span>
+          <span class="equip-name">${RPGSecurity.escape(e.name)}</span>
           <span class="equip-tag ${e.cat || "item"}">${e.cat === "consumivel" ? "Consumível" : e.cat === "equipamento" ? "Equipamento" : "Item"}</span>
           ${e.weight > 0 ? `<span style="font-size:11px;color:var(--muted)">${e.weight}kg</span>` : ""}
           ${e.qty > 1 ? `<span style="font-size:11px;color:var(--muted)">×${e.qty}</span>` : ""}
         </div>
-        ${e.desc ? `<div class="equip-meta expand-toggle" onclick="document.getElementById('eqitem_${i}').classList.toggle('expanded')">▸ ${e.desc.slice(0, 50)}${e.desc.length > 50 ? "..." : ""}</div><div class="equip-desc">${e.desc}</div>` : ""}
+        ${e.desc ? `<div class="equip-meta expand-toggle" onclick="document.getElementById('eqitem_${i}').classList.toggle('expanded')">▸ ${e.desc.slice(0, 50)}${e.desc.length > 50 ? "..." : ""}</div><div class="equip-desc">${RPGSecurity.escape(e.desc)}</div>` : ""}
       </div>
       <button class="btn xs print-hidden" onclick="editEquip(${i})"><i class="ti ti-edit"></i></button>
     </div>`).join("");
@@ -1024,8 +1024,8 @@ sectionMap["aparencia"] = `
         <div class="form-field"><label class="field-label">Vínculos</label><textarea class="textarea-fixed compact" onchange="setField('bonds',this.value)">${f.bonds || ""}</textarea></div>
         <div class="form-field"><label class="field-label">Defeitos</label><textarea class="textarea-fixed compact" onchange="setField('flaws',this.value)">${f.flaws || ""}</textarea></div>
       </div>
-      <div class="form-field"><label class="field-label">Backstory (História)</label><textarea class="textarea-fixed history" onchange="setField('backstory',this.value)">${f.backstory || ""}</textarea></div>
-      <div class="form-field" style="margin:0;"><label class="field-label">Notas Livres</label><textarea class="textarea-fixed history" onchange="setField('notes',this.value)">${f.notes || ""}</textarea></div>
+      <div class="form-field"><label class="field-label">Backstory (História)</label><textarea class="textarea-fixed history" onchange="setField('backstory',this.value)">${RPGSecurity.escape(f.backstory || "")}</textarea></div>
+      <div class="form-field" style="margin:0;"><label class="field-label">Notas Livres</label><textarea class="textarea-fixed history" onchange="setField('notes',this.value)">${RPGSecurity.escape(f.notes || "")}</textarea></div>
     </div>`;
 
   // 3. REMONTA A TELA NA ORDEM DEFINIDA PELO JOGADOR
@@ -1249,7 +1249,7 @@ function removeSkill(id) {
 }
 function openAddSkill() {
   const f = getFicha(); if (!f) return;
-  document.getElementById("skAttr").innerHTML = f.attrs.map((a) => `<option value="${a.id}">${a.abr} — ${a.label}</option>`).join("");
+  document.getElementById("skAttr").innerHTML = f.attrs.map((a) => `<option value="${a.id}">${RPGSecurity.escape(a.abr)} — ${a.label}</option>`).join("");
   document.getElementById("skName").value = "";
   document.getElementById("mSkill").style.display = "flex";
   setTimeout(() => document.getElementById("skName").focus(), 50);
@@ -1565,10 +1565,11 @@ function acionarImportador() { document.getElementById("importFileInput").click(
 function importarFicha(event) {
   const file = event.target.files[0];
   if (!file) return;
+  try { RPGSecurity.file(file); } catch(err) { alert(err.message); return; }
   const reader = new FileReader();
   reader.onload = async function (e) {
     try {
-      const fichaImportada = JSON.parse(e.target.result);
+      const fichaImportada = RPGSecurity.parse(e.target.result);
       if (!fichaImportada.id || !fichaImportada.name || !fichaImportada.attrs) {
         alert("Erro: O arquivo selecionado não é uma ficha válida."); return;
       }
