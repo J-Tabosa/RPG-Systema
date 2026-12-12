@@ -171,9 +171,10 @@ function closeRoleModalOnBackdrop(event) {
   if (!sections.length) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const toggle = document.getElementById('homeMistToggle');
-  let preference = 'auto';
-  try { preference = localStorage.getItem('rpg_home_mist_motion') || 'auto'; } catch (_) {}
-  function enabled() { return preference === 'on' || (preference !== 'off' && !reduced.matches); }
+  // Default ON; a manual OFF still takes priority.
+  let preference = 'on';
+  try { if (localStorage.getItem('rpg_home_mist_motion') === 'off') preference = 'off'; } catch (_) {}
+  function enabled() { return preference !== 'off'; }
   function applyMotion() {
     const active = enabled();
     document.body.classList.toggle('home-mist-enabled', active);
