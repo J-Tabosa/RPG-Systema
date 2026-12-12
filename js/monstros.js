@@ -848,6 +848,7 @@ function uploadImagemMonstro(event,full){
   const file=event.target.files[0];if(!file)return;
   event.target.value='';
   const id=editandoMonstroId||(editandoMonstroId=uid()),form=document.getElementById('creatorForm'),key=full?'full':'avatar',version=++monsterImageVersions[key];
+  try{RPGSecurity.imageFile(file);}catch(err){toast(err.message);return;}
   const reader=new FileReader();
   reader.onerror=()=>toast('Não foi possível ler a imagem.');
   reader.onload=async e=>{
