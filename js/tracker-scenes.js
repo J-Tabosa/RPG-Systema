@@ -20,7 +20,7 @@
  });
  function updateBar(){
    bar.replaceChildren();bar.hidden=!(id&&mode==='prepare');bar.style.display=bar.hidden?'none':'flex';
-   if(!bar.hidden)bar.append(make('strong','Preparação de cenário'),save,button('Voltar à campanha',()=>{if(!changed||confirm('Voltar à campanha? Alterações não salvas serão perdidas.'))location.href='campanha.html';}));
+   if(!bar.hidden)bar.append(make('strong','Preparação de cenário'),save,button('Voltar à campanha',()=>{if(confirm('Voltar à campanha? Alterações não salvas serão perdidas.'))location.href='campanha.html';}));
  }
  function campaigns(){try{const data=JSON.parse(localStorage.getItem('rpg_campanhas_v1')||'[]');return Array.isArray(data)?data:[];}catch(_){return [];}}
  function addFolder(parent,label){const folder=make('details');const summary=make('summary',label);summary.style.cssText='cursor:pointer;padding:8px;font-weight:600';folder.append(summary);const children=make('div');children.style.cssText='padding-left:16px;display:grid;gap:6px';folder.append(children);parent.append(folder);return children;}
@@ -34,6 +34,7 @@
      }
    }
    if(!count)list.append(make('p','Nenhum cenário encontrado. Crie um cenário no Gestor de Campanhas.'));
+   if(id&&mode==='run')list.prepend(button('Salvar progresso da partida atual',async()=>{if(busy)return;busy=true;try{await store(id+':run',await map.snapshot());alert('Progresso salvo. O cenário original não foi alterado.');}catch(e){alert('Falha ao salvar progresso: '+e.message);}finally{busy=false;}}));
    picker.showModal();
  }
  async function loadScene(nextId,nextMode,fromPicker=false){
@@ -41,10 +42,14 @@
    try{
      const state=await store(nextId+(nextMode==='prepare'?':template':':run'))||(nextMode==='run'?await store(nextId+':template'):null);
      if(!state&&nextMode==='run'){alert('Este cenário ainda não foi salvo no Gestor de Campanhas.');return;}
-     if(fromPicker){const url=new URL(location.href);url.searchParams.set('scene',nextId);url.searchParams.set('mode',nextMode);location.href=url.href;return;}
-     if(state)map.restore(state);
+     if(fromPicker&&state){
+       const previous=await map.snapshot();
+       try{resetCombat();map.setPreparation?.(nextMode==='prepare');map.restore(state);}
+       catch(error){map.setPreparation?.(mode==='prepare');map.restore(previous);throw error;}
+     }else if(state)map.restore(state);
      id=nextId;mode=nextMode;map.setPreparation?.(mode==='prepare');
      const f=el('freePlacement');if(mode==='prepare'&&f){f.checked=true;f.dispatchEvent(new Event('change'));}
+     if(fromPicker){const url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.set('mode',mode);history.replaceState(null,'',url);picker.close();}
      changed=false;save.textContent='Salvar cenário';updateBar();
    }catch(e){alert('Falha ao carregar cenário: '+e.message);}
    finally{busy=false;save.disabled=false;}
