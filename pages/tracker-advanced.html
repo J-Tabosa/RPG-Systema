@@ -41,8 +41,8 @@
           >
             ☀
           </button>
-          <button class="btn sm header-icon-action" type="button" onclick="sortByInitiative()" title="Ordenar por iniciativa" aria-label="Ordenar por iniciativa">
-            <i class="ti ti-arrows-sort" aria-hidden="true"></i>
+          <button class="btn sm header-icon-action" type="button" id="sceneFolder" title="Abrir cenário preparado" aria-label="Abrir cenário preparado">
+            <i class="ti ti-folder" aria-hidden="true"></i>
           </button>
           <button class="btn sm primary header-icon-action" id="finishCombat" type="button" title="Encerrar combate / relatório" aria-label="Encerrar combate / relatório" disabled><i class="ti ti-chart-bar" aria-hidden="true"></i></button>
           <button class="btn sm danger" onclick="confirmResetCombat()">
@@ -181,7 +181,7 @@
     <label>Zoom <input id="mapZoom" type="range" min="-2" max="0.60206" step="0.001" value="0"><span id="zoomLabel">100%</span></label>
   </div>
 </section>
-    <section id="mapPanel-terrain" class="map-config-panel" hidden><div class="map-tools terrain-tools"><label class="brush-check"><input id="brushDifficult" type="checkbox" checked> Terreno difícil</label><label class="brush-check"><input id="brushCover" type="checkbox"> Cobertura</label><select id="coverType" aria-label="Tipo de cobertura"><option value="2">Meia (+2)</option><option value="5">3/4 (+5)</option><option value="100">Total</option></select><label class="brush-check"><input id="brushFog" type="checkbox"> FOG</label><label class="brush-check"><input id="brushErase" type="checkbox"> Apagar</label><button class="btn sm" id="coverPaint" type="button" aria-pressed="false"><i class="ti ti-brush"></i> Pincel</button><button class="btn sm" id="terrainPaint" type="button" hidden aria-pressed="false">Terreno</button><button class="btn sm" id="terrainErase" type="button" hidden aria-pressed="false">Apagar</button><button class="btn sm danger" id="terrainClear" type="button" disabled>Limpar terreno</button><button class="btn sm" id="coverClear" type="button">Limpar cobertura</button><button class="btn sm" id="fogClear" type="button">Limpar FOG</button><span id="terrainCount" class="map-hint">0 células difíceis</span></div></section>
+    <section id="mapPanel-terrain" class="map-config-panel" hidden><div class="map-tools terrain-tools"><label class="brush-check"><input id="brushDifficult" type="checkbox" checked> Terreno difícil</label><label class="brush-check"><input id="brushCover" type="checkbox"> Cobertura</label><select id="coverType" aria-label="Tipo de cobertura"><option value="2">Meia (+2)</option><option value="5">3/4 (+5)</option><option value="100">Total</option></select><label class="brush-check"><input id="brushFog" type="checkbox"> FOG</label><label class="brush-check"><input id="brushErase" type="checkbox"> Apagar</label><button class="btn sm" id="coverPaint" type="button" aria-pressed="false"><i class="ti ti-brush"></i> Pincel</button><button class="btn sm" id="terrainPaint" type="button" hidden aria-pressed="false">Terreno</button><button class="btn sm" id="terrainErase" type="button" hidden aria-pressed="false">Apagar</button><button class="btn sm danger" id="terrainClear" type="button" disabled>Limpar terreno</button><button class="btn sm" id="coverClear" type="button">Limpar cobertura</button><button class="btn sm" id="fogClear" type="button">Limpar FOG</button><label class="brush-check" title="Tom da névoa: preto a branco">Tom FOG <input id="fogTone" type="range" min="0" max="100" value="0" aria-label="Tom da FOG"><output id="fogToneValue">0%</output></label><label class="brush-check" title="Opacidade na transmissão">Opacidade <input id="fogOpacity" type="range" min="0" max="100" value="100" aria-label="Opacidade da FOG"><output id="fogOpacityValue">100%</output></label><label class="brush-check" title="Revela permanentemente até dois quadrados quando um jogador se move"><input id="fogAutoReveal" type="checkbox" checked> Revelar a 2 quadrados</label><span id="terrainCount" class="map-hint">0 células difíceis</span></div></section>
     <section id="mapPanel-image" class="map-config-panel" hidden>  <div class="map-tools map-image-tools">
     <label class="btn sm primary map-upload" for="mapFile"><i class="ti ti-photo"></i> Importar imagem</label><input id="mapFile" type="file" accept="image/*,.png,.jpg,.jpeg,.jfif,.webp,.gif,.bmp,.svg,.avif,.ico,.apng,.heic,.heif,.tif,.tiff" hidden>
     <button class="btn sm" id="mapAlign" type="button" aria-pressed="false" disabled><i class="ti ti-arrows-move"></i> Alinhar imagem</button>
@@ -482,19 +482,20 @@
 <dialog id="quickCombatModal" class="advanced-dialog quick-combat-dialog"><form id="quickCombatForm"><h3 id="quickCombatTitle"></h3><p class="report-muted" id="quickCombatHint"></p><label id="quickSourceLabel">Origem<select id="quickSource"></select></label><label id="quickAmountLabel">Quantidade<input type="number" id="quickAmount" inputmode="numeric" min="1" step="1" required></label><div class="modal-actions"><button type="button" class="btn" id="quickCombatCancel">Cancelar</button><button type="submit" class="btn primary" id="quickCombatApply">Confirmar</button></div></form></dialog>
 <dialog id="quickEffectsModal" class="advanced-dialog quick-combat-dialog"><form id="quickEffectsForm"><h3 id="quickEffectsTitle">Efeitos</h3><p class="report-muted">Marque os efeitos ativos. Desmarque para removê-los.</p><div id="quickEffectsList" class="quick-effects-list"></div><details class="quick-turn-actions"><summary>Ações de movimento e defesa</summary><div id="quickTurnActions"></div></details><div class="modal-actions"><button type="button" class="btn" id="quickEffectsCancel">Cancelar</button><button type="submit" class="btn primary">Aplicar efeitos</button></div></form></dialog>
     
+    <dialog id="scenePicker" class="advanced-dialog report-dialog"><h3>Importar cenário</h3><p class="report-muted">Escolha uma campanha e abra a pasta da sessão.</p><div id="scenePickerList" class="source-list" style="max-height:55vh;overflow:auto"></div><div class="modal-actions"><button type="button" class="btn" id="scenePickerClose">Fechar</button></div></dialog>
     <script src="../js/catalogo.js"></script>
     <script src="../js/security.js?v=1"></script>
     <script src="../js/tracker.js?v=security2"></script>
     <script src="../js/tracker-portraits.js"></script>
     <script src="../js/tracker-advanced-combat.js"></script>
-    <script src="../js/tracker-advanced.js?v=savefix1"></script>
+    <script src="../js/tracker-advanced.js?v=polish1"></script>
     <script src="../js/monster-effects.js"></script>
-    <script src="../js/tracker-advanced-spells.js?v=savefix1"></script>
+    <script src="../js/tracker-advanced-spells.js?v=polish1"></script>
     <script src="../js/tracker-advanced-ui.js"></script>
-    <script src="../js/tracker-map-tv.js?v=20261212-3"></script>
-    <script src="../js/tracker-map-room-core.js?v=security2"></script>
+    <script src="../js/tracker-map-tv.js?v=polish1"></script>
+    <script src="../js/tracker-map-room-core.js?v=polish1"></script>
     <script src="../js/tracker-map-room-host.js?v=security2"></script>
-  <script src="../js/tracker-scenes.js?v=savefix1"></script>
+  <script src="../js/tracker-scenes.js?v=polish1"></script>
   <script src="../js/navigation.js"></script>
 </body>
 </html>
