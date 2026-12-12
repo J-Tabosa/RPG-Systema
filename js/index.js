@@ -170,6 +170,26 @@ function closeRoleModalOnBackdrop(event) {
   const sections = Array.from(document.querySelectorAll('.home-atmosphere'));
   if (!sections.length) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const toggle = document.getElementById('homeMistToggle');
+  let preference = 'auto';
+  try { preference = localStorage.getItem('rpg_home_mist_motion') || 'auto'; } catch (_) {}
+  function enabled() { return preference === 'on' || (preference !== 'off' && !reduced.matches); }
+  function applyMotion() {
+    const active = enabled();
+    document.body.classList.toggle('home-mist-enabled', active);
+    document.body.classList.toggle('home-mist-paused', !active);
+    if (toggle) {
+      toggle.setAttribute('aria-pressed', String(active));
+      toggle.title = active ? 'Pausar névoa' : 'Ativar movimento da névoa';
+      toggle.textContent = active ? 'Névoa: ON' : 'Névoa: OFF';
+    }
+    schedule();
+  }
+  toggle?.addEventListener('click', () => {
+    preference = enabled() ? 'off' : 'on';
+    try { localStorage.setItem('rpg_home_mist_motion', preference); } catch (_) {}
+    applyMotion();
+  });
   let pending = false;
   function update() {
     pending = false;
@@ -190,12 +210,12 @@ function closeRoleModalOnBackdrop(event) {
     });
   }
   function schedule() {
-    if (pending || reduced.matches) return;
+    if (pending || !enabled()) return;
     pending = true;
     requestAnimationFrame(update);
   }
   window.addEventListener('scroll', schedule, {passive:true});
   window.addEventListener('resize', schedule, {passive:true});
-  reduced.addEventListener?.('change', schedule);
-  schedule();
+  reduced.addEventListener?.('change', applyMotion);
+  applyMotion();
 })();
