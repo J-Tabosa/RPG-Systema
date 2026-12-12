@@ -131,9 +131,10 @@
       }
       for(const key of cache.keys())if(!used.has(key))cache.delete(key);
       if([...assets.values()].reduce((n,s)=>n+s.length,0)>TOTAL_MAX)throw Error('Imagens demais na sala. Reduza o tamanho do cenário ou dos retratos.');
-      const frame=JSON.stringify({svg:new XMLSerializer().serializeToString(clone),assets:[...assets.keys()]});
+      const svg=new XMLSerializer().serializeToString(clone);
+      const frame=JSON.stringify({svg,assets:[...assets.keys()]});
       if(frame.length>FRAME_MAX)throw Error('Mapa complexo demais para uma atualização remota.');
-      return {frame,assets};
+      return {frame,assets,svg};
     };
   }
   // Each connection has a single reliable ordered stream. Images are sent only when needed.
@@ -170,15 +171,35 @@
       if(p.i===p.n-1){const done=pending;pending=null;onValue(done.kind,done.id,done.parts.join(''));}
     };
   }
+  // Ordered channels permit compact string patches; the receiver still validates
+  // the fully reconstructed SVG with the original allowlist.
+  function frameDelta(previous,next,assets){
+    if(typeof previous!=='string'||typeof next!=='string')return null;
+    let start=0,end=0;const max=Math.min(previous.length,next.length);
+    while(start<max&&previous.charCodeAt(start)===next.charCodeAt(start))start++;
+    while(end<max-start&&previous.charCodeAt(previous.length-1-end)===next.charCodeAt(next.length-1-end))end++;
+    return JSON.stringify({delta:{start,end,insert:next.slice(start,next.length-end)},assets});
+  }
+  function applyDelta(previous,delta){
+    if(typeof previous!=='string'||!delta||!Number.isInteger(delta.start)||!Number.isInteger(delta.end)||delta.start<0||delta.end<0||delta.start+delta.end>previous.length||typeof delta.insert!=='string'||delta.start+delta.end+delta.insert.length>FRAME_MAX)throw Error('Atualização de mapa inválida.');
+    return previous.slice(0,delta.start)+delta.insert+previous.slice(previous.length-delta.end);
+  }
+  function assetBlob(value){
+    const comma=value.indexOf(','),mime=value.slice(5,comma).split(';')[0];
+    const binary=atob(value.slice(comma+1)),bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes],{type:mime}));
+  }
   function receiver(target,projection,onFrame){
-    const assets=new Map();let total=0;
-    return assembler((kind,id,value)=>{
+    const assets=new Map();let total=0,previous=null;
+    const receive=assembler((kind,id,value)=>{
       if(kind==='asset'){
         if(!assetId(id)||!validAsset(value)||assets.has(id)||total+value.length>TOTAL_MAX*2)throw Error('Imagem recebida inválida.');
-        assets.set(id,value);total+=value.length;return;
+        assets.set(id,{url:assetBlob(value),size:value.length});total+=value.length;return;
       }
       const f=JSON.parse(value);
-      if(typeof f.svg!=='string'||!Array.isArray(f.assets)||f.assets.length>2000||f.assets.some(a=>!assetId(a)||!assets.has(a)))throw Error('Quadro incompleto.');
+      if(f.delta!==undefined)f.svg=applyDelta(previous,f.delta);
+      if(typeof f.svg!=='string'||f.svg.length>FRAME_MAX||!Array.isArray(f.assets)||f.assets.length>2000||f.assets.some(a=>!assetId(a)||!assets.has(a)))throw Error('Quadro incompleto.');
       const doc=new DOMParser().parseFromString(f.svg,'image/svg+xml'),svg=doc.documentElement;
       if(svg.localName!=='svg'||svg.namespaceURI!==NS||doc.querySelector('parsererror')||doc.doctype)throw Error('Mapa SVG inválido.');
       const view=String(svg.getAttribute('viewBox')||'').trim().split(/\s+/).map(Number);
@@ -189,7 +210,7 @@
         for(const a of Array.from(el.attributes)){
           if(a.name==='href'){
             const m=a.value.match(/^rpg-asset:(a[1-9]\d{0,11})$/);
-            if(el.localName==='image'&&m&&allowed.has(m[1]))el.setAttribute('href',assets.get(m[1]));
+            if(el.localName==='image'&&m&&allowed.has(m[1]))el.setAttribute('href',assets.get(m[1]).url);
             else el.removeAttribute('href');
           }else if(/url\s*\(/i.test(a.value)&&!/^\s*url\(#[a-zA-Z0-9_-]+\)\s*$/.test(a.value))el.removeAttribute(a.name);
           else if(/(?:javascript|https?|file):/i.test(a.value)&&a.name!=='xmlns')el.removeAttribute(a.name);
@@ -197,9 +218,12 @@
       }
       // Reuse the local display's element/attribute allowlist instead of inserting raw markup.
       projection.syncMap(svg,target);
-      for(const [key,data] of assets)if(!allowed.has(key)){assets.delete(key);total-=data.length;}
+      previous=f.svg;
+      for(const [key,data] of assets)if(!allowed.has(key)){assets.delete(key);total-=data.size;URL.revokeObjectURL(data.url);}
       onFrame();
     });
+    receive.dispose=()=>{for(const data of assets.values())URL.revokeObjectURL(data.url);assets.clear();total=0;previous=null;};
+    return receive;
   }
   function connectionState(conn){
     const pc=conn?.peerConnection;
@@ -212,6 +236,6 @@
     for(const event of ['iceconnectionstatechange','connectionstatechange','signalingstatechange'])pc.addEventListener(event,update);
     update();
   }
-  const api={iceOptions,roomNetwork,routeError,connectionState,watchConnection,cleanCode,validCode,code,format,peerId,loadPeer,snapshotter,sendParts,assembler,receiver,validAsset,ASSET_MAX,FRAME_MAX,CHUNK};
+  const api={iceOptions,roomNetwork,routeError,connectionState,watchConnection,cleanCode,validCode,code,format,peerId,loadPeer,snapshotter,sendParts,assembler,receiver,frameDelta,applyDelta,validAsset,ASSET_MAX,FRAME_MAX,CHUNK};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RPGMapRoom=api;
 })(typeof window==='undefined'?globalThis:window);
