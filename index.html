@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self' https: wss:; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self' blob:; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://avatars.githubusercontent.com/u/237143796; connect-src 'self' https: wss:; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self' blob:; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>RPG System — Início</title>
     <link rel="icon" type="image/png" href="favicon-systema.png?v=3">
   <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/index.css">
+  <link rel="stylesheet" href="css/index.css?v=home-mist1">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
   <link rel="stylesheet" href="css/navigation.css">
 </head>
@@ -21,7 +21,7 @@
   <div class="header-actions">
     <nav class="nav-links">
       <a href="index.html" class="nav-link active" style="text-decoration:none"><i class="ti ti-home"></i> Início</a>
-      <a href="./pages/ficha.html" class="nav-link" style="text-decoration:none"><i class="ti ti-scroll"></i> Fichas</a>
+      <a href="./pages/ficha.html" class="nav-link" style="text-decoration:none"><svg class="home-scroll-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4h12a2 2 0 0 1 0 4h-3V6M8 4a3 3 0 0 0-3 3v12M5 19a2 2 0 1 0 4 0v-2H2v2a2 2 0 0 0 2 2h11a3 3 0 0 0 3-3V8M9 9h5M9 12h5"/></svg> Fichas</a>
       <a href="./pages/gerador.html" class="nav-link" style="text-decoration:none"><i class="ti ti-sparkles"></i> Gerador</a>
       <a href="./pages/conteudo.html" class="nav-link" style="text-decoration:none"><i class="ti ti-database"></i> Gestor</a>
     </nav>
@@ -30,7 +30,7 @@
   </div>
   <nav class="mob-nav" id="mobNav">
     <a href="index.html" class="nav-link" onclick="closeMobMenu()" style="text-decoration:none"><i class="ti ti-home"></i> Início</a>
-    <a href="./pages/ficha.html" class="nav-link" onclick="closeMobMenu()" style="text-decoration:none"><i class="ti ti-scroll"></i> Fichas de Personagem</a>
+    <a href="./pages/ficha.html" class="nav-link" onclick="closeMobMenu()" style="text-decoration:none"><svg class="home-scroll-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4h12a2 2 0 0 1 0 4h-3V6M8 4a3 3 0 0 0-3 3v12M5 19a2 2 0 1 0 4 0v-2H2v2a2 2 0 0 0 2 2h11a3 3 0 0 0 3-3V8M9 9h5M9 12h5"/></svg> Fichas de Personagem</a>
     <a href="./pages/gerador.html" class="nav-link" onclick="closeMobMenu()" style="text-decoration:none"><i class="ti ti-sparkles"></i> Gerador de Personagens</a>
     <a href="./pages/conteudo.html" class="nav-link" onclick="closeMobMenu()" style="text-decoration:none"><i class="ti ti-database"></i> Gestor (Editor)</a>
     <a href="./pages/campanha.html" class="nav-link" onclick="closeMobMenu()" style="text-decoration:none"><i class="ti ti-map-2"></i> Gestor de Campanhas</a>
@@ -42,7 +42,7 @@
 <main>
 
   <!-- SEÇÃO DE SELEÇÃO: JOGADOR OU MESTRE -->
-  <section class="section">
+  <section class="section home-atmosphere">
     <div class="section-inner">
       <div class="section-header">
         <div class="section-label">Acesso ao Sistema</div>
@@ -92,7 +92,7 @@
         </div>
         <div class="modal-links-grid">
           <a href="./pages/ficha.html" class="modal-link-card">
-            <i class="ti ti-scroll"></i>
+            <svg class="home-scroll-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4h12a2 2 0 0 1 0 4h-3V6M8 4a3 3 0 0 0-3 3v12M5 19a2 2 0 1 0 4 0v-2H2v2a2 2 0 0 0 2 2h11a3 3 0 0 0 3-3V8M9 9h5M9 12h5"/></svg>
             <div>
               <h4>Fichas de Personagem</h4>
               <p>Gerencie suas fichas de D&D 5e e controle seus atributos, magias e equipamentos em tempo real.</p>
@@ -174,7 +174,8 @@
     <div class="section-inner">
       <div class="about-grid">
         <div class="about-visual">
-          <div class="about-icon-ring"><i class="ti ti-dragon"></i></div>
+          <div class="about-icon-ring"><img src="https://avatars.githubusercontent.com/u/237143796?v=4" alt="Foto de perfil de J. Tabosa no GitHub" width="96" height="96" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>
+          <div class="about-author"><strong>J. Tabosa</strong><span>Criador e desenvolvedor do RPG System</span><a href="https://github.com/J-Tabosa" target="_blank" rel="noopener noreferrer">@J-Tabosa · GitHub</a></div>
           <div class="about-stats">
             <div class="stat-box"><div class="stat-num">6</div><div class="stat-lbl">Módulos</div></div>
             <div class="stat-box"><div class="stat-num">5e</div><div class="stat-lbl">Compatível</div></div>
@@ -188,13 +189,14 @@
           <p>O <strong>RPG System</strong> nasceu da necessidade de ter uma ferramenta de mesa funcional, rápida e que não atrapalhasse o fluxo da sessão. Sem abas duplicadas, sem apps pesados, sem anúncios no meio da ficha.</p>
           <p>Tudo roda <strong>diretamente no seu navegador</strong>, os dados ficam salvos localmente e qualquer dispositivo — computador, tablet ou celular — serve como tela de controle.</p>
           <p>O sistema foi construído seguindo as regras do <strong>D&amp;D 5ª Edição</strong>, mas com campos totalmente customizáveis para suportar qualquer sistema que você queira jogar.</p>
+          <p class="project-credit"><strong>Criação, idealização e desenvolvimento:</strong> <a href="https://github.com/J-Tabosa" target="_blank" rel="noopener noreferrer">J. Tabosa</a>. Um projeto de jogador e mestre, para jogadores e mestres.</p>
         </div>
       </div>
     </div>
   </section>
 
   <!-- CHANGELOG -->
-  <section class="section reveal">
+  <section class="section reveal home-atmosphere">
     <div class="section-inner">
       <div class="section-header">
         <div class="section-label">Novidades</div>
