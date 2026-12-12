@@ -326,7 +326,7 @@ function renderImportList(fichas, type, defaultColor) {
 
       return `<div class="fii" style="border: 1px solid ${color}44; background: var(--bg-panel); display: flex; justify-content: space-between; align-items: center;">
       <div style="display:flex; align-items:center; gap:10px; flex:1">
-        <div class="fii-av" data-portrait="${String(f.id).replace(/[^a-zA-Z0-9_-]/g, '')}" style="background:${color}22;border-color:${color};color:${color}">${f.name[0].toUpperCase()}</div>
+        <div class="fii-av" data-portrait="${String(f.id).replace(/[^a-zA-Z0-9_-]/g, '')}" style="background:${color}22;border-color:${color};color:${color}">${RPGSecurity.escape(f.name[0]?.toUpperCase())}</div>
         <div class="fii-info">
           <div class="fii-name" style="color:${color}">${
         f.name
@@ -387,8 +387,8 @@ function showMonstersFolders() {
         const qtd = monstros.filter(
           (m) => (m.folder || m.pasta || "Geral") === folder
         ).length;
-        return `<button class="btn" style="padding:12px; font-family:'Cinzel', serif; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:8px" onclick="showMonstersInFolder('${folder}')">
-      <span><i class="ti ti-folder" style="color:var(--gold); margin-right:4px"></i> ${folder}</span>
+        return `<button class="btn" style="padding:12px; font-family:'Cinzel', serif; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:8px" onclick="showMonstersInFolder(${RPGSecurity.jsArg(folder)})">
+      <span><i class="ti ti-folder" style="color:var(--gold); margin-right:4px"></i> ${RPGSecurity.escape(folder)}</span>
       <span style="font-size:11px; opacity:0.6">(${qtd})</span>
     </button>`;
       })
@@ -439,12 +439,12 @@ function showMonstersInFolder(folderName) {
 
         return `<div class="fii" style="border: 1px solid ${color}44; background: var(--bg-panel); display: flex; justify-content: space-between; align-items: center;">
       <div style="display:flex; align-items:center; gap:10px; flex:1">
-        <div class="fii-av" data-portrait="${String(f.id).replace(/[^a-zA-Z0-9_-]/g, '')}" style="background:${color}22;border-color:${color};color:${color}">${f.name[0].toUpperCase()}</div>
+        <div class="fii-av" data-portrait="${String(f.id).replace(/[^a-zA-Z0-9_-]/g, '')}" style="background:${color}22;border-color:${color};color:${color}">${RPGSecurity.escape(f.name[0]?.toUpperCase())}</div>
         <div class="fii-info">
           <div class="fii-name" style="color:${color}">${
           f.name
         }${badgeText}</div>
-          <div class="fii-sub">${f.race || "Monstro"}</div>
+          <div class="fii-sub">${RPGSecurity.escape(f.race || "Monstro")}</div>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:12px">
@@ -541,7 +541,7 @@ function removeImportedFicha(fichaId) {
       currentTurn = Math.max(0, currentTurn - 1);
     combatants.splice(idx, 1);
     if (currentTurn >= combatants.length) currentTurn = 0;
-    addLog(`<em>${lastCopy.name}</em> removido`);
+    addLog(`<em>${RPGSecurity.escape(lastCopy.name)}</em> removido`);
     refreshImportModalView();
     render();
   }
@@ -569,7 +569,7 @@ function removeCombatant(id) {
     currentTurn = Math.max(0, currentTurn - 1);
   combatants.splice(idx, 1);
   if (currentTurn >= combatants.length) currentTurn = 0;
-  addLog(`<em>${c.name}</em> removido`);
+  addLog(`<em>${RPGSecurity.escape(c.name)}</em> removido`);
   render();
 }
 
@@ -582,7 +582,7 @@ function applyDmg(id, amt, heal) {
     c.hpCur = Math.min(c.hpMax, c.hpCur + amt);
     c.dead = false;
     addLog(
-      `<em>${c.name}</em> curado por ${c.hpCur - prev} HP (${c.hpCur}/${
+      `<em>${RPGSecurity.escape(c.name)}</em> curado por ${c.hpCur - prev} HP (${c.hpCur}/${
         c.hpMax
       })`
     );
@@ -603,10 +603,10 @@ function applyDmg(id, amt, heal) {
 
     if (c.hpCur === 0 && !c.dead) {
       c.dead = true;
-      addLog(`☠ <em>${c.name}</em> caiu!`);
+      addLog(`☠ <em>${RPGSecurity.escape(c.name)}</em> caiu!`);
     } else if (!c.dead)
       addLog(
-        `<em>${c.name}</em> recebeu ${amt} de dano (${c.hpCur}/${c.hpMax}${
+        `<em>${RPGSecurity.escape(c.name)}</em> recebeu ${amt} de dano (${c.hpCur}/${c.hpMax}${
           c.hpTemp ? ` +${c.hpTemp} Temp` : ""
         })`
       );
@@ -619,7 +619,7 @@ function applyTempHp(id, amt) {
   if (!c) return;
   c.hpTemp = (c.hpTemp || 0) + amt;
   addLog(
-    `<em>${c.name}</em> recebeu ${amt} HP Temporário (Total Temp: ${c.hpTemp})`
+    `<em>${RPGSecurity.escape(c.name)}</em> recebeu ${amt} HP Temporário (Total Temp: ${c.hpTemp})`
   );
   render();
 }
@@ -636,10 +636,10 @@ function toggleCond(id, cond) {
   const i = c.conditions.indexOf(cond);
   if (i > -1) {
     c.conditions.splice(i, 1);
-    addLog(`<em>${c.name}</em>: "${cond}" removido`);
+    addLog(`<em>${RPGSecurity.escape(c.name)}</em>: "${cond}" removido`);
   } else {
     c.conditions.push(cond);
-    addLog(`<em>${c.name}</em>: "${cond}" aplicado`);
+    addLog(`<em>${RPGSecurity.escape(c.name)}</em>: "${cond}" aplicado`);
   }
   render();
 }
@@ -672,7 +672,7 @@ function saveEdit() {
   c.init = parseInt(document.getElementById("editInit").value) || c.init;
   c.ac = parseInt(document.getElementById("editAC").value) || c.ac;
   c.dead = c.hpCur === 0;
-  addLog(`<em>${c.name}</em> editado`);
+  addLog(`<em>${RPGSecurity.escape(c.name)}</em> editado`);
   closeModal("editModal");
   render();
 }
@@ -687,7 +687,7 @@ function nextTurn() {
     if (currentTurn === 0) round++;
     att++;
   } while (combatants[currentTurn].dead && att < combatants.length * 2);
-  addLog(`Turno: <em>${combatants[currentTurn].name}</em> (Rodada ${round})`);
+  addLog(`Turno: <em>${RPGSecurity.escape(combatants[currentTurn].name)}</em> (Rodada ${round})`);
   render();
 }
 function prevTurn() {
@@ -882,7 +882,7 @@ function renderTrack() {
       return `<div class="init-token ${c.type}${active ? " active" : ""}${
         c.dead ? " dead" : ""
       }" onclick="setTurn('${c.id}')">
-      <div class="tok-name" style="color:${itemColor}">${!compact&&c.fichaId?`<span class="tok-portrait" data-portrait="${String(c.fichaId).replace(/[^a-zA-Z0-9_-]/g, '')}" style="display:inline-flex;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:4px;align-items:center;justify-content:center;background:${itemColor}22">${c.name[0].toUpperCase()}</span>`:""}${c.name}</div>
+      <div class="tok-name" style="color:${itemColor}">${!compact&&c.fichaId?`<span class="tok-portrait" data-portrait="${String(c.fichaId).replace(/[^a-zA-Z0-9_-]/g, '')}" style="display:inline-flex;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:4px;align-items:center;justify-content:center;background:${itemColor}22">${RPGSecurity.escape(c.name[0]?.toUpperCase())}</span>`:""}${c.name}</div>
       <div class="tok-init">${c.init}</div>
       ${compact ? "" : `<div class="tok-hp" style="color:${hpColor(pct)}">${c.hpCur}/${c.hpMax}${tempHpDisplay}</div>`}
     </div>`;
@@ -895,7 +895,7 @@ function renderBar() {
   document.getElementById("roundBadge").textContent = `Rodada ${round}`;
   const a = combatants[currentTurn];
   document.getElementById("turnInfo").innerHTML = a
-    ? `Vez de: <span>${a.name}</span>`
+    ? `Vez de: <span>${RPGSecurity.escape(a.name)}</span>`
     : "Nenhum combate ativo";
   document.getElementById("btnNext").disabled = !has;
   const prev = document.getElementById("btnPrev");
@@ -942,7 +942,7 @@ function renderCards() {
         c.dead ? " dead" : ""
       }">
       <div class="c-card-top">
-        <div class="c-avatar" data-portrait="${String(c.fichaId||'').replace(/[^a-zA-Z0-9_-]/g, '')}" style="background:${itemColor}22; border-color:${itemColor}; color:${itemColor}">${c.name[0].toUpperCase()}</div>
+        <div class="c-avatar" data-portrait="${String(c.fichaId||'').replace(/[^a-zA-Z0-9_-]/g, '')}" style="background:${itemColor}22; border-color:${itemColor}; color:${itemColor}">${RPGSecurity.escape(c.name[0]?.toUpperCase())}</div>
         <div class="c-info">
           <div class="c-name" style="color:${itemColor}">${
         c.name
