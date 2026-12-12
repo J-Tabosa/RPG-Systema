@@ -596,6 +596,45 @@
     camera.x=pinch.wx-(m.x-rect.left)/settings.zoom;camera.y=pinch.wy-(m.y-rect.top)/settings.zoom;updateZoom();
   }
   function swallow(e){e.preventDefault();e.stopImmediatePropagation();}
+  // Ctrl is a temporary camera gesture, with priority over tokens, spells and brushes.
+  // Do not change the selected tool or the active cast; releasing the pointer ends the pan.
+  let ctrlPan=null;
+  function ctrlCursor(held){svg.classList.toggle('ctrl-pan-ready',held);}
+  function beginCtrlPan(e){
+    drag=null;
+    window.dispatchEvent(new Event('advanced-map-ctrl-pan-start'));
+    ctrlPan={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:camera.x,y:camera.y};
+    ctrlCursor(true);svg.classList.add('ctrl-panning');
+    svg.setPointerCapture(e.pointerId);swallow(e);
+  }
+  function finishCtrlPan(e){
+    if(!ctrlPan||ctrlPan.id!==e.pointerId)return;
+    const id=ctrlPan.id;ctrlPan=null;
+    svg.classList.remove('ctrl-panning','panning');
+    ctrlCursor(!!e.ctrlKey);swallow(e);
+    if(svg.hasPointerCapture(id))svg.releasePointerCapture(id);
+  }
+  window.addEventListener('keydown',e=>{if(e.key==='Control')ctrlCursor(true);});
+  window.addEventListener('keyup',e=>{if(e.key==='Control')ctrlCursor(e.ctrlKey);});
+  window.addEventListener('blur',()=>{
+    const id=ctrlPan?.id;ctrlPan=null;
+    svg.classList.remove('ctrl-pan-ready','ctrl-panning');
+    if(id!==undefined&&svg.hasPointerCapture(id))svg.releasePointerCapture(id);
+  });
+  svg.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'&&e.ctrlKey&&e.button===0&&!ctrlPan)beginCtrlPan(e);
+  },true);
+  svg.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch')return;
+    ctrlCursor(e.ctrlKey);
+    if(!ctrlPan&&e.ctrlKey&&(e.buttons&1))beginCtrlPan(e);
+    if(ctrlPan?.id===e.pointerId){
+      camera.x=ctrlPan.x-(e.clientX-ctrlPan.sx)/settings.zoom;
+      camera.y=ctrlPan.y-(e.clientY-ctrlPan.sy)/settings.zoom;
+      updateZoom();swallow(e);
+    }else if(e.ctrlKey&&!e.buttons)swallow(e); // Freeze the spell preview while Ctrl is held.
+  },true);
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(name,finishCtrlPan,true);
   svg.addEventListener('pointerdown',e=>{
     if(e.pointerType!=='touch')return;
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
