@@ -245,6 +245,7 @@
     return Infinity;
   }
   function coverLabel(value){return value===100?'Cobertura total':value===5?'3/4 · +5 CA/DEX':value===2?'Meia · +2 CA/DEX':'Sem cobertura';}
+  let rangeCache=null;
   function redraw(){
     if(!cast||!aim)return;
     if(!map.inside(aim.col,aim.row)){cancelCast();return;}
@@ -260,9 +261,10 @@
     if(Number.isFinite(limit)&&limit>0){
       const cells=Math.floor(limit/settings.meters+1e-8),v={c0:Math.max(0,originCell.col-cells-4),c1:Math.min(settings.cols-1,originCell.col+cells+4),r0:Math.max(0,originCell.row-cells-4),r1:Math.min(settings.rows-1,originCell.row+cells+4)},paths=[],outline=[];
       if((v.c1-v.c0+1)*(v.r1-v.r0+1)<=20000){
-        for(let row=v.r0;row<=v.r1;row++)for(let col=v.c0;col<=v.c1;col++){const p={col,row},d=map.tokenDistance(cast.id,p);if(d<=cells){paths.push(map.shape(col,row));if(d===cells)outline.push(map.shape(col,row));}}
-        root.append(svgNode('path',{d:paths.join(' '),fill:'#ce3333','fill-opacity':.055}));
-        root.append(svgNode('path',{d:outline.join(' '),fill:'none',stroke:'#c62828','stroke-width':Math.max(1.5,settings.size*.045),'data-spell-range':'true'}));
+        const cacheKey=[cast.id,originCell.col,originCell.row,cells,settings.type,settings.size,settings.cols,settings.rows,map.tokenWidth(cast.id)].join(':');
+        if(rangeCache?.key!==cacheKey){for(let row=v.r0;row<=v.r1;row++)for(let col=v.c0;col<=v.c1;col++){const p={col,row},d=map.tokenDistance(cast.id,p);if(d<=cells){paths.push(map.shape(col,row));if(d===cells)outline.push(map.shape(col,row));}}rangeCache={key:cacheKey,fill:paths.join(' '),outline:outline.join(' ')};}
+        root.append(svgNode('path',{d:rangeCache.fill,fill:'#ce3333','fill-opacity':.055}));
+        root.append(svgNode('path',{d:rangeCache.outline,fill:'none',stroke:'#c62828','stroke-width':Math.max(1.5,settings.size*.045),'data-spell-range':'true'}));
       }
     }
     const base=self?origin:target;
@@ -365,7 +367,7 @@
         stroke.last=next;
       }
     }
-    else if(cast&&cell&&!castLocked){aim=cell;redraw();}
+    else if(cast&&cell&&!castLocked&&(!aim||key(cell)!==key(aim))){aim=cell;redraw();}
   },true);
   for(const event of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(event,e=>{
     if(!stroke||stroke.id!==e.pointerId)return;
