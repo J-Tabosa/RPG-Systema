@@ -1,0 +1,11 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {revealFogCells,gridSteps}=require('../js/tracker-advanced.js');
+const {cameraWindow}=require('../js/tracker-map-tv.js');
+const square={type:'square',cols:10,rows:10};
+test('square reveal includes diagonals within two cells, excludes distant fog',()=>{const fog=new Set(['3,3','4,4','5,5','6,6','0,0']);assert.equal(revealFogCells(fog,false,[{col:3,row:3}],square),true);assert.deepEqual([...fog],['6,6','0,0']);});
+test('full fog uses revealed exceptions and respects map boundaries',()=>{const fog=new Set();revealFogCells(fog,true,[{col:0,row:0}],square);assert.equal(fog.size,9);assert.ok(fog.has('2,2'));assert.ok(!fog.has('3,0'));assert.ok(!fog.has('-1,0'));});
+test('hex reveal uses hex distance',()=>{const settings={...square,type:'hex'},origin={col:5,row:5},fog=new Set();revealFogCells(fog,true,[origin],settings);assert.equal(fog.size,19);for(const key of fog){const [col,row]=key.split(',').map(Number);assert.ok(gridSteps(origin,{col,row},'hex')<=2);}});
+test('large player footprint reveals around every occupied square',()=>{const fog=new Set(['6,3','7,3']);revealFogCells(fog,false,[{col:3,row:3},{col:4,row:3}],square);assert.deepEqual([...fog],['7,3']);});
+test('viewer fits the full board and zooms independently',()=>{assert.deepEqual(cameraWindow([0,0,1600,900],1,false,1),{w:1600,h:900});assert.deepEqual(cameraWindow([0,0,1600,900],2,false,1),{w:800,h:450});});
+test('viewer fills without distorting map aspect ratio',()=>{assert.deepEqual(cameraWindow([0,0,1600,900],1,true,1),{w:900,h:900});assert.deepEqual(cameraWindow([0,0,900,1600],1,true,2),{w:900,h:450});});
