@@ -125,7 +125,6 @@
     const root=el('coverLayer');root.replaceChildren();const v=map.visibleRange();
     for(const [k,type] of cover){
       const [col,row]=k.split(',').map(Number);if(!map.inside(col,row)){cover.delete(k);continue;}
-      if(col<v.c0||col>v.c1||row<v.r0||row>v.r1)continue;
       root.append(svgNode('path',{d:map.shape(col,row),fill:type===100?'#343434':type===5?'#666666':'#a1a1a1','fill-opacity':.55,stroke:'#302b25','stroke-width':Math.max(.5,settings.size*.025)}));
     }
   }
@@ -212,7 +211,7 @@
     for(let i=zones.length-1;i>=0;i--)if(zones[i].expires!==null&&round>=zones[i].expires)zones.splice(i,1);
     zoneCache=zones.map(zone=>({zone,g:zoneGeometry(zone)})).filter(x=>x.g);
     const root=el('zoneLayer');root.replaceChildren();
-    const v=map.visibleRange(),area=(v.c1-v.c0+1)*(v.r1-v.r0+1);
+    const v={c0:0,c1:settings.cols-1,r0:0,r1:settings.rows-1},area=settings.cols*settings.rows;
     for(const {zone:z,g} of zoneCache){
       const flags=z.field.flags,paths=[];
       if(area<=20000)for(let row=v.r0;row<=v.r1;row++)for(let col=v.c0;col<=v.c1;col++){const p={col,row};if(zoneHits(g,p))paths.push(map.shape(col,row));}
@@ -259,7 +258,7 @@
     const pointCover=requiresPoint?traceCover(origin,target,[cast.id]):0;
     const valid=(!requiresPoint||rangeDistance<=limit+1e-7)&&pointCover!==100&&!(caster.dead||Number(caster.hpCur)<=0);
     if(Number.isFinite(limit)&&limit>0){
-      const v=map.visibleRange(),cells=Math.floor(limit/settings.meters+1e-8),paths=[],outline=[];
+      const cells=Math.floor(limit/settings.meters+1e-8),v={c0:Math.max(0,originCell.col-cells-4),c1:Math.min(settings.cols-1,originCell.col+cells+4),r0:Math.max(0,originCell.row-cells-4),r1:Math.min(settings.rows-1,originCell.row+cells+4)},paths=[],outline=[];
       if((v.c1-v.c0+1)*(v.r1-v.r0+1)<=20000){
         for(let row=v.r0;row<=v.r1;row++)for(let col=v.c0;col<=v.c1;col++){const p={col,row},d=map.tokenDistance(cast.id,p);if(d<=cells){paths.push(map.shape(col,row));if(d===cells)outline.push(map.shape(col,row));}}
         root.append(svgNode('path',{d:paths.join(' '),fill:'#ce3333','fill-opacity':.055}));
