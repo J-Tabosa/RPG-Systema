@@ -197,13 +197,15 @@ function closeRoleModalOnBackdrop(event) {
     const height = window.innerHeight;
     const offsets = sections.map(section => {
       const rect = section.getBoundingClientRect();
-      if (rect.bottom < 0 || rect.top > height) return null;
+      // The decorative surface is capped at 760 px; do not animate it offscreen.
+      if (rect.bottom < -100 || rect.top > height + 100 || rect.top + 840 < 0) return null;
       const distance = height / 2 - (rect.top + rect.height / 2);
       return [Math.max(-64, Math.min(64, distance * .09)),
               Math.max(-30, Math.min(30, distance * .035))];
     });
     sections.forEach((section, index) => {
       const offset = offsets[index];
+      section.classList.toggle('mist-offscreen', !offset);
       if (offset) {
         section.style.setProperty('--mist-near', offset[0].toFixed(1) + 'px');
         section.style.setProperty('--mist-far', offset[1].toFixed(1) + 'px');
@@ -211,12 +213,16 @@ function closeRoleModalOnBackdrop(event) {
     });
   }
   function schedule() {
-    if (pending || !enabled()) return;
+    if (pending || !enabled() || document.hidden) return;
     pending = true;
     requestAnimationFrame(update);
   }
   window.addEventListener('scroll', schedule, {passive:true});
   window.addEventListener('resize', schedule, {passive:true});
+  document.addEventListener('visibilitychange', () => {
+    document.body.classList.toggle('home-mist-hidden', document.hidden);
+    if (!document.hidden) schedule();
+  });
   reduced.addEventListener?.('change', applyMotion);
   applyMotion();
 })();
