@@ -41,10 +41,10 @@
    try{
      const state=await store(nextId+(nextMode==='prepare'?':template':':run'))||(nextMode==='run'?await store(nextId+':template'):null);
      if(!state&&nextMode==='run'){alert('Este cenário ainda não foi salvo no Gestor de Campanhas.');return;}
+     if(fromPicker){const url=new URL(location.href);url.searchParams.set('scene',nextId);url.searchParams.set('mode',nextMode);location.href=url.href;return;}
      if(state)map.restore(state);
      id=nextId;mode=nextMode;map.setPreparation?.(mode==='prepare');
      const f=el('freePlacement');if(mode==='prepare'&&f){f.checked=true;f.dispatchEvent(new Event('change'));}
-     if(fromPicker){const url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.set('mode',mode);history.replaceState(null,'',url);picker.close();}
      changed=false;save.textContent='Salvar cenário';updateBar();
    }catch(e){alert('Falha ao carregar cenário: '+e.message);}
    finally{busy=false;save.disabled=false;}
