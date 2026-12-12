@@ -306,3 +306,7 @@ body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-s
 /* Independent fog controls; checkbox sizing must not shrink range inputs. */
 .map-tools .brush-check input[type=range]{width:100px;height:19px;min-width:72px}.map-tools .brush-check output{min-width:35px;font-variant-numeric:tabular-nums}.map-tools .brush-check:has(input[type=range]){flex-wrap:wrap}
 #scenePickerList details{border:1px solid var(--border);border-radius:5px;padding:3px;background:var(--card)}#scenePickerList details>div{padding-bottom:5px}#scenePickerList button{white-space:normal;overflow-wrap:anywhere}
+
+/* Temporary camera override, including spell and terrain cursors. */
+.advanced-tracker #battleMap.ctrl-pan-ready,.advanced-tracker #battleMap.ctrl-pan-ready .map-token{cursor:grab!important}
+.advanced-tracker #battleMap.ctrl-panning,.advanced-tracker #battleMap.ctrl-panning .map-token{cursor:grabbing!important}
