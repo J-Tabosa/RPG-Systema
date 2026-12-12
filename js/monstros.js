@@ -554,11 +554,12 @@ async function exportarFichaJSON(id){
 function importarMonstroJSON(event) {
   const file = event.target.files[0];
   if (!file) return;
+  try { RPGSecurity.file(file); } catch(err) { alert(err.message); return; }
 
   const reader = new FileReader();
   reader.onload = async function(e) {
     try {
-      const dados = JSON.parse(e.target.result);
+      const dados = RPGSecurity.parse(e.target.result);
       if(dados?.schema===RPGMonsterCollections.schema){
         const counts=RPGMonsterCollections.validate(dados);
         const localized=dados.localization?.locale==='pt-BR'&&[1,2].includes(dados.localization?.version);
@@ -783,7 +784,7 @@ async function mostrarFormulario(mon = null){
       <div class="form-row">
         <div class="form-field">
           <label>Comportamento, Táticas e Hábitos</label>
-          <textarea id="mFormBehavior" rows="3" placeholder="Foge se HP cair abaixo de 50%...">${mon ? mon.notes : ''}</textarea>
+          <textarea id="mFormBehavior" rows="3" placeholder="Foge se HP cair abaixo de 50%...">${RPGSecurity.escape(mon?.notes||'')}</textarea>
         </div>
         <div class="form-field">
           <label>Drops (Itens, Moedas, Materiais)</label>
@@ -793,7 +794,7 @@ async function mostrarFormulario(mon = null){
 
       <div class="form-field">
         <label>Descrição Física / Lore</label>
-        <textarea id="mFormBackstory" rows="2" placeholder="Aparência física da criatura...">${mon ? mon.backstory : ''}</textarea>
+        <textarea id="mFormBackstory" rows="2" placeholder="Aparência física da criatura...">${RPGSecurity.escape(mon?.backstory||'')}</textarea>
       </div>
 
       <div id="monsterLoadoutEditor"></div>
@@ -935,7 +936,7 @@ function sincronizarEExibirAtributosNoForm(){
   container.innerHTML = atributosTemporarios.map((attr, index) => `
     <div class="attr-input-box">
       <button type="button" class="remove-attr-btn" onclick="removerAtributoInput(${index})" title="Remover Atributo"><i class="ti ti-trash"></i></button>
-      <input type="text" class="attr-lbl-input" id="albl_${index}" value="${attr.abr}" oninput="atualizarLabelAtributo(${index}, this.value)" placeholder="SIGLA">
+      <input type="text" class="attr-lbl-input" id="albl_${index}" value="${RPGSecurity.escape(attr.abr)}" oninput="atualizarLabelAtributo(${index}, this.value)" placeholder="SIGLA">
       <input type="number" class="attr-val-input" id="aval_${index}" value="${attr.val}" oninput="atualizarValorAtributo(${index}, this.value)">
     </div>
   `).join('');
