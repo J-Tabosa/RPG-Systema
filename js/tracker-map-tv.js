@@ -13,14 +13,14 @@
       wanted.set(a.name,a.value);
     }
     // At overview zoom, the original hides the grid through an inline display rule.
-    if(from.id==='fogLayer')wanted.set('opacity','1');
+    if(from.id==='fogLayer'){wanted.set('opacity','1');wanted.set('fill','url(#rpgFogTexture)');}
     if(from.style?.display==='none')wanted.set('display','none');
     for(const a of Array.from(to.attributes))if(!wanted.has(a.name))to.removeAttribute(a.name);
     for(const [k,v] of wanted)if(to.getAttribute(k)!==v)to.setAttribute(k,v);
   }
   function copyChildren(from,to){
     // No tooltips or accessibility labels from tokens: those contain private HP.
-    const children=Array.from(from.children).filter(n=>n.namespaceURI===NS&&tags.has(n.localName)&&n.getAttribute('data-fog-hidden')!=='true');
+    const children=Array.from(from.children).filter(n=>n.namespaceURI===NS&&tags.has(n.localName)&&n.getAttribute('data-fog-hidden')!=='true'&&!n.id.startsWith('rpgFog'));
     for(let i=0;i<children.length;i++){
       const src=children[i];let dst=to.children[i];
       if(!dst||dst.localName!==src.localName||dst.namespaceURI!==NS){
@@ -39,6 +39,27 @@
     const view=source.getAttribute('viewBox');
     if(view&&target.getAttribute('viewBox')!==view)target.setAttribute('viewBox',view);
     copyChildren(source,target);
+    if(!target.querySelector('#fogLayer'))return;
+    // Opaque procedural cloud texture: never reveal the underlying map.
+    let defs=target.querySelector('defs');
+    if(!defs){defs=target.ownerDocument.createElementNS(NS,'defs');target.prepend(defs);}
+    if(defs.querySelector('#rpgFogTexture'))return;
+    const make=(tag,attrs)=>{const n=target.ownerDocument.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
+    const pattern=make('pattern',{id:'rpgFogTexture',patternUnits:'userSpaceOnUse',width:256,height:256});
+    pattern.append(make('rect',{width:256,height:256,fill:'#101217'}));
+    let seed=721;
+    const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    for(let i=0;i<32;i++){
+      const x=random()*256,y=random()*256,r=24+random()*65;
+      for(const dx of [-256,0,256])for(const dy of [-256,0,256]){
+        const id='rpgFogCloud'+i;
+        pattern.append(make('circle',{cx:x+dx,cy:y+dy,r,fill:'url(#'+id+')'}));
+      }
+      const gradient=make('radialGradient',{id:'rpgFogCloud'+i});
+      gradient.append(make('stop',{offset:'0%', 'stop-color':i%3===0?'#78818d':'#444b56','stop-opacity':'.24'}),make('stop',{offset:'100%','stop-color':'#444b56','stop-opacity':'0'}));
+      defs.append(gradient);
+    }
+    defs.append(pattern);
   }
   // Pure DOM projection is separately testable without opening windows.
   if(typeof module!=='undefined'&&module.exports){module.exports={syncMap,copyChildren,safeImage};return;}
