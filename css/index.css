@@ -427,6 +427,25 @@ body {
     display: flex;
     flex-direction: column;
     gap: 16px;
+    min-width: 0;
+    max-height: 288px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) var(--surface);
+    scrollbar-gutter: stable;
+  }
+  .changelog:focus-visible {
+    outline: 1px solid var(--gold);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+  .changelog > .changelog-item { flex-shrink: 0; }
+  @media (max-width: 640px) {
+    .changelog { max-height: min(360px, 55vh); }
+    .changelog-header { flex-wrap: wrap; }
+    .changelog-title { min-width: 0; overflow-wrap: anywhere; }
   }
   .changelog-item {
     background: var(--card);
