@@ -494,7 +494,7 @@ function importarCampanhaJSON(e) {
       }
 
       data.id = uid(); // Gera novo ID para evitar conflitos
-      for(const session of data.sessoes||[]){if(!session||typeof session!=='object')throw Error('Sessão inválida.');session.id=uid();session.texto=limparHTMLColado(String(session.texto||''));for(const scene of session.cenarios||[])scene.id=uid();}
+      for(const session of data.sessoes||[]){if(!session||typeof session!=='object')throw Error('Sessão inválida.');session.id=uid();session.texto=limparHTMLColado(String(session.texto||''),true);for(const scene of session.cenarios||[])scene.id=uid();}
       const imgData = data.coverImgBase64;
       delete data.coverImgBase64;
 
