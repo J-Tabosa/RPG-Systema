@@ -46,14 +46,15 @@
     el('mapRoomCode').textContent='';el('mapRoomLink').value='';status(message);
   }
   async function deliver(c,frame){
-    if(c.sending||!c.authorized||!c.conn.open||c.last===frame.seq)return;
+    if(c.sending||!c.authorized||!c.conn.open||c.last===frame.seq||Number(c.conn.dataChannel?.bufferedAmount||0)>64*1024)return;
     c.sending=true;
     try{
       for(const [id,data] of frame.assets){
         if(!c.known.has(id))await api.sendParts(c.conn,'asset',id,data);
       }
-      await api.sendParts(c.conn,'frame','f'+frame.seq,frame.frame);
-      c.last=frame.seq;c.known=new Set(frame.assets.keys());
+      const delta=c.delta&&c.previous?api.frameDelta(c.previous,frame.svg,[...frame.assets.keys()]):null;
+      await api.sendParts(c.conn,'frame','f'+frame.seq,delta&&delta.length<frame.frame.length?delta:frame.frame);
+      c.previous=frame.svg;c.last=frame.seq;c.known=new Set(frame.assets.keys());
     }catch(e){
       if(c.session===session){warning='Uma tela foi desconectada: '+e.message;remove(c);}
     }finally{c.sending=false;}
@@ -86,7 +87,7 @@
         return;
       }
       if(msg?.v!==1||msg.t!=='hello'||msg.code!==room){lastDiagnostic='Tentativa recusada: código ou protocolo inválido.';record('autorização recusada');remove(c);return;}
-      clearTimeout(c.deadline);c.authorized=true;record('espectador autorizado');lastDiagnostic='Espectador autorizado; preparando o primeiro mapa.';
+      clearTimeout(c.deadline);c.authorized=true;c.delta=msg.delta===true;record('espectador autorizado');lastDiagnostic='Espectador autorizado; preparando o primeiro mapa.';
       try{conn.send({v:1,t:'welcome'});}catch(e){lastDiagnostic='Falha ao confirmar entrada: '+e.message;remove(c);return;}
       dirty=true;status();void pump();
     });
@@ -127,7 +128,7 @@
         starting=false;ready=true;warning='';phase='';
         observer=new MutationObserver(()=>{dirty=true;});
         observer.observe(source,{attributes:true,childList:true,characterData:true,subtree:true});
-        timer=setInterval(pump,125);status();
+        timer=setInterval(pump,50);status();
       });
       p.on('connection',conn=>incoming(conn,active,net));
       p.on('disconnected',()=>{
