@@ -406,7 +406,7 @@ function confirmarNavegacao(nomeItem, urlDestino) {
   targetDestinationUrl = urlDestino;
   const textElem = document.getElementById("mNavConfirmText");
   if (textElem)
-    textElem.innerHTML = `Deseja sair e abrir a página de <strong>${nomeItem}</strong>?`;
+    textElem.textContent = `Deseja sair e abrir a página de ${nomeItem}?`;
 
   const btnElem = document.getElementById("mNavConfirmBtn");
   if (btnElem) {
@@ -482,17 +482,19 @@ async function exportarCampanhaJSON(id) {
 function importarCampanhaJSON(e) {
   const file = e.target.files[0];
   if (!file) return;
+  try { RPGSecurity.file(file); } catch(err) { alert(err.message); return; }
 
   const reader = new FileReader();
   reader.onload = async (evt) => {
     try {
-      const data = JSON.parse(evt.target.result);
-      if (!data.nome) {
+      const data = RPGSecurity.parse(evt.target.result,{richText:true});
+      if (typeof data.nome !== 'string' || !data.nome.trim() || (data.sessoes!==undefined&&!Array.isArray(data.sessoes))) {
         toast("JSON inválido: Nome da campanha não encontrado.");
         return;
       }
 
       data.id = uid(); // Gera novo ID para evitar conflitos
+      for(const session of data.sessoes||[]){if(!session||typeof session!=='object')throw Error('Sessão inválida.');session.id=uid();session.texto=limparHTMLColado(String(session.texto||''));for(const scene of session.cenarios||[])scene.id=uid();}
       const imgData = data.coverImgBase64;
       delete data.coverImgBase64;
 
@@ -567,12 +569,8 @@ async function renderHubCampanhas() {
           }
         </div>
         <div style="padding:16px;">
-          <h3 style="margin:0 0 8px 0; color:var(--gold); font-family:'Cinzel', serif;">${
-            c.nome
-          }</h3>
-          <p style="font-size:13px; color:var(--muted); height:38px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.4;">${
-            c.descricao || "Sem descrição."
-          }</p>
+          <h3 style="margin:0 0 8px 0; color:var(--gold); font-family:'Cinzel', serif;">${RPGSecurity.escape(c.nome)}</h3>
+          <p style="font-size:13px; color:var(--muted); height:38px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.4;">${RPGSecurity.escape(c.descricao || "Sem descrição.")}</p>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; border-top:1px solid var(--border); padding-top:8px;">
             <span style="font-size:12px; color:var(--muted);">${
               (c.participantes || []).length
@@ -660,7 +658,7 @@ function renderSeletorParticipantes(selecionadosIds = []) {
             } · ${f.class || "Sem Classe"})</small>
           </span>
         </div>
-        <button class="btn xs" type="button" onclick="confirmarNavegacao('${nomeFicha}', '../pages/ficha.html?id=${
+        <button class="btn xs" type="button" onclick="confirmarNavegacao(${RPGSecurity.jsArg(nomeFicha)}, '../pages/ficha.html?id=${
         f.id
       }')">
           <i class="ti ti-external-link"></i>
@@ -673,6 +671,7 @@ function renderSeletorParticipantes(selecionadosIds = []) {
 function processarUploadFotoCampanha(e) {
   const file = e.target.files[0];
   if (!file) return;
+  try{RPGSecurity.imageFile(file);}catch(err){alert(err.message);return;}
   const reader = new FileReader();
   reader.onload = (evt) => {
     tempCampanhaImgBase64 = evt.target.result;
@@ -774,9 +773,7 @@ async function abrirCampanha(id) {
     <!-- HEADER DA CAMPANHA -->
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
       <button class="btn sm" onclick="renderHubCampanhas()"><i class="ti ti-arrow-left"></i> Voltar para Campanhas</button>
-      <h2 style="font-family:'Cinzel', serif; margin:0; color:var(--gold); font-size: 22px;">${
-        c.nome
-      }</h2>
+      <h2 style="font-family:'Cinzel', serif; margin:0; color:var(--gold); font-size: 22px;">${RPGSecurity.escape(c.nome)}</h2>
       <div style="display:flex; gap:6px;">
         <button class="btn xs" onclick="exportarCampanhaJSON('${
           c.id
@@ -793,9 +790,7 @@ async function abrirCampanha(id) {
         <strong style="font-size:12px; text-transform:uppercase; color:var(--gold); font-family:'Cinzel',serif;"><i class="ti ti-book-2"></i> Descrição & Resumo da Campanha</strong>
         <small style="font-size:11px; color:var(--muted);">Clique para editar</small>
       </div>
-      <textarea id="cDescWorkspace" onchange="atualizarDescricaoCampanha(this.value)" placeholder="Digite aqui a premissa, notas gerais ou história base da campanha..." style="width:100%; min-height:48px; background:transparent; border:none; color:var(--text); font-size:14px; line-height:1.4; resize:vertical; outline:none;">${
-        c.descricao || ""
-      }</textarea>
+      <textarea id="cDescWorkspace" onchange="atualizarDescricaoCampanha(this.value)" placeholder="Digite aqui a premissa, notas gerais ou história base da campanha..." style="width:100%; min-height:48px; background:transparent; border:none; color:var(--text); font-size:14px; line-height:1.4; resize:vertical; outline:none;">${RPGSecurity.escape(c.descricao || "")}</textarea>
     </div>
 
     <div class="campanha-workspace">
@@ -858,9 +853,7 @@ function renderListaSessoesHTML(c) {
           ativa ? "bold" : "normal"
         }; color:${
         ativa ? "var(--gold)" : "inherit"
-      }; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${
-        s.titulo || "Sem Título"
-      }</span>
+      }; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${RPGSecurity.escape(s.titulo || "Sem Título")}</span>
         ${
           c.sessoes.length > 1
             ? `<i class="ti ti-x" style="font-size:14px; color:var(--red2);" onclick="event.stopPropagation(); excluirSessao('${s.id}')"></i>`
@@ -885,7 +878,7 @@ async function renderJogadoresCampanhaHTML(c) {
       const avatar = await loadImageFromDB(f.id);
       const nomeFicha = f.name || f.nome || "Jogador Sem Nome";
       return `
-      <div class="selection-item" style="padding: 6px 8px;" onclick="confirmarNavegacao('${nomeFicha}', '../pages/ficha.html?id=${
+      <div class="selection-item" style="padding: 6px 8px;" onclick="confirmarNavegacao(${RPGSecurity.jsArg(nomeFicha)}, '../pages/ficha.html?id=${
         f.id
       }')">
         <div style="display:flex; align-items:center; gap:8px; overflow:hidden;">
@@ -918,15 +911,11 @@ function renderWorkspaceSessao(c) {
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
         <div class="form-field" style="margin:0;">
           <label style="font-size:13px;">Título da Sessão</label>
-          <input type="text" id="sTituloInput" value="${
-            s.titulo || ""
-          }" onchange="atualizarDadosSessao()" placeholder="Ex: Ato I: As Ruínas" style="font-size:14px; padding:8px;">
+          <input type="text" id="sTituloInput" value="${RPGSecurity.escape(s.titulo || "")}" onchange="atualizarDadosSessao()" placeholder="Ex: Ato I: As Ruínas" style="font-size:14px; padding:8px;">
         </div>
         <div class="form-field" style="margin:0;">
           <label style="font-size:13px;">Subtítulo</label>
-          <input type="text" id="sSubtituloInput" value="${
-            s.subtitulo || ""
-          }" onchange="atualizarDadosSessao()" placeholder="Ex: Onde as sombras espreitam..." style="font-size:14px; padding:8px;">
+          <input type="text" id="sSubtituloInput" value="${RPGSecurity.escape(s.subtitulo || "")}" onchange="atualizarDadosSessao()" placeholder="Ex: Onde as sombras espreitam..." style="font-size:14px; padding:8px;">
         </div>
       </div>
 
@@ -1017,7 +1006,7 @@ function renderWorkspaceSessao(c) {
 
       <!-- ÁREA DE TEXTO ENRIQUECIDO EXPANDIDA -->
       <div id="richTextEditor" class="campaign-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Escreva a história desta sessão..." oninput="atualizarDadosSessao()" onpaste="tratarColagemEditor(event)" onmouseup="salvarSelecaoEditor()" onkeyup="salvarSelecaoEditor()" onfocus="salvarSelecaoEditor()">
-        ${s.texto || ""}
+        ${limparHTMLColado(s.texto || "", true)}
       </div>
     </div>`;
 }
@@ -1240,12 +1229,12 @@ function limparFormatacaoEditor() {
   execCmd("removeFormat");
 }
 
-function limparHTMLColado(html) {
+function limparHTMLColado(html, preserveStyles=false) {
   const documento = new DOMParser().parseFromString(html, "text/html");
   const tagsPermitidas = new Set([
     "P", "DIV", "BR", "H1", "H2", "H3", "H4", "UL", "OL", "LI",
     "BLOCKQUOTE", "STRONG", "B", "EM", "I", "U", "S", "CODE", "PRE",
-    "HR", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD"
+    "HR", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD", "SPAN", "FONT", "H5", "H6"
   ]);
   const tagsBloqueadas = new Set(["SCRIPT", "STYLE", "LINK", "META", "IMG", "SVG", "IFRAME", "OBJECT", "EMBED"]);
 
@@ -1260,6 +1249,7 @@ function limparHTMLColado(html) {
     if (!tagsPermitidas.has(node.tagName)) return fragmento;
     const tag = node.tagName === "DIV" ? "p" : node.tagName.toLowerCase();
     const elemento = document.createElement(tag);
+    if(preserveStyles){for(const prop of ['color','backgroundColor','fontSize','fontWeight','fontStyle','textDecoration','textAlign','letterSpacing','lineHeight']){const value=node.style?.[prop];if(value&&!/url\s*\(|[<>]/i.test(value))elemento.style[prop]=value;}}
     elemento.appendChild(fragmento);
     return elemento;
   }
@@ -1352,7 +1342,7 @@ function renderMonstrosSessaoHTML(s) {
         : `${m.race || "Sem Raça"} · ${m.class || "Sem Classe"}`;
       return `
       <div class="selection-item" style="padding: 6px 8px;">
-        <div style="cursor:pointer; flex:1; min-width:0;" onclick="confirmarNavegacao('${nome}', '../pages/${pagina}.html?id=${m.id}')">
+        <div style="cursor:pointer; flex:1; min-width:0;" onclick="confirmarNavegacao(${RPGSecurity.jsArg(nome)}, '../pages/${pagina}.html?id=${m.id}')">
           <strong style="font-size:13px; display:block; color:${cor}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${nome}</strong>
           <small style="color:var(--muted); font-size:11px;">${subtitulo}</small>
         </div>
@@ -1456,7 +1446,7 @@ function showMonstrosFoldersCamp() {
         const qtd = monstros.filter(
           (m) => (m.folder || m.pasta || "Geral") === pasta
         ).length;
-        return `<button class="btn" style="padding:12px; font-family:'Cinzel', serif; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px;" onclick="showMonstrosInFolderCamp('${pasta}')">
+        return `<button class="btn" style="padding:12px; font-family:'Cinzel', serif; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px;" onclick="showMonstrosInFolderCamp(${RPGSecurity.jsArg(pasta)})">
         <span><i class="ti ti-folder" style="color:var(--gold); margin-right:4px"></i> ${pasta}</span>
         <span style="font-size:12px; opacity:0.6">(${qtd})</span>
       </button>`;
@@ -1514,7 +1504,7 @@ function renderListaImportacaoCamp(fichas, corPadrao, rotulo) {
           }${m.level ? " - ND " + m.level : ""})</small>
         </span>
         <div style="display:flex; gap:4px;">
-          <button class="btn xs" type="button" onclick="confirmarNavegacao('${nome}', '../pages/${
+          <button class="btn xs" type="button" onclick="confirmarNavegacao(${RPGSecurity.jsArg(nome)}, '../pages/${
         rotulo === "Monstro" ? "monstros" : "ficha"
       }.html?id=${m.id}')">
             <i class="ti ti-external-link"></i> Ver
