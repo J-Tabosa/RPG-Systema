@@ -90,7 +90,7 @@
     return data;
   }
   // The original map must not leave the master when fog is active.
-  async function redactMapImage(image,d){
+  async function redactMapImage(image,d,tone,opacity){
     const src=image.getAttribute('href'),x=Number(image.getAttribute('x')||0),y=Number(image.getAttribute('y')||0),w=Number(image.getAttribute('width')),h=Number(image.getAttribute('height'));
     if(!src||!(w>0&&h>0))throw Error('Mapa inválido para proteção da névoa.');
     const img=new Image();img.src=src;await img.decode();
@@ -101,9 +101,9 @@
     ctx.drawImage(img,0,0,canvas.width,canvas.height);
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
     const mask=new Path2D(d);
-    ctx.fillStyle='#000';ctx.fill(mask,'evenodd');
+    const shade=Math.round(tone*2.55);ctx.fillStyle='rgb('+[shade,shade,shade].join(',')+')';ctx.globalAlpha=opacity/100;ctx.fill(mask,'evenodd');
     // Cover antialiased boundary pixels as well, rather than leaking a thin edge.
-    ctx.lineWidth=2*Math.max(w/canvas.width,h/canvas.height);ctx.strokeStyle='#000';ctx.stroke(mask);
+    if(opacity===100){ctx.lineWidth=2*Math.max(w/canvas.width,h/canvas.height);ctx.strokeStyle=ctx.fillStyle;ctx.stroke(mask);}
     const data=canvas.toDataURL('image/webp',.9);
     if(!validAsset(data))throw Error('Mapa protegido excede o limite da sala.');
     return data;
@@ -114,13 +114,14 @@
       const clone=document.createElementNS(NS,'svg');
       projection.syncMap(source,clone);
       const used=new Set(),assets=new Map();
-      const fog=clone.querySelector('#fogLayer')?.getAttribute('d')||'';
+      const fogLayer=clone.querySelector('#fogLayer'),fog=fogLayer?.getAttribute('d')||'';
+      const tone=Math.max(0,Math.min(100,Number(fogLayer?.getAttribute('data-fog-tone')||0))),opacity=Math.max(0,Math.min(100,Number(fogLayer?.getAttribute('data-fog-opacity')??100)));
       for(const image of clone.querySelectorAll('image[href]')){
         let src=image.getAttribute('href');if(!src)continue;
-        if(image.id==='mapImage'&&fog.trim()){
-          const key=JSON.stringify([src,fog,...['x','y','width','height'].map(a=>image.getAttribute(a))]);
-          if(!redacted||redacted.key!==key)redacted={key,data:await redactMapImage(image,fog)};
-          src=redacted.data;
+        if(image.id==='mapImage'&&fog.trim()&&opacity>0){
+          const key=JSON.stringify([src,fog,tone,opacity,...['x','y','width','height'].map(a=>image.getAttribute(a))]);
+          if(!redacted||redacted.key!==key)redacted={key,data:await redactMapImage(image,fog,tone,opacity)};
+          src=redacted.data;fogLayer.setAttribute('data-fog-baked','true');
         }else if(image.id==='mapImage')redacted=null;
         let record=cache.get(src);
         if(!record){record={id:'a'+(++sequence),data:imageData(src)};cache.set(src,record);}
