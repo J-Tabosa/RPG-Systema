@@ -132,8 +132,9 @@
   function paint(p,prev){
     if(!p)return;
     const type=Number(el('coverType').value),erase=el('brushErase').checked;
-    const change=c=>{if(!map.inside(c.col,c.row))return;const k=key(c);if(el('brushFog')?.checked)map.setFogCell(c,!erase);if(el('brushDifficult').checked)map.paintManual(c,erase);if(el('brushCover').checked){if(erase)cover.delete(k);else cover.set(k,type);}};
+    const change=c=>{if(!map.inside(c.col,c.row))return;const k=key(c);if(el('brushFog')?.checked)map.setFogCell(c,!erase,true);if(el('brushDifficult').checked)map.paintManual(c,erase);if(el('brushCover').checked){if(erase)cover.delete(k);else cover.set(k,type);}};
     if(prev)map.routeCells(prev,p,change);else change(p);
+    if(el('brushFog')?.checked)map.drawFog();
     coverDraw();map.refreshTerrain();
   }
   function segmentHit(a,b,c,r){
