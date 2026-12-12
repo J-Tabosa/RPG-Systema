@@ -164,3 +164,38 @@ function closeRoleModalOnBackdrop(event) {
     closeRoleModal();
   }
 }
+
+// ── PARALLAX DA NÉVOA (apenas na página inicial) ──────────────────────────
+(function initHomeMist(){
+  const sections = Array.from(document.querySelectorAll('.home-atmosphere'));
+  if (!sections.length) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let pending = false;
+  function update() {
+    pending = false;
+    const height = window.innerHeight;
+    const offsets = sections.map(section => {
+      const rect = section.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > height) return null;
+      const distance = height / 2 - (rect.top + rect.height / 2);
+      return [Math.max(-64, Math.min(64, distance * .09)),
+              Math.max(-30, Math.min(30, distance * .035))];
+    });
+    sections.forEach((section, index) => {
+      const offset = offsets[index];
+      if (offset) {
+        section.style.setProperty('--mist-near', offset[0].toFixed(1) + 'px');
+        section.style.setProperty('--mist-far', offset[1].toFixed(1) + 'px');
+      }
+    });
+  }
+  function schedule() {
+    if (pending || reduced.matches) return;
+    pending = true;
+    requestAnimationFrame(update);
+  }
+  window.addEventListener('scroll', schedule, {passive:true});
+  window.addEventListener('resize', schedule, {passive:true});
+  reduced.addEventListener?.('change', schedule);
+  schedule();
+})();
