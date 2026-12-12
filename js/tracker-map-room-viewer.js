@@ -3,7 +3,7 @@
   'use strict';
   const el=id=>document.getElementById(id),api=window.RPGMapRoom,projection=window.RPGMapProjection;
   const form=el('roomForm'),target=el('tvMap'),field=el('roomCode'),join=el('roomJoin'),status=el('roomStatus'),panel=el('roomPanel'),controls=el('roomControls'),full=el('roomFullscreen');
-  let peer=null,conn=null,session=0,deadline=null,connected=false;
+  let peer=null,conn=null,session=0,deadline=null,connected=false,activeReceiver=null;
   if(!api||!projection){status.textContent='Arquivos da sala não carregaram. Atualize a página.';join.disabled=true;return;}
   function say(message){status.textContent=message;}
   function arm(active,ms,message){clearTimeout(deadline);deadline=setTimeout(()=>{if(active===session&&!connected)close(message());},ms);}
@@ -11,7 +11,7 @@
     ++session;clearTimeout(deadline);deadline=null;connected=false;
     const c=conn,p=peer;conn=null;peer=null;
     if(c)try{c.close();}catch(e){}if(p)try{p.destroy();}catch(e){}
-    target.replaceChildren();target.removeAttribute('viewBox');projection.resetCamera?.(target);const cameraControls=el('viewerCameraControls');if(cameraControls)cameraControls.hidden=true;panel.hidden=false;controls.hidden=true;join.disabled=false;field.disabled=false;
+    activeReceiver?.dispose?.();activeReceiver=null;target.replaceChildren();target.removeAttribute('viewBox');projection.resetCamera?.(target);const cameraControls=el('viewerCameraControls');if(cameraControls)cameraControls.hidden=true;panel.hidden=false;controls.hidden=true;join.disabled=false;field.disabled=false;
     say(message||'Digite o código fornecido pelo mestre.');
   }
   async function connect(){
@@ -36,7 +36,8 @@
           if(active!==session)return;clearTimeout(deadline);deadline=null;
           if(!connected){connected=true;panel.hidden=true;controls.hidden=false;const cameraControls=el('viewerCameraControls');if(cameraControls)cameraControls.hidden=false;try{c.send({v:1,t:'ack',id:'first-frame'});}catch(e){console.warn(e);}}
         });
-        c.on('open',()=>{if(active!==session)return;say('Canal aberto. Aguardando autorização do mestre…');arm(active,20000,()=> 'Canal aberto, mas o mestre não confirmou a entrada.');try{c.send({v:1,t:'hello',code});}catch(e){close('Falha ao enviar código: '+e.message);}});
+        activeReceiver=receive;
+        c.on('open',()=>{if(active!==session)return;say('Canal aberto. Aguardando autorização do mestre…');arm(active,20000,()=> 'Canal aberto, mas o mestre não confirmou a entrada.');try{c.send({v:1,t:'hello',code,delta:true});}catch(e){close('Falha ao enviar código: '+e.message);}});
         c.on('data',msg=>{
           if(active!==session)return;
           try{
