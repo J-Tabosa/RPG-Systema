@@ -380,6 +380,7 @@
     if(e.key.toLowerCase()==='n'&&['spellPicker','spellSetup','spellResolve'].some(id=>el(id).open))e.stopImmediatePropagation();
   },true);
   window.addEventListener('advanced-map-pinch-start',()=>{stroke=null;});
+  window.addEventListener('advanced-map-ctrl-pan-start',()=>{stroke=null;});
   window.addEventListener('advanced-map-view',()=>{coverDraw();refreshZones();redraw();});
   window.addEventListener('advanced-map-tokens',()=>{refreshZones();map.drawMovementRange();redraw();});
   const prevReset=resetCombat;resetCombat=function(){zones.length=0;zoneCache=[];cancelCast();setCover(false);prevReset();refreshZones();};
