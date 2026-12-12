@@ -13,7 +13,7 @@
       wanted.set(a.name,a.value);
     }
     // At overview zoom, the original hides the grid through an inline display rule.
-    if(from.id==='fogLayer'){wanted.set('opacity','1');wanted.set('fill','#101217');}
+    if(from.id==='fogLayer'){wanted.set('opacity','1');wanted.set('fill','#090a0c');}
     if(from.style?.display==='none')wanted.set('display','none');
     for(const a of Array.from(to.attributes))if(!wanted.has(a.name))to.removeAttribute(a.name);
     for(const [k,v] of wanted)if(to.getAttribute(k)!==v)to.setAttribute(k,v);
@@ -45,45 +45,35 @@
     if(!target.querySelector('#fogLayer'))return;
     // Keep a solid mask; animate only decorative clouds above it.
     const fog=target.querySelector('#fogLayer'),d=fog.getAttribute('d')||'';
-    if(!d)return;
+    if(!d||!target.isConnected)return;
     let defs=target.querySelector('defs');
     if(!defs){defs=target.ownerDocument.createElementNS(NS,'defs');target.prepend(defs);}
     if(savedDefs.length&&savedDecor){defs.append(...savedDefs);for(const p of savedDecor.children)p.setAttribute('d',d);fog.after(savedDecor);return;}
     const make=(tag,attrs)=>{const n=target.ownerDocument.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
-    // Local rendering only; these generated nodes are stripped and rebuilt by the receiver.
-    const pattern=make('pattern',{id:'rpgFogTexture',patternUnits:'userSpaceOnUse',width:256,height:256});
-    let seed=721;
-    const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-    for(let i=0;i<18;i++){
-      const x=random()*256,y=random()*256,r=32+random()*75,id='rpgFogCloud'+i;
-      const gradient=make('radialGradient',{id});
-      gradient.append(make('stop',{offset:'0%','stop-color':i%3===0?'#a0a9b5':'#697583','stop-opacity':'.32'}),make('stop',{offset:'100%','stop-color':'#697583','stop-opacity':'0'}));
-      defs.append(gradient);
-      for(const dx of [-256,0,256])for(const dy of [-256,0,256])pattern.append(make('circle',{cx:x+dx,cy:y+dy,r,fill:'url(#'+id+')'}));
-    }
-    defs.append(pattern);
-    const second=make('pattern',{id:'rpgFogTexture2',patternUnits:'userSpaceOnUse',width:256,height:256});
-    for(const c of pattern.children)second.append(c.cloneNode(true));
-    defs.append(second);
-    pattern.append(make('animateTransform',{attributeName:'patternTransform',type:'translate',from:'0 0',to:'256 256',dur:'24s',repeatCount:'indefinite'}));
-    second.append(make('animateTransform',{attributeName:'patternTransform',type:'translate',from:'0 0',to:'-256 256',dur:'37s',repeatCount:'indefinite'}));
-    const filter=make('filter',{id:'rpgFogEdgeFilter',x:'-25%',y:'-25%',width:'150%',height:'150%'});
-    filter.append(make('feTurbulence',{type:'fractalNoise',baseFrequency:'.035',numOctaves:'3',seed:'7',result:'noise'}),make('feDisplacementMap',{in:'SourceGraphic',in2:'noise',scale:'17',xChannelSelector:'R',yChannelSelector:'G'}),make('feGaussianBlur',{stdDeviation:'3'}));
+    // Fractal smoke, no tiled circles or visible cell outlines.
+    const filter=make('filter',{id:'rpgFogSmoke',x:'-35%',y:'-35%',width:'170%',height:'170%','color-interpolation-filters':'sRGB'});
+    const noise=make('feTurbulence',{type:'fractalNoise',baseFrequency:'.012 .018',numOctaves:'4',seed:'19',result:'noise'});
+    noise.append(make('animate',{attributeName:'baseFrequency',values:'.012 .018;.017 .012;.012 .018',dur:'19s',repeatCount:'indefinite'}));
+    filter.append(noise,make('feColorMatrix',{in:'noise',type:'matrix',values:'0 0 0 0 .19  0 0 0 0 .20  0 0 0 0 .22  2.3 0 0 0 -0.95',result:'smoke'}),make('feGaussianBlur',{in:'SourceAlpha',stdDeviation:'18',result:'soft'}),make('feComposite',{in:'smoke',in2:'soft',operator:'in'}));
     defs.append(filter);
+    const edge=make('filter',{id:'rpgFogEdgeFilter',x:'-40%',y:'-40%',width:'180%',height:'180%','color-interpolation-filters':'sRGB'});
+    const turbulence=make('feTurbulence',{type:'fractalNoise',baseFrequency:'.018 .024',numOctaves:'3',seed:'8',result:'noise'});
+    turbulence.append(make('animate',{attributeName:'baseFrequency',values:'.018 .024;.025 .016;.018 .024',dur:'14s',repeatCount:'indefinite'}));
+    edge.append(turbulence,make('feDisplacementMap',{in:'SourceGraphic',in2:'noise',scale:'36',xChannelSelector:'R',yChannelSelector:'G'}),make('feGaussianBlur',{stdDeviation:'11'}));
+    defs.append(edge);
     const decor=make('g',{id:'rpgFogDecor','pointer-events':'none'});
-    decor.append(make('path',{id:'rpgFogEdge',d,fill:'none',stroke:'#65717d','stroke-width':'13','stroke-opacity':'.5',filter:'url(#rpgFogEdgeFilter)'}),make('path',{id:'rpgFogDriftA',d,fill:'url(#rpgFogTexture)','fill-rule':'evenodd'}),make('path',{id:'rpgFogDriftB',d,fill:'url(#rpgFogTexture2)','fill-rule':'evenodd',opacity:'.65'}));
+    // The opaque interior is retained; only the outward fringe is feathered.
+    decor.append(make('path',{id:'rpgFogEdge',d,fill:'#070809','fill-rule':'evenodd',stroke:'#08090a','stroke-width':'44',filter:'url(#rpgFogEdgeFilter)',opacity:'.94'}),make('path',{id:'rpgFogDriftA',d,fill:'#000','fill-rule':'evenodd',stroke:'#000','stroke-width':'34',filter:'url(#rpgFogSmoke)'}));
     fog.after(decor);
     const doc=target.ownerDocument;
     if(doc.head&&!doc.getElementById('rpgFogAnimationCSS')){
       const style=doc.createElement('style');style.id='rpgFogAnimationCSS';
       style.textContent=`
-        #rpgFogTexture{animation:rpgFogDriftA 24s linear infinite}
-        #rpgFogTexture2{animation:rpgFogDriftB 37s linear infinite}
-        #rpgFogEdge{animation:rpgFogBreathe 6s ease-in-out infinite alternate}
-        @keyframes rpgFogDriftA{from{transform:translate(0,0)}to{transform:translate(256px,256px)}}
-        @keyframes rpgFogDriftB{from{transform:translate(0,0)}to{transform:translate(-256px,256px)}}
-        @keyframes rpgFogBreathe{from{stroke-width:8;stroke-opacity:.28}to{stroke-width:21;stroke-opacity:.62}}
-        @media(prefers-reduced-motion:reduce){#rpgFogTexture,#rpgFogTexture2,#rpgFogEdge{animation:none}}
+        #rpgFogEdge{animation:rpgFogBreathe 9s ease-in-out infinite alternate}
+        #rpgFogDriftA{animation:rpgFogSmokePulse 13s ease-in-out infinite alternate}
+        @keyframes rpgFogBreathe{from{stroke-width:32;opacity:.85}to{stroke-width:58;opacity:1}}
+        @keyframes rpgFogSmokePulse{from{opacity:.65}to{opacity:1}}
+        @media(prefers-reduced-motion:reduce){#rpgFogEdge,#rpgFogDriftA{animation:none}}
       `;doc.head.append(style);
     }
 
