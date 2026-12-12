@@ -70,7 +70,7 @@
     const c={conn,session:active,authorized:false,sending:false,last:-1,known:new Set(),deadline:null};
     clients.set(conn,c);
     lastDiagnostic='Tentativa recebida: negociando conexão entre dispositivos.';status();
-    c.deadline=setTimeout(()=>{if(!c.authorized){lastDiagnostic='Tempo limite na negociação ou autorização ('+api.connectionState(conn)+').';remove(c);}},35000);
+    c.deadline=setTimeout(()=>{if(!c.authorized){lastDiagnostic='Tempo limite na negociação ou autorização ('+api.connectionState(conn)+').';remove(c);}},60000);
     conn.on('open',()=>{if(active!==session||!clients.has(conn))return;lastDiagnostic='Canal de dados aberto; aguardando código.';status();});
     api.watchConnection(conn,(state,ice)=>{if(active!==session||!clients.has(conn)||c.authorized)return;lastDiagnostic='Negociação WebRTC: '+state;status();if(ice==='failed'){lastDiagnostic=api.routeError(net);remove(c);}});
     conn.on('data',msg=>{
