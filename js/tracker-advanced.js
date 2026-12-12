@@ -1,6 +1,23 @@
 /* Mapa tático: extensão exclusiva do tracker avançado. O motor original continua responsável pelo combate. */
 (function () {
   'use strict';
+  function gridSteps(a,b,type){
+    if(type==='square')return Math.max(Math.abs(a.col-b.col),Math.abs(a.row-b.row));
+    const q=p=>p.col-(p.row-(p.row&1))/2;
+    const dq=q(a)-q(b),dr=a.row-b.row;
+    return (Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2;
+  }
+  function revealFogCells(fog,fogAll,origins,settings){
+    let changed=false;
+    for(const origin of origins)for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
+      const p={col:origin.col+dc,row:origin.row+dr};
+      if(p.col<0||p.row<0||p.col>=settings.cols||p.row>=settings.rows||gridSteps(origin,p,settings.type)>2)continue;
+      const key=p.col+','+p.row;
+      if(fogAll!==fog.has(key)){if(fogAll)fog.add(key);else fog.delete(key);changed=true;}
+    }
+    return changed;
+  }
+  if(typeof module!=='undefined'&&module.exports){module.exports={gridSteps,revealFogCells};return;}
   const el = id => document.getElementById(id);
   const svg = el('battleMap'), viewport = el('mapViewport');
   if (!svg || !viewport) return;
@@ -71,12 +88,7 @@
     }
     return best;
   }
-  function steps(a,b) {
-    if(settings.type==='square')return Math.max(Math.abs(a.col-b.col),Math.abs(a.row-b.row));
-    const q = p => p.col-(p.row-(p.row&1))/2;
-    const dq=q(a)-q(b), dr=a.row-b.row;
-    return (Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2;
-  }
+  function steps(a,b){return gridSteps(a,b,settings.type);}
   const cellKey=p=>p.col+','+p.row;
   function routeCells(a,b,visit){
     const n=steps(a,b);
@@ -217,14 +229,9 @@
     }
     if(el('fogAutoReveal'))el('fogAutoReveal').checked=fogStyle.autoReveal;
   }
-  function revealNear(id){
+  function revealNear(id,p=positions.get(id)){
     if(preparingScene||!fogStyle.autoReveal||!combatants.some(c=>c.id===id&&c.type==='player'&&!c.dead&&Number(c.hpCur)>0))return;
-    let changed=false;
-    for(const origin of footprint(id))for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
-      const p={col:origin.col+dc,row:origin.row+dr};if(!inside(p.col,p.row)||steps(origin,p)>2)continue;
-      const key=cellKey(p);if(fogAll!==fog.has(key)){if(fogAll)fog.add(key);else fog.delete(key);changed=true;}
-    }
-    if(changed)fogDirty=true;
+    if(revealFogCells(fog,fogAll,footprint(id,p),settings))fogDirty=true;
   }
   function drawFog(){
     const layer=el('fogLayer'); if(!layer)return;
@@ -414,12 +421,14 @@
     const old=positions.get(id);if(!old||!p)return;
     if(!fitsToken(id,p)){lastMove='A criatura não cabe nessa posição.';drawTokens();return;}
     let {n,cost,difficult}=movementCost(id,old,p);
-    const reach=reachable(id),units=reach?.costs.get(cellKey(p));
-    if(units!==undefined){let count=0,at=p;while(cellKey(at)!==cellKey(old)){at=reach.parents.get(cellKey(at));if(!at)break;count++;}n=count;cost=units*settings.meters;difficult=units-count;}
+    const reach=reachable(id),units=reach?.costs.get(cellKey(p)),trail=[];
+    if(units!==undefined){let count=0,at=p;while(cellKey(at)!==cellKey(old)){trail.push(at);at=reach.parents.get(cellKey(at));if(!at)break;count++;}n=count;cost=units*settings.meters;difficult=units-count;}
     selected=id;
     const blocked=rules.canMove(id,cost);
     if(blocked){lastMove=blocked;drawTokens();return;}
     positions.set(id,{col:p.col,row:p.row});
+    if(trail.length)for(const step of trail)revealNear(id,step);
+    else if(steps(old,p)<=2000)routeCells(old,p,step=>revealNear(id,step));
     revealNear(id);
     rules.consume(id,cost);
     lastMove=n+' célula'+(n===1?'':'s')+' / '+rules.fmt(cost)+' m'+(rules.isFree()?' (reposicionamento livre)':' gastos')+(difficult?' · '+difficult+' célula(s) de terreno difícil':'');
