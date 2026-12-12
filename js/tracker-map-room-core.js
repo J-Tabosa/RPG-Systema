@@ -28,7 +28,7 @@
   }
   // The default PeerJS TURN relays are retired. Override the bundled
   // RTC configuration instead of advertising unreachable relay candidates.
-  const stun={urls:'stun:stun.l.google.com:19302'};
+  const stun={urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']};
   function iceOptions(value){
     const iceServers=[stun];
     if(!Array.isArray(value))throw Error('Lista de servidores inválida.');
@@ -44,7 +44,7 @@
       hasRelay:iceServers.some(s=>s.username!==undefined)};
   }
   async function requestConfig(url){
-    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),3000);
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);
     try {
       const response=await fetch(url,{signal:ctrl.signal,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
       if(!response.ok)throw Error('Configuração indisponível.');
@@ -61,7 +61,7 @@
       const url=new URL(settings.iceServersUrl,root.location.href);
       if(url.protocol!=='https:'||url.username||url.password||url.hash)throw Error('Endereço HTTPS inválido.');
       const body=await requestConfig(url);
-      const data=iceOptions(body?.iceServers);
+      const data=iceOptions(Array.isArray(body)?body:body?.iceServers);
       if(!data.hasRelay)throw Error('Nenhum TURN foi fornecido.');
       return data;
     }catch(_){return {...defaults,relayUnavailable:true};}
