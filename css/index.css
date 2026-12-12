@@ -1019,4 +1019,31 @@ body.light .home-atmosphere::after{opacity:.025}
 .about-text .project-credit{padding-top:12px;border-top:1px solid var(--border)}
 @media(max-width:900px){.about-visual{display:flex;padding:24px}.about-grid{gap:28px}}
 @media(max-width:640px){.home-atmosphere::after{display:none}.home-atmosphere::before{opacity:.065;animation-duration:10s}}
-@media(prefers-reduced-motion:reduce){.home-atmosphere::before,.home-atmosphere::after,.about-icon-ring{animation:none;will-change:auto;translate:none}}
+/* Desktop fallback: move the background itself, independently of SVG compositing. */
+@media(min-width:641px){
+  .home-atmosphere::before,.home-atmosphere::after{
+    width:100%;background-size:720px 100%;background-position:0 0;
+    animation:homeMistDesktopFlow 8s linear infinite;
+    will-change:background-position,translate;
+  }
+  .home-atmosphere::after{
+    background-size:1040px 100%;
+    animation:homeMistDesktopFarFlow 15s linear infinite;
+    animation-delay:-4s;
+  }
+}
+@keyframes homeMistDesktopFlow{from{background-position:0 0}to{background-position:-720px 0}}
+@keyframes homeMistDesktopFarFlow{from{background-position:0 0}to{background-position:1040px 0}}
+#homeMistToggle{white-space:nowrap;font-size:12px}
+#homeMistToggle[aria-pressed="false"]{opacity:.65}
+body.home-mist-paused .home-atmosphere::before,body.home-mist-paused .home-atmosphere::after{
+  animation-play-state:paused;translate:none;will-change:auto
+}
+@media(max-width:640px){#homeMistToggle{display:none}body.home-mist-paused #homeMistToggle{display:inline-block}}
+@media(prefers-reduced-motion:reduce){
+  body:not(.home-mist-enabled) .home-atmosphere::before,body:not(.home-mist-enabled) .home-atmosphere::after{
+    animation-play-state:paused;will-change:auto;translate:none
+  }
+  .about-icon-ring{animation:none;will-change:auto}
+  #homeMistToggle{display:inline-block}
+}
