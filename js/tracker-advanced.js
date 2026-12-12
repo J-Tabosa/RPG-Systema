@@ -465,13 +465,14 @@
   el('mapFile').addEventListener('change',async event=>{
     const file=event.target.files[0];event.target.value='';
     if(!file)return;
+    if(file.size>24*1024*1024){alert('Imagem acima de 24 MB.');return;}
     const version=++loadVersion;
     // Let the browser decode the actual image rather than requiring a PNG signature.
     const url=URL.createObjectURL(file), img=new Image();
     img.src=url;
     try{
       await img.decode();
-      if(!img.naturalWidth||!img.naturalHeight)throw new Error('Imagem sem dimensões válidas');
+      if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>64000000)throw new Error('Imagem sem dimensões válidas ou acima de 64 megapixels');
     }catch(e){
       URL.revokeObjectURL(url);
       if(version===loadVersion)alert('Não foi possível abrir esta imagem. Verifique se o arquivo é válido e se o navegador suporta seu formato.');
