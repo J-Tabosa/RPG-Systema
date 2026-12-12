@@ -65,7 +65,11 @@
     const g=geometry(h,m);
     const generic=/^(acoes|caracteristicas)$/i.test(norm(h.name));
     const title=generic?String(h.desc||'').match(/^([^.!?]{1,85})\.\s+(?=Ataque|O |A |Os |As |Um |Uma |Cada )/u)?.[1]:null;
-    return {nome:title||h.name||'Habilidade',descricao:h.desc||'',...g,habilidade:true,habilidadeId:h.id,tipoHabilidade:h.level,resolucao:g.trajetoria?{}:{dano:/\b(?:damage|dano)\b/i.test(h.desc||'')?'manual':'',cura:/\b(?:regains? hit points|recupera pontos de vida)\b/i.test(h.desc||'')?'manual':''},campo:{flags:[],review:g.geometriaStatus==='revisar-variante'}};
+    const defaultResolution=g.trajetoria?{}:{dano:/\b(?:damage|dano)\b/i.test(h.desc||'')?'manual':'',cura:/\b(?:regains? hit points|recupera pontos de vida)\b/i.test(h.desc||'')?'manual':''};
+    const explicitResolution=h.resolucao&&typeof h.resolucao==='object'?h.resolucao:{};
+    const explicitField=h.campo&&typeof h.campo==='object'?h.campo:{};
+    const flags=Array.isArray(explicitField.flags)?explicitField.flags.filter(flag=>['difficult','damage','effect','cover'].includes(flag)):[];
+    return {nome:title||h.name||'Habilidade',descricao:h.desc||'',...g,habilidade:true,habilidadeId:h.id,tipoHabilidade:h.level,resolucao:{...defaultResolution,...explicitResolution},campo:{flags:[],review:g.geometriaStatus==='revisar-variante',...explicitField,flags}};
   }
   function asEffects(h,m){
     // Some abilities explicitly choose between cone and line (e.g. Xarrorn).
