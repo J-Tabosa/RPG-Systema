@@ -8,7 +8,7 @@
   <title>RPG System — Início</title>
     <link rel="icon" type="image/png" href="favicon-systema.png?v=3">
   <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/index.css?v=home-graphite5">
+  <link rel="stylesheet" href="css/index.css?v=home-chess1">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
   <link rel="stylesheet" href="css/navigation.css">
 </head>
@@ -56,7 +56,7 @@
         <!-- Card Jogador -->
         <div class="role-card" onclick="openRoleModal('jogador')">
           <div class="role-card-icon">
-            <i class="ti ti-user-shield"></i>
+            <svg class="role-chess-icon" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="24" cy="11" r="6"/><path d="M19 17c0 7-2 12-7 17h24c-5-5-7-10-7-17M13 34l-3 5v4h28v-4l-3-5M10 39h28"/></svg>
           </div>
           <div class="role-card-body">
             <h3>JOGADOR</h3>
@@ -68,7 +68,7 @@
         <!-- Card Mestre -->
         <div class="role-card master" onclick="openRoleModal('mestre')">
           <div class="role-card-icon">
-            <i class="ti ti-crown"></i>
+            <svg class="role-chess-icon" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 3v13M18 8h12M24 17c-6-8-17-5-17 3 0 5 4 9 8 12h18c4-3 8-7 8-12 0-8-11-11-17-3zM15 32l-2 5-3 3v4h28v-4l-3-3-2-5M13 37h22M24 17v15"/></svg>
           </div>
           <div class="role-card-body">
             <h3>MESTRE</h3>
@@ -87,7 +87,7 @@
       
       <div id="modalPlayerContent" class="modal-role-section" style="display: none;">
         <div class="modal-header-accent">
-          <i class="ti ti-user-shield"></i>
+          <svg class="role-chess-icon" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="24" cy="11" r="6"/><path d="M19 17c0 7-2 12-7 17h24c-5-5-7-10-7-17M13 34l-3 5v4h28v-4l-3-5M10 39h28"/></svg>
           <h2>Painel do Jogador</h2>
           <p>Prepare-se para a aventura. Selecione um dos caminhos abaixo:</p>
         </div>
@@ -118,7 +118,7 @@
 
       <div id="modalMasterContent" class="modal-role-section" style="display: none;">
         <div class="modal-header-accent master">
-          <i class="ti ti-crown"></i>
+          <svg class="role-chess-icon" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 3v13M18 8h12M24 17c-6-8-17-5-17 3 0 5 4 9 8 12h18c4-3 8-7 8-12 0-8-11-11-17-3zM15 32l-2 5-3 3v4h28v-4l-3-3-2-5M13 37h22M24 17v15"/></svg>
           <h2>Painel do Mestre</h2>
           <p>O controle do mundo está em suas mãos. Acesse as ferramentas de campanha:</p>
         </div>
