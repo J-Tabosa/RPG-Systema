@@ -17,4 +17,4 @@ jobs:
         run: |
           find js -type f -name '*.js' -print0 | xargs -0 -n 1 node --check
       - name: Security regression tests
-        run: node --test tests/security.test.cjs
+        run: node --test tests/security.test.cjs tests/tracker-polish.test.cjs
