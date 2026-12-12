@@ -13,8 +13,8 @@
 
  const title=document.createElement('strong');title.textContent=mode==='prepare'?'Preparação de cenário':'Execução de cenário';bar.prepend(title);
  const key=id+(mode==='prepare'?':template':':run');
- const save=button('Salvar cenário',async()=>{save.disabled=true;try{await store(key,await map.snapshot());alert('Cenário salvo neste navegador.');}catch(e){alert('Não foi possível salvar: '+e.message);}finally{save.disabled=false;}});
+ const save=button('Salvar cenário',async()=>{save.disabled=true;save.textContent='Salvando…';try{await store(key,await map.snapshot());save.textContent='Cenário salvo ✓';}catch(e){save.textContent='Salvar cenário';alert('Não foi possível salvar: '+(e?.name==='QuotaExceededError'?'Espaço de armazenamento insuficiente neste navegador.':e.message));}finally{save.disabled=false;}});
  button('Voltar à campanha',()=>{if(confirm('Voltar à campanha? Salve antes de sair.'))location.href='campanha.html';});
- async function load(){try{const state=await store(key)||(mode==='prepare'?null:await store(id+':template'));if(state)map.restore(state);if(mode==='prepare'){const f=el('freePlacement');f.checked=true;f.dispatchEvent(new Event('change'));}}catch(e){alert('Falha ao carregar cenário: '+e.message);}}
+ async function load(){save.disabled=true;try{const state=await store(key)||(mode==='prepare'?null:await store(id+':template'));if(state)map.restore(state);if(mode==='prepare'){const f=el('freePlacement');f.checked=true;f.dispatchEvent(new Event('change'));}}catch(e){alert('Falha ao carregar cenário: '+e.message);}finally{save.disabled=false;}}
  load();
 })();
