@@ -1059,3 +1059,8 @@ body.home-mist-paused .home-atmosphere::before,body.home-mist-paused .home-atmos
 .modal-links-grid.mestre .modal-link-card h4{color:#ededed}
 .modal-links-grid.mestre .modal-link-card p{color:#b0b0b0}
 .modal-links-grid.mestre .modal-link-card:hover{background:#1b1b1b;border-color:#666}
+
+/* Chess pieces for the home role portals and their modal headers. */
+.role-card-icon .role-chess-icon{width:42px;height:42px;display:block;flex-shrink:0}
+.modal-header-accent .role-chess-icon{width:56px;height:56px;color:var(--gold);display:inline-block}
+.modal-header-accent.master .role-chess-icon{color:var(--text)}
