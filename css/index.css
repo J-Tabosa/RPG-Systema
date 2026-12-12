@@ -983,23 +983,23 @@ body {
     grid-template-columns: 1fr;
   }
 }
-/* Home atmosphere: seamless moving bands, behind the homepage content. */
+/* Home atmosphere: seamless, full-height smoke tiles without clipped gradient rectangles. */
 .home-atmosphere{position:relative;isolation:isolate;overflow:hidden}
 .home-atmosphere>.section-inner{position:relative;z-index:1}
 .home-atmosphere::before,.home-atmosphere::after{
-  content:"";position:absolute;top:-14%;bottom:-14%;left:0;width:200%;
+  content:"";position:absolute;top:-22%;bottom:-22%;left:0;width:200%;
   z-index:0;pointer-events:none;
-  background-image:radial-gradient(ellipse 34% 19% at 22% 16%,rgba(205,205,205,.95),transparent 100%),radial-gradient(ellipse 30% 24% at 74% 80%,rgba(181,181,181,.85),transparent 100%),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22640%22%20height%3D%22320%22%20viewBox%3D%220%200%20640%20320%22%3E%3Cfilter%20id%3D%22mist%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.008%20.021%22%20numOctaves%3D%224%22%20seed%3D%2223%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%20.64%20%200%200%200%200%20.64%20%200%200%200%200%20.64%20%202.8%200%200%200%20-1.05%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22640%22%20height%3D%22320%22%20filter%3D%22url(%23mist)%22%2F%3E%3C%2Fsvg%3E");
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22640%22%20height%3D%22320%22%20viewBox%3D%220%200%20640%20320%22%20preserveAspectRatio%3D%22none%22%3E%3Cfilter%20id%3D%22mist%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.008%20.021%22%20numOctaves%3D%224%22%20seed%3D%2223%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%20.64%20%200%200%200%200%20.64%20%200%200%200%200%20.64%20%202.8%200%200%200%20-1.05%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22640%22%20height%3D%22320%22%20filter%3D%22url(%23mist)%22%2F%3E%3C%2Fsvg%3E");
   background-size:50% 100%;background-repeat:repeat-x;
-  mask-image:linear-gradient(to bottom,transparent 0%,#000 13%,#000 87%,transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 24%,#000 76%,transparent 100%);
   opacity:.085;translate:0 var(--mist-near,0px);will-change:transform,translate;
-  animation:homeMistFlow 8s linear infinite;
+  animation:homeMistFlow 16s linear infinite;
 }
 .home-atmosphere::after{
-  top:-20%;bottom:-20%;opacity:.045;translate:0 var(--mist-far,0px);
-  animation:homeMistFlow 15s linear infinite reverse;
-  animation-delay:-4s;
-  background-image:radial-gradient(ellipse 28% 21% at 65% 23%,rgba(205,205,205,.9),transparent 100%),radial-gradient(ellipse 37% 18% at 28% 82%,rgba(181,181,181,.8),transparent 100%),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22640%22%20height%3D%22320%22%20viewBox%3D%220%200%20640%20320%22%3E%3Cfilter%20id%3D%22mist%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.008%20.021%22%20numOctaves%3D%224%22%20seed%3D%2223%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%20.64%20%200%200%200%200%20.64%20%200%200%200%200%20.64%20%202.8%200%200%200%20-1.05%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22640%22%20height%3D%22320%22%20filter%3D%22url(%23mist)%22%2F%3E%3C%2Fsvg%3E");
+  top:-25%;bottom:-25%;opacity:.045;translate:0 var(--mist-far,0px);
+  animation:homeMistFlow 30s linear infinite reverse;
+  animation-delay:-8s;
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22640%22%20height%3D%22320%22%20viewBox%3D%220%200%20640%20320%22%20preserveAspectRatio%3D%22none%22%3E%3Cfilter%20id%3D%22mist%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.008%20.021%22%20numOctaves%3D%224%22%20seed%3D%2247%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%20.64%20%200%200%200%200%20.64%20%200%200%200%200%20.64%20%202.8%200%200%200%20-1.05%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22640%22%20height%3D%22320%22%20filter%3D%22url(%23mist)%22%2F%3E%3C%2Fsvg%3E");
 }
 @keyframes homeMistFlow{
   from{transform:translate3d(0,0,0)}
@@ -1018,18 +1018,18 @@ body.light .home-atmosphere::after{opacity:.025}
 .about-author a:hover,.about-text .project-credit a:hover{text-decoration:underline}
 .about-text .project-credit{padding-top:12px;border-top:1px solid var(--border)}
 @media(max-width:900px){.about-visual{display:flex;padding:24px}.about-grid{gap:28px}}
-@media(max-width:640px){.home-atmosphere::after{display:none}.home-atmosphere::before{opacity:.065;animation-duration:10s}}
+@media(max-width:640px){.home-atmosphere::after{display:none}.home-atmosphere::before{opacity:.065;animation-duration:20s}}
 /* Desktop fallback: move the background itself, independently of SVG compositing. */
 @media(min-width:641px){
   .home-atmosphere::before,.home-atmosphere::after{
     width:100%;background-size:720px 100%;background-position:0 0;
-    animation:homeMistDesktopFlow 8s linear infinite;
+    animation:homeMistDesktopFlow 16s linear infinite;
     will-change:background-position,translate;
   }
   .home-atmosphere::after{
     background-size:1040px 100%;
-    animation:homeMistDesktopFarFlow 15s linear infinite;
-    animation-delay:-4s;
+    animation:homeMistDesktopFarFlow 30s linear infinite;
+    animation-delay:-8s;
   }
 }
 @keyframes homeMistDesktopFlow{from{background-position:0 0}to{background-position:-720px 0}}
@@ -1039,7 +1039,7 @@ body.light .home-atmosphere::after{opacity:.025}
 body.home-mist-paused .home-atmosphere::before,body.home-mist-paused .home-atmosphere::after{
   animation-play-state:paused;translate:none;will-change:auto
 }
-@media(max-width:640px){#homeMistToggle{display:none}body.home-mist-paused #homeMistToggle{display:inline-block}}
+@media(max-width:640px){#homeMistToggle{font-size:10px;padding:5px 6px}}
 @media(prefers-reduced-motion:reduce){
   body:not(.home-mist-enabled) .home-atmosphere::before,body:not(.home-mist-enabled) .home-atmosphere::after{
     animation-play-state:paused;will-change:auto;translate:none
