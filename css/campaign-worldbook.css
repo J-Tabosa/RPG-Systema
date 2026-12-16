@@ -198,3 +198,19 @@
 .quest-dialog .worldbook-actions{margin-top:12px}
 .quest-dialog [hidden]{display:none!important}
 @media(max-width:640px){.quest-row{gap:3px;padding-right:3px;flex-wrap:wrap}.quest-guide{width:13px}.quest-title{font-size:13px}.quest-type{display:none}.quest-status{font-size:10px;padding:2px 3px}.quest-icon{width:22px}.quest-toggle,.quest-toggle-spacer{width:17px;min-width:17px}.quest-title span{overflow-wrap:anywhere}}
+
+/* Bestiary picker mirrors the Monstropedia folder hierarchy. */
+.monster-folder-picker{gap:6px;max-height:56dvh;align-content:start}
+.monster-picker-folder{border:1px solid var(--border);border-radius:5px;background:var(--card);min-width:0;overflow:hidden}
+.monster-picker-toggle{display:flex;align-items:center;gap:9px;width:100%;padding:10px;background:transparent;border:0;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.monster-picker-toggle strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.monster-picker-toggle i{color:var(--gold2);font-size:17px}
+.monster-picker-toggle:hover{background:var(--card2)}
+.monster-picker-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.monster-picker-body{display:grid;gap:5px;padding:6px 8px 8px 18px;border-top:1px solid var(--border)}
+.monster-picker-body .worldbook-picker-row{background:var(--surface);flex-wrap:nowrap}
+.monster-picker-name{display:grid;gap:2px;min-width:0;flex:1;overflow-wrap:anywhere}
+.monster-picker-name .worldbook-muted{margin:0;font-size:12px}
+.monster-picker-body .btn{flex:none}
+.monster-picker-more{justify-self:center}
+@media(max-width:480px){.monster-picker-toggle{padding:8px;gap:6px}.monster-picker-body{padding-left:8px}.monster-picker-body .worldbook-picker-row{gap:5px}.monster-picker-name{font-size:13px}}
