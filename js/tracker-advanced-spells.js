@@ -384,5 +384,5 @@
   window.addEventListener('advanced-map-view',()=>{coverDraw();refreshZones();redraw();});
   window.addEventListener('advanced-map-tokens',()=>{refreshZones();map.drawMovementRange();redraw();});
   const prevReset=resetCombat;resetCombat=function(){zones.length=0;zoneCache=[];cancelCast();setCover(false);prevReset();refreshZones();};
-  window.AdvancedSpells={snapshotTerrain:()=>({cover:[...cover],zones:structuredClone(zones)}),restoreTerrain(state){cover.clear();for(const [k,v] of state?.cover||[])cover.set(k,v);zones.splice(0,zones.length,...(state?.zones||[]));coverDraw();refreshZones();},openPicker,cancelCast,setCover,areaDifficult,isCasting:()=>!!cast,isPainting:()=>coverMode,get zones(){return zones.map(z=>({...z}));}};refreshZones();
+  window.AdvancedSpells={snapshotCover:()=>[...cover],restoreCover(entries){cover.clear();for(const [k,v] of entries||[])cover.set(k,v);coverDraw();refreshZones();},snapshotTerrain:()=>({cover:[...cover],zones:structuredClone(zones)}),restoreTerrain(state){cover.clear();for(const [k,v] of state?.cover||[])cover.set(k,v);zones.splice(0,zones.length,...(state?.zones||[]));coverDraw();refreshZones();},openPicker,cancelCast,setCover,areaDifficult,isCasting:()=>!!cast,isPainting:()=>coverMode,get zones(){return zones.map(z=>({...z}));}};refreshZones();
 })();
