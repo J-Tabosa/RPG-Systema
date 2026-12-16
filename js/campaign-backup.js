@@ -140,21 +140,29 @@ async function importComplete(file){
  const states=[],stateKeys=new Set();for(const v of m.scenes){const key=v.id+':'+v.mode;if(!sceneSet.has(v.id)||!['template','run'].includes(v.mode)||stateKeys.has(key))throw Error('Cenário duplicado ou inválido.');stateKeys.add(key);const state=validateState(json(v.file));if(state.image){if(v.map&&MIME.test(v.mime)){const b=take(v.map);if(!b.length||b.length>sec.MAX_IMAGE)throw Error('Mapa acima do limite.');const blob=new Blob([b],{type:v.mime});await checkMap(blob,state.image);state.image.blob=blob;}else if(v.mapText){state.image.url=imageText(v.mapText);await checkMap(state.image.url,state.image);}else throw Error('Mapa ausente.');}else if(v.map||v.mapText)throw Error('Mapa sem estado.');states.push({id:v.id,mode:v.mode,state});}
  const wanted=refs(c,states.map(v=>v.state)),missing=wanted.filter(id=>!ids.has(id));for(const id of missing)ids.set(id,fresh());
  if(sheets.some(f=>!wanted.includes(f.id)))throw Error('Ficha não vinculada no backup.');
+ const oldSheets=readArray(SK_FICHAS),oldFolders=readArray('rpg_monstros_pastas'),oldCampaigns=readArray(SK_CAMPO_CAMPANHAS);
+ const previousSheets=new Map(oldSheets.filter(f=>f&&safe(f.id)).map(f=>[f.id,f]));
+ const compatible=sheets.filter(f=>{const local=previousSheets.get(f.id);return local&&(local.type||'player')===f.type&&(local.name||local.nome)===f.name;});
+ const reuse=compatible.length>0&&confirm('Encontradas '+compatible.length+' ficha(s) já existentes. Reutilizá-las para economizar espaço?\n\nOK: manter as fichas atuais (incluindo o progresso dos personagens), compartilhadas pelas duas campanhas.\nCancelar: criar cópias independentes de todas as fichas.');
+ const reused=new Set(reuse?compatible.map(f=>f.id):[]);
+ for(const id of reused)ids.set(id,id);
+ if(reuse)for(const id of missing)if(previousSheets.has(id))ids.set(id,id);
+ const newSheets=sheets.filter(f=>!reused.has(f.id));
+ const unresolved=missing.filter(id=>ids.get(id)!==id);
  const {campaign,sceneIds:newScenes}=remap(c,states,ids,fresh);
  const allowed=new Map();for(const key of campaignPhotoKeys(c)){const next=key===c.id?campaign.id:key.replace('campaign-atlas:'+c.id,'campaign-atlas:'+campaign.id);allowed.set(key,next);}
  for(const f of sheets){allowed.set(f.id,ids.get(f.id));allowed.set(f.id+'_full',ids.get(f.id)+'_full');}
- const photos=[],seenPhotos=new Set();for(const p of m.photos){if(!allowed.has(p.key)||seenPhotos.has(p.key))throw Error('Imagem sem vínculo ou duplicada.');seenPhotos.add(p.key);photos.push([allowed.get(p.key),imageText(p.file)]);}
+ const photos=[],seenPhotos=new Set();for(const p of m.photos){if(!allowed.has(p.key)||seenPhotos.has(p.key))throw Error('Imagem sem vínculo ou duplicada.');seenPhotos.add(p.key);const image=imageText(p.file);if(!reused.has(p.key)&&!(p.key.endsWith('_full')&&reused.has(p.key.slice(0,-5))))photos.push([allowed.get(p.key),image]);}
  if(used.size!==files.size)throw Error('Backup contém arquivos inesperados.');
- if(!confirm('Importar uma cópia de '+campaign.nome+' com '+sheets.length+' fichas e '+states.length+' estados de cenário? Nenhum registro atual será sobrescrito.'+(missing.length?'\nAtenção: '+missing.length+' ficha(s) já estavam ausentes na origem.':'')))return;
- const oldSheets=readArray(SK_FICHAS),oldFolders=readArray('rpg_monstros_pastas'),oldCampaigns=readArray(SK_CAMPO_CAMPANHAS);
- const folderMap=new Map(),newFolders=[...oldFolders];for(const f of sheets){const previous=f.id;f.id=ids.get(previous);if(f.type==='monster'){const key=f.folder||'base';if(!folderMap.has(key)){const id=fresh(),label=arr(m.folders).find(v=>v.key===key)?.nome||key;folderMap.set(key,id);newFolders.push({id,nome:campaign.nome+' · '+label});}f.folder=folderMap.get(key);}}
+ if(!confirm('Importar uma cópia de '+campaign.nome+' com '+newSheets.length+' ficha(s) nova(s), '+reused.size+' reutilizada(s) e '+states.length+' estados de cenário? Nenhum registro atual será sobrescrito.'+(unresolved.length?'\nAtenção: '+unresolved.length+' ficha(s) continuam ausentes.':'')))return;
+ const folderMap=new Map(),newFolders=[...oldFolders];for(const f of newSheets){const previous=f.id;f.id=ids.get(previous);if(f.type==='monster'){const key=f.folder||'base';if(!folderMap.has(key)){const id=fresh(),label=arr(m.folders).find(v=>v.key===key)?.nome||key;folderMap.set(key,id);newFolders.push({id,nome:campaign.nome+' · '+label});}f.folder=folderMap.get(key);}}
  const sceneRows=states.map(v=>[newScenes.get(v.id)+':'+v.mode,v.state]);
- const updates=[[SK_FICHAS,JSON.stringify([...oldSheets,...sheets])],['rpg_monstros_pastas',JSON.stringify(newFolders)],[SK_CAMPO_CAMPANHAS,JSON.stringify([...oldCampaigns,campaign])]],previous=updates.map(([k])=>[k,localStorage.getItem(k)]);let imagesDone=false,scenesDone=false,storageDone=[];
+ const updates=[[SK_FICHAS,JSON.stringify([...oldSheets,...newSheets])],['rpg_monstros_pastas',JSON.stringify(newFolders)],[SK_CAMPO_CAMPANHAS,JSON.stringify([...oldCampaigns,campaign])]],previous=updates.map(([k])=>[k,localStorage.getItem(k)]);let imagesDone=false,scenesDone=false,storageDone=[];
  try{await batch(openImagesDB,STORE_NAME,photos);imagesDone=true;await batch(openScenes,'scenes',sceneRows);scenesDone=true;
- for(const [k,v] of updates){localStorage.setItem(k,v);storageDone.push(k);}
+ for(const [k,v] of updates){if(localStorage.getItem(k)===v)continue;localStorage.setItem(k,v);storageDone.push(k);}
  }catch(e){for(const [k,v] of previous)if(storageDone.includes(k)){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}if(scenesDone)await batch(openScenes,'scenes',sceneRows,true);if(imagesDone)await batch(openImagesDB,STORE_NAME,photos,true);throw e;}
  campanhas=[...oldCampaigns,campaign];toast('Campanha completa importada com sucesso!');renderHubCampanhas();
- }catch(e){console.error(e);alert('Falha ao importar backup: '+e.message);}finally{busy=false;}
+ }catch(e){console.error(e);alert('Falha ao importar backup: '+e.message+((e.name==='QuotaExceededError'||/quota/i.test(e.message))?'\nO navegador está sem espaço no armazenamento local. Tente reutilizar as fichas existentes. Se já fez isso, exporte seus dados antes de remover fichas ou campanhas desnecessárias. Nenhum dado original foi substituído.':''));}finally{busy=false;}
 }
 root.CampaignBackup={exportComplete,importComplete};
 })(typeof window==='undefined'?globalThis:window);

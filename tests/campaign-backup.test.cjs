@@ -35,12 +35,12 @@ function harness(){
  const clone=x=>structuredClone(x),sheets=['p','m','b','n','x'].map(id=>({id,name:id,type:['m','b','x'].includes(id)?'monster':id==='p'?'player':'neutral',folder:'base',hp:17,spells:[]}));
  const storage=new Map([['rpg_fichas_v1',JSON.stringify(sheets)],['rpg_campanhas_v1',JSON.stringify([c])],['rpg_monstros_pastas',JSON.stringify([{id:'base',nome:'Base'}])]]);
  const images=new Map([[c.id,{id:c.id,image:png}],...['p','m','b','n','x','m_full',atlas.imageKey('camp','loc'),atlas.poiImageKey('camp','loc','poi'),people.photoKey('camp','npc'),people.photoKey('camp','group')].map(id=>[id,{id,image:png}])]),scenes=new Map([['scene:template',state(9)],['scene:run',state(3)]]);
- const alerts=[],toasts=[];let exported,failKey=null;
+ const alerts=[],toasts=[];let exported,failKey=null,reuseExisting=false;
  function database(map,isImages){return {close(){},transaction(){let aborted=false;const t={objectStore(){return {get(key){return {result:map.has(key)?clone(map.get(key)):undefined};},add(value,key){key=isImages?value.id:key;if(map.has(key))throw Error('duplicate');map.set(key,clone(value));},delete(key){map.delete(key);}};},abort(){aborted=true;t.onabort?.();}};setImmediate(()=>{if(!aborted)t.oncomplete?.();});return t;}};}
  const blobs=new Map();let u=0;
- const ctx={Blob,TextEncoder,TextDecoder,Uint8Array,DataView,Map,Set,crypto:{randomUUID:()=>crypto.randomUUID()},console:{error(){}},alert:x=>alerts.push(x),toast:x=>toasts.push(x),confirm:()=>true,setTimeout:()=>{},URL:{createObjectURL(b){const key='blob:'+(++u);blobs.set(key,b);return key;},revokeObjectURL(key){blobs.delete(key);}},Image:class{set src(v){this.naturalWidth=1;this.naturalHeight=1;queueMicrotask(()=>this.onload());}},document:{body:{append(){}},createElement(){return {click(){exported=blobs.get(this.href);},remove(){}};}},indexedDB:{open(){const r={result:database(scenes,false)};queueMicrotask(()=>r.onsuccess());return r;}},openImagesDB:async()=>database(images,true),STORE_NAME:'char_avatars',SK_FICHAS:'rpg_fichas_v1',SK_CAMPO_CAMPANHAS:'rpg_campanhas_v1',campanhas:[clone(c)],limparHTMLColado:x=>x,renderHubCampanhas(){},localStorage:{getItem:k=>storage.get(k)??null,setItem(k,v){if(k===failKey)throw Error('QuotaExceededError');storage.set(k,v);},removeItem:k=>storage.delete(k)},RPGSecurity:sec,RPGBackupZip:{pack,unpack,LIMIT:512*1024*1024},CampaignAtlas:atlas,CampaignPeople:people};
+ const ctx={Blob,TextEncoder,TextDecoder,Uint8Array,DataView,Map,Set,crypto:{randomUUID:()=>crypto.randomUUID()},console:{error(){}},alert:x=>alerts.push(x),toast:x=>toasts.push(x),confirm:message=>message.startsWith('Encontradas ')?reuseExisting:true,setTimeout:()=>{},URL:{createObjectURL(b){const key='blob:'+(++u);blobs.set(key,b);return key;},revokeObjectURL(key){blobs.delete(key);}},Image:class{set src(v){this.naturalWidth=1;this.naturalHeight=1;queueMicrotask(()=>this.onload());}},document:{body:{append(){}},createElement(){return {click(){exported=blobs.get(this.href);},remove(){}};}},indexedDB:{open(){const r={result:database(scenes,false)};queueMicrotask(()=>r.onsuccess());return r;}},openImagesDB:async()=>database(images,true),STORE_NAME:'char_avatars',SK_FICHAS:'rpg_fichas_v1',SK_CAMPO_CAMPANHAS:'rpg_campanhas_v1',campanhas:[clone(c)],limparHTMLColado:x=>x,renderHubCampanhas(){},localStorage:{getItem:k=>storage.get(k)??null,setItem(k,v){if(k===failKey)throw Error('QuotaExceededError');storage.set(k,v);},removeItem:k=>storage.delete(k)},RPGSecurity:sec,RPGBackupZip:{pack,unpack,LIMIT:512*1024*1024},CampaignAtlas:atlas,CampaignPeople:people};
  ctx.window=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync(require.resolve('../js/campaign-backup.js'),'utf8'),ctx);
- return {ctx,storage,images,scenes,alerts,toasts,get exported(){return exported;},fail(k){failKey=k;}};
+ return {ctx,storage,images,scenes,alerts,toasts,get exported(){return exported;},fail(k){failKey=k;},reuse(){reuseExisting=true;}};
 }
 test('full export and import restores campaign, photos, all sheets and prepared/live states without overwriting existing data',async()=>{
  const h=harness();await h.ctx.CampaignBackup.exportComplete(c);assert.deepEqual(h.alerts,[]);assert.ok(h.exported);
@@ -53,4 +53,17 @@ test('full export and import restores campaign, photos, all sheets and prepared/
 });
 test('quota failure rolls back imported photos, scenarios and existing localStorage',async()=>{
  const h=harness();await h.ctx.CampaignBackup.exportComplete(c);const before=[...h.storage],images=h.images.size,scenes=h.scenes.size;h.fail('rpg_campanhas_v1');await h.ctx.CampaignBackup.importComplete(h.exported);assert.match(h.alerts.at(-1),/QuotaExceededError/);assert.deepEqual([...h.storage],before);assert.equal(h.images.size,images);assert.equal(h.scenes.size,scenes);
+});
+
+test('reuse mode preserves existing sheets, portraits and references without duplicating them',async()=>{
+ const h=harness();await h.ctx.CampaignBackup.exportComplete(c);h.reuse();const original=h.storage.get('rpg_fichas_v1');h.fail('rpg_fichas_v1');
+ await h.ctx.CampaignBackup.importComplete(h.exported);assert.deepEqual(h.alerts,[]);assert.equal(h.storage.get('rpg_fichas_v1'),original);
+ const [before,restored]=JSON.parse(h.storage.get('rpg_campanhas_v1'));assert.deepEqual(before,c);assert.notEqual(restored.id,c.id);assert.equal(restored.participantes[0],'p');assert.equal(restored.worldbook.npcs[1].fichaId,'n');assert.equal(restored.sessoes[0].monstrosVinculados[0],'m');
+ const id=restored.sessoes[0].cenarios[0].id;assert.equal(h.scenes.get(id+':run').combatants[0].fichaId,'x');assert.equal(h.images.get('p').image,png);assert.equal(h.images.get(people.photoKey(restored.id,'npc')).image,png);
+});
+test('reuse mode imports only missing sheets and preserves local character progress',async()=>{
+ const h=harness();await h.ctx.CampaignBackup.exportComplete(c);h.reuse();
+ const existing=JSON.parse(h.storage.get('rpg_fichas_v1')).filter(f=>f.id!=='m');existing.find(f=>f.id==='p').hp=99;h.storage.set('rpg_fichas_v1',JSON.stringify(existing));
+ await h.ctx.CampaignBackup.importComplete(h.exported);assert.deepEqual(h.alerts,[]);
+ const all=JSON.parse(h.storage.get('rpg_fichas_v1')),restored=JSON.parse(h.storage.get('rpg_campanhas_v1'))[1];assert.equal(all.length,5);assert.equal(all.find(f=>f.id==='p').hp,99);assert.notEqual(restored.sessoes[0].monstrosVinculados[0],'m');assert.ok(all.find(f=>f.id===restored.sessoes[0].monstrosVinculados[0]));
 });
