@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {graphFor,direction,offset,edgeEnds,removeNode,imageKey}=require('../js/campaign-atlas.js');
+const {graphFor,direction,offset,edgeEnds,removeNode,imageKey,canConnect}=require('../js/campaign-atlas.js');
 const origin={id:'a',nome:'Cidade',x:0,y:0};
 const east={id:'b',nome:'Campo aberto',x:310,y:0};
 test('empty campaign starts without artificial nodes',()=>assert.deepEqual(graphFor({}),{nodes:[],links:[]}));
@@ -27,4 +27,15 @@ test('invalid links and duplicates are discarded',()=>{
 });
 test('images have independent keys across campaigns and locations',()=>{
  assert.notEqual(imageKey('c1','a'),imageKey('c2','a'));assert.notEqual(imageKey('c1','a'),imageKey('c1','b'));
+});
+
+test('drag connections reject empty targets, self links and duplicate links in either direction',()=>{
+ const g={nodes:[origin,east],links:[]};
+ assert.equal(canConnect(g,'a','b'),true);
+ assert.equal(canConnect(g,'a','a'),false);
+ assert.equal(canConnect(g,'a',null),false);
+ assert.equal(canConnect(g,'a','missing'),false);
+ g.links.push({id:'edge',from:'a',to:'b'});
+ assert.equal(canConnect(g,'a','b'),false);
+ assert.equal(canConnect(g,'b','a'),false);
 });
