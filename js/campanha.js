@@ -573,7 +573,9 @@ async function initCampanhas() {
 }
 
 // ── TELA 1: HUB DE CAMPANHAS ──────────────────────────────────────────────────
+let campaignViewVersion=0;
 async function renderHubCampanhas() {
+  const version=++campaignViewVersion;
   if(!RPGStorage.pending&&JSON.stringify(campanhas)===(campanhasBase??'[]')){campanhas=loadCampanhas();campanhasBase=RPGStorage.getItem(SK_CAMPO_CAMPANHAS);}
   clearNPCMentions();
   window.CampaignWorldbook?.reset();
@@ -647,6 +649,7 @@ async function renderHubCampanhas() {
     })
   );
 
+  if(version!==campaignViewVersion)return;
   container.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
       <h2 style="font-family:'Cinzel', serif; margin:0;"><i class="ti ti-map-pins"></i> Minhas Campanhas</h2>
@@ -772,7 +775,7 @@ async function salvarCampanha() {
     await saveImageToDB(campId, tempCampanhaImgBase64);
   }
 
-  saveCampanhas();
+  try{await saveCampanhas();}catch(e){toast(e.message);return;}
   fecharModal("mCampanha");
   toast(id ? "Campanha atualizada!" : "Campanha criada!");
 
@@ -792,7 +795,7 @@ async function excluirCampanha(id) {
     return;
   const removedCampaign=campanhas.find(x=>x.id===id);
   campanhas = campanhas.filter((x) => x.id !== id);
-  saveCampanhas();
+  try{await saveCampanhas();}catch(e){campanhas=loadCampanhas();campanhasBase=RPGStorage.getItem(SK_CAMPO_CAMPANHAS);toast(e.message);return;}
   for(const n of window.CampaignAtlas.graphFor(removedCampaign).nodes){
     await deleteImageFromDB(window.CampaignAtlas.imageKey(id,n.id));
     for(const p of window.CampaignAtlas.pointsOf(n))await deleteImageFromDB(window.CampaignAtlas.poiImageKey(id,n.id,p.id));
@@ -806,6 +809,7 @@ async function excluirCampanha(id) {
 
 // ── TELA 2: PÁGINA INTERNA DA CAMPANHA (3 COLUNAS) ───────────────────────────
 async function abrirCampanha(id) {
+  const version=++campaignViewVersion;
   campanhaAtivaId = id;
   const c = campanhas.find((x) => x.id === id);
   if (!c) return renderHubCampanhas();
@@ -828,6 +832,7 @@ async function abrirCampanha(id) {
     sessaoAtivaId = c.sessoes[0].id;
   }
 
+  const playersHtml=await renderJogadoresCampanhaHTML(c);if(version!==campaignViewVersion||campanhaAtivaId!==id)return;
   const sAtiva = c.sessoes.find((x) => x.id === sessaoAtivaId);
 
   const container = document.getElementById("campanhaMainApp");
@@ -862,7 +867,7 @@ async function abrirCampanha(id) {
 
         <strong style="font-size:12px; text-transform:uppercase; color:var(--gold); font-family:'Cinzel',serif; display:block; margin-bottom:10px;">Jogadores da Campanha</strong>
         <div id="listaJogadoresCampanha" style="display:flex; flex-direction:column; gap:8px;">
-          ${await renderJogadoresCampanhaHTML(c)}
+          ${playersHtml}
         </div>
       </div>
 
@@ -886,11 +891,11 @@ async function abrirCampanha(id) {
   refreshNPCMentions();
 }
 
-function atualizarDescricaoCampanha(val) {
+async function atualizarDescricaoCampanha(val) {
   const c = getCampanhaAtiva();
   if (c) {
     c.descricao = val;
-    saveCampanhas();
+    try{await saveCampanhas();}catch(e){toast(e.message);return;}
     toast("Descrição da campanha atualizada.");
   }
 }
@@ -946,10 +951,10 @@ async function renderJogadoresCampanhaHTML(c) {
               : `<i class="ti ti-user" style="font-size:16px;"></i>`
           }
           <div style="overflow:hidden;">
-            <div style="font-size:13px; font-weight:bold; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${nomeFicha}</div>
+            <div style="font-size:13px; font-weight:bold; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${RPGSecurity.escape(nomeFicha)}</div>
             <div style="font-size:11px; color:var(--muted);">${
-              f.class || "Classe"
-            } · Nv ${f.level || 1}</div>
+              RPGSecurity.escape(f.class || "Classe")
+            } · Nv ${RPGSecurity.escape(f.level || 1)}</div>
           </div>
         </div>
         <i class="ti ti-external-link" style="font-size: 14px; color: var(--muted);"></i>
@@ -1078,7 +1083,7 @@ function selecionarSessao(id) {
   if (c) abrirCampanha(c.id);
 }
 
-function adicionarSessao() {
+async function adicionarSessao() {
   const c = campanhas.find((x) => x.id === campanhaAtivaId);
   if (!c) return;
 
@@ -1092,19 +1097,19 @@ function adicionarSessao() {
 
   c.sessoes.push(nova);
   sessaoAtivaId = nova.id;
-  saveCampanhas();
+  try{await saveCampanhas();}catch(e){toast(e.message);return;}
   abrirCampanha(c.id);
   toast("Nova sessão adicionada!");
 }
 
-function excluirSessao(id) {
+async function excluirSessao(id) {
   const c = campanhas.find((x) => x.id === campanhaAtivaId);
   if (!c || c.sessoes.length <= 1) return;
 
   if (confirm("Excluir esta sessão?")) {
     c.sessoes = c.sessoes.filter((x) => x.id !== id);
     sessaoAtivaId = c.sessoes[0].id;
-    saveCampanhas();
+    try{await saveCampanhas();}catch(e){toast(e.message);return;}
     abrirCampanha(c.id);
     toast("Sessão removida.");
   }
@@ -1895,4 +1900,4 @@ window.addEventListener("rpg-storage-loaded",initCampanhas,{once:true});
 function sessaoCenariosAtual(){return getCampanhaAtiva()?.sessoes.find(x=>x.id===sessaoAtivaId);}
 async function criarCenarioSessao(){const s=sessaoCenariosAtual();if(!s)return;const nome=prompt("Nome do cenário:");if(!nome?.trim())return;(s.cenarios||=[]).push({id:uid(),nome:nome.trim()});await saveCampanhas();abrirCenarioSessao(s.cenarios.length-1,"prepare");}
 function abrirCenarioSessao(i,mode){const scene=sessaoCenariosAtual()?.cenarios?.[i];if(scene)location.href="tracker-advanced.html?"+new URLSearchParams({scene:scene.id,mode});}
-function excluirCenarioSessao(i){const s=sessaoCenariosAtual();if(!s||!confirm("Excluir este cenário da sessão?"))return;s.cenarios.splice(i,1);saveCampanhas();selecionarSessao(sessaoAtivaId);}
+async function excluirCenarioSessao(i){const s=sessaoCenariosAtual();if(!s||!confirm("Excluir este cenário da sessão?"))return;s.cenarios.splice(i,1);try{await saveCampanhas();}catch(e){toast(e.message);return;}selecionarSessao(sessaoAtivaId);}

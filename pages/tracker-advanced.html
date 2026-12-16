@@ -7,21 +7,21 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Combat Tracker Avançado — RPG System</title>
     <link rel="icon" type="image/png" href="../favicon-systema.png?v=3">
-    <link rel="stylesheet" href="../css/base.css" />
-    <link rel="stylesheet" href="../css/tracker.css" />
-    <link rel="stylesheet" href="../css/tracker-advanced.css?v=cellimport1" />
+    <link rel="stylesheet" href="../css/base.css?v=stability-2" />
+    <link rel="stylesheet" href="../css/tracker.css?v=stability-2" />
+    <link rel="stylesheet" href="../css/tracker-advanced.css?v=stability-2" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
     />
-    <link rel="stylesheet" href="../css/navigation.css">
-  <link rel="stylesheet" href="../css/atmosphere.css?v=shared1">
-<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1a1919"><link rel="stylesheet" href="../css/shell.css?v=home1"></head>
+    <link rel="stylesheet" href="../css/navigation.css?v=stability-2">
+  <link rel="stylesheet" href="../css/atmosphere.css?v=stability-2">
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1a1919"><link rel="stylesheet" href="../css/shell.css?v=stability-2"></head>
   <body class="advanced-tracker rpg-atmosphere-app">
     <div id="app">
       <div class="header">
         <div>
-          <h1>Combat Tracker Avançado</h1>
+          <h1><i class="ti ti-map module-heading-icon" aria-hidden="true"></i> Combat Tracker Avançado</h1>
           <div class="subtitle">D&amp;D 5e — Campo de Batalha</div>
         </div>
         <div class="header-actions">
@@ -212,7 +212,7 @@
       </div>
     </section>
   </div>
-  <div id="castBar" class="cast-bar" hidden><strong id="castName"></strong><span id="castInfo"></span><label id="castRotationLabel" hidden>Rotação <input id="castRotation" type="number" min="-360" max="360" step="15" value="0">°</label><button class="btn sm primary" id="castConfirm" disabled>Conjurar</button><button class="btn sm" id="castCancel">Cancelar</button></div><div id="mapViewport" class="map-viewport"><svg id="battleMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Grid de combate" tabindex="0"><defs><clipPath id="mapClip"><path id="mapClipShape"/></clipPath><pattern id="gridPattern" patternUnits="userSpaceOnUse"><path id="gridPatternLines" fill="none" stroke="#34302b" stroke-opacity=".55"/></pattern><pattern id="terrainHatch" patternUnits="userSpaceOnUse" width="8" height="8"><path d="M-2 2L2 -2M0 8L8 0M6 10L10 6" stroke="#7a431c" stroke-opacity=".65" stroke-width="1.4"/></pattern></defs><g clip-path="url(#mapClip)"><g id="dungeonViewContent"><rect id="mapPaper" fill="#f8f6ef"/><image id="mapImage" preserveAspectRatio="xMinYMin meet"/><path id="terrainFill" fill="#c28539" fill-opacity=".46" pointer-events="none"/><rect id="gridLines" fill="url(#gridPattern)" pointer-events="none"/><path id="mapTarget" fill="#d4a843" fill-opacity=".28" stroke="#9b6913" stroke-width="2" pointer-events="none"/><g id="coverLayer" pointer-events="none"></g><path id="terrainTexture" fill="url(#terrainHatch)" pointer-events="none"/><g id="zoneLayer" pointer-events="none"></g><g id="movementRange" pointer-events="none"></g><g id="spellLayer" pointer-events="none"></g><g id="manualAreaLayer" pointer-events="none"></g><g id="manualPreviewLayer" pointer-events="none"></g><path id="fogLayer" fill="#000" fill-rule="evenodd" opacity=".35" pointer-events="none"/></g><g id="mapTokens"></g><g id="dungeonEditor" pointer-events="none" data-fog-hidden="true"></g><rect id="groupMarquee" visibility="hidden" fill="#54b8ff" fill-opacity=".15" stroke="#54b8ff" stroke-width="2" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="none"/></g></svg></div>
+  <div id="castBar" class="cast-bar" hidden><strong id="castName"></strong><span id="castInfo"></span><label id="castRotationLabel" hidden>Rotação <input id="castRotation" type="number" min="-360" max="360" step="15" value="0">°</label><button class="btn sm primary" id="castConfirm" disabled>Conjurar</button><button class="btn sm" id="castCancel"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button></div><div id="mapViewport" class="map-viewport"><svg id="battleMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Grid de combate" tabindex="0"><defs><clipPath id="mapClip"><path id="mapClipShape"/></clipPath><pattern id="gridPattern" patternUnits="userSpaceOnUse"><path id="gridPatternLines" fill="none" stroke="#34302b" stroke-opacity=".55"/></pattern><pattern id="terrainHatch" patternUnits="userSpaceOnUse" width="8" height="8"><path d="M-2 2L2 -2M0 8L8 0M6 10L10 6" stroke="#7a431c" stroke-opacity=".65" stroke-width="1.4"/></pattern></defs><g clip-path="url(#mapClip)"><g id="dungeonViewContent"><rect id="mapPaper" fill="#f8f6ef"/><image id="mapImage" preserveAspectRatio="xMinYMin meet"/><path id="terrainFill" fill="#c28539" fill-opacity=".46" pointer-events="none"/><rect id="gridLines" fill="url(#gridPattern)" pointer-events="none"/><path id="mapTarget" fill="#d4a843" fill-opacity=".28" stroke="#9b6913" stroke-width="2" pointer-events="none"/><g id="coverLayer" pointer-events="none"></g><path id="terrainTexture" fill="url(#terrainHatch)" pointer-events="none"/><g id="zoneLayer" pointer-events="none"></g><g id="movementRange" pointer-events="none"></g><g id="spellLayer" pointer-events="none"></g><g id="manualAreaLayer" pointer-events="none"></g><g id="manualPreviewLayer" pointer-events="none"></g><path id="fogLayer" fill="#000" fill-rule="evenodd" opacity=".35" pointer-events="none"/></g><g id="mapTokens"></g><g id="dungeonEditor" pointer-events="none" data-fog-hidden="true"></g><rect id="groupMarquee" visibility="hidden" fill="#54b8ff" fill-opacity=".15" stroke="#54b8ff" stroke-width="2" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="none"/></g></svg></div>
   <div class="map-bottom"><span id="mapStatus" role="status" aria-live="polite">Nenhum combatente selecionado.</span></div>
 </section>
         <div id="sidebarResizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Redimensionar gestor de combatentes" tabindex="0" title="Arraste para redimensionar o gestor"></div>
@@ -393,9 +393,9 @@
         <div class="form-field"><label for="editLevel">Nível (opcional)</label><input id="editLevel" type="number" min="0" step="1"></div><div class="form-field"><label for="editSpeed">Deslocamento (m)</label><input id="editSpeed" type="number" min="0" step="0.1" value="9"></div><div class="form-field"><label for="editCreatureSize">Tamanho</label><select id="editCreatureSize"><option value="Miúdo">Miúdo (¼ célula)</option><option value="Pequeno">Pequeno (1 célula)</option><option value="Médio" selected>Médio (1 célula)</option><option value="Grande">Grande (2 × 2)</option><option value="Enorme">Enorme (3 × 3)</option><option value="Imenso">Imenso (4 × 4)</option></select></div>
         <div class="modal-actions">
           <button class="btn" onclick="closeModal('editModal')">
-            Cancelar
+            <i class="ti ti-x" aria-hidden="true"></i> Cancelar
           </button>
-          <button class="btn primary" onclick="saveEdit()">Salvar</button>
+          <button class="btn primary" onclick="saveEdit()"><i class="ti ti-device-floppy" aria-hidden="true"></i> Salvar</button>
         </div>
       </div>
     </div>
@@ -427,7 +427,7 @@
             ← Voltar
           </button>
           <button class="btn" onclick="closeModal('importModal')">
-            Fechar
+            <i class="ti ti-x" aria-hidden="true"></i> Fechar
           </button>
         </div>
       </div>
@@ -454,7 +454,7 @@
         </p>
         <div class="modal-actions" style="justify-content: center; gap: 10px">
           <button class="btn" onclick="closeModal('resetModal')">
-            Cancelar
+            <i class="ti ti-x" aria-hidden="true"></i> Cancelar
           </button>
           <button class="btn danger" onclick="resetCombat()">
             Sim, Resetar
@@ -467,7 +467,7 @@
       <h3 id="sourceTitle">Quem causou o dano?</h3>
       <p id="sourceDesc"></p>
       <div id="sourceList" class="source-list"></div>
-      <div class="modal-actions"><button class="btn" id="sourceCancel" type="button">Cancelar</button></div>
+      <div class="modal-actions"><button class="btn" id="sourceCancel" type="button"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button></div>
     </dialog>
     <dialog id="reportModal" class="advanced-dialog report-dialog" aria-labelledby="reportTitle">
       <div class="report-heading"><div><div class="panel-title">Resultado do encontro</div><h2 id="reportTitle">Relatório de combate</h2></div><i class="ti ti-trophy" aria-hidden="true"></i></div>
@@ -479,32 +479,32 @@
       <p id="reportDetails" class="report-muted"></p>
       <div class="modal-actions"><button class="btn primary" id="reportClose" type="button">Voltar ao combate</button></div>
     </dialog>
-    <dialog id="spellPicker" class="advanced-dialog spell-dialog"><h3 id="spellPickerTitle">Habilidades</h3><div id="abilityTabs" class="ability-tabs" role="group" aria-label="Tipo de habilidade"><button class="btn" type="button" data-ability-tab="spells" aria-pressed="true">Magias</button><button class="btn" type="button" data-ability-tab="powers" aria-pressed="false">Habilidades</button></div><input id="spellSearch" type="search" placeholder="Buscar magia ou habilidade na ficha"><div id="spellList" class="source-list"></div><div class="modal-actions"><button class="btn" id="spellPickerClose">Fechar</button></div></dialog>
-    <dialog id="spellSetup" class="advanced-dialog spell-dialog"><h3 id="spellSetupTitle">Geometria da magia</h3><p id="spellSetupNote" class="report-muted"></p><label id="castSlotLabel" class="cast-slot-label" hidden>Espaço de magia<select id="castSlotLevel"></select></label><p id="castResourceNote" class="report-muted"></p><details class="spell-rule-text"><summary>Consultar descrição da magia ou habilidade</summary><p id="spellSetupRules"></p></details><div class="spell-config"><label>Nome do efeito<input id="castEffectName" type="text" maxlength="100"></label><label>Tipo de alcance<select id="castRangeType"><option value="distancia">Distância</option><option value="pessoal">Pessoal</option><option value="toque">Toque</option><option value="visao">Visão</option><option value="ilimitado">Ilimitado</option><option value="especial">Especial (mestre)</option></select></label><label>Alcance (m)<input id="castRange" type="number" min="0" step="any"></label><label>Forma<select id="castShape"><option value="nenhuma">Alvo único / sem área</option><option value="esfera">Esfera</option><option value="cone">Cone</option><option value="cubo">Cubo</option><option value="cilindro">Cilindro</option><option value="linha">Linha</option><option value="emanacao">Emanação</option><option value="quadrado">Quadrado</option><option value="retangulo">Retângulo</option></select></label><label>Origem<select id="castOrigin"><option value="ponto">Ponto escolhido</option><option value="conjurador">Conjurador</option><option value="alvo">Alvo</option></select></label><label>Raio (m)<input id="castRadius" type="number" min="0" step="any"></label><label>Comprimento (m)<input id="castLength" type="number" min="0" step="any"></label><label>Largura (m)<input id="castWidth" type="number" min="0" step="any"></label></div><fieldset class="field-flags"><legend>Efeito contínuo no mapa</legend><label><input type="checkbox" id="fieldDifficult"> Terreno difícil</label><label><input type="checkbox" id="fieldDamage"> Dano recorrente</label><label><input type="checkbox" id="fieldEffect"> Efeito</label><label><input type="checkbox" id="fieldCover"> Cobertura</label><label>Grau <select id="fieldCoverType"><option value="2">Meia</option><option value="5">3/4</option><option value="100">Total</option></select></label><label>Duração em rodadas (vazio: manual)<input type="number" id="fieldRounds" min="1" step="1"></label><label><input type="checkbox" id="fieldFollow"> Acompanhar conjurador</label><p id="fieldReview" class="report-muted"></p></fieldset><div class="modal-actions"><button class="btn" id="spellSetupCancel">Cancelar</button><button class="btn primary" id="spellSetupStart">Mirar no mapa</button></div></dialog>
-    <dialog id="spellResolve" class="advanced-dialog report-dialog"><h3 id="spellResolveTitle">Conjuração</h3><p id="spellResolveNote" class="report-muted"></p><p id="spellResourceSummary" class="report-muted"></p><div class="ability-dice"><label>Dados<input id="abilityDiceQty" type="number" min="1" max="100" value="1"></label><label>Faces<select id="abilityDiceSide"><option>4</option><option selected>6</option><option>8</option><option>10</option><option>12</option><option>20</option><option>100</option></select></label><label>Modificador<input id="abilityDiceMod" type="number" value="0"></label><button id="abilityDiceRoll" type="button" class="btn sm">Rolar valor</button><span id="abilityDiceResult" role="status"></span></div><div class="spell-resolve-tools"><label>Aplicar<select id="spellEffect"><option value="effect">Somente registrar efeito</option><option value="damage">Dano</option><option value="heal">Cura</option></select></label><label>Valor base<input id="spellAmount" type="number" min="0" step="1" value="0"></label><span class="report-muted" id="spellBaseHint">Base 0: use os valores individuais.</span></div><div id="spellTargets" class="source-list"></div><div class="modal-actions"><button class="btn" id="spellResolveCancel">Voltar</button><button class="btn primary" id="spellApply">Confirmar efeito</button></div></dialog>
-<dialog id="quickCombatModal" class="advanced-dialog quick-combat-dialog"><form id="quickCombatForm"><h3 id="quickCombatTitle"></h3><p class="report-muted" id="quickCombatHint"></p><label id="quickSourceLabel">Origem<select id="quickSource"></select></label><label id="quickAmountLabel">Quantidade<input type="number" id="quickAmount" inputmode="numeric" min="1" step="1" required></label><div class="modal-actions"><button type="button" class="btn" id="quickCombatCancel">Cancelar</button><button type="submit" class="btn primary" id="quickCombatApply">Confirmar</button></div></form></dialog>
-<dialog id="quickEffectsModal" class="advanced-dialog quick-combat-dialog"><form id="quickEffectsForm"><h3 id="quickEffectsTitle">Efeitos</h3><p class="report-muted">Marque os efeitos ativos. Desmarque para removê-los.</p><div id="quickEffectsList" class="quick-effects-list"></div><details class="quick-turn-actions"><summary>Ações de movimento e defesa</summary><div id="quickTurnActions"></div></details><div class="modal-actions"><button type="button" class="btn" id="quickEffectsCancel">Cancelar</button><button type="submit" class="btn primary">Aplicar efeitos</button></div></form></dialog>
+    <dialog id="spellPicker" class="advanced-dialog spell-dialog"><h3 id="spellPickerTitle">Habilidades</h3><div id="abilityTabs" class="ability-tabs" role="group" aria-label="Tipo de habilidade"><button class="btn" type="button" data-ability-tab="spells" aria-pressed="true">Magias</button><button class="btn" type="button" data-ability-tab="powers" aria-pressed="false">Habilidades</button></div><input id="spellSearch" type="search" placeholder="Buscar magia ou habilidade na ficha"><div id="spellList" class="source-list"></div><div class="modal-actions"><button class="btn" id="spellPickerClose"><i class="ti ti-x" aria-hidden="true"></i> Fechar</button></div></dialog>
+    <dialog id="spellSetup" class="advanced-dialog spell-dialog"><h3 id="spellSetupTitle">Geometria da magia</h3><p id="spellSetupNote" class="report-muted"></p><label id="castSlotLabel" class="cast-slot-label" hidden>Espaço de magia<select id="castSlotLevel"></select></label><p id="castResourceNote" class="report-muted"></p><details class="spell-rule-text"><summary>Consultar descrição da magia ou habilidade</summary><p id="spellSetupRules"></p></details><div class="spell-config"><label>Nome do efeito<input id="castEffectName" type="text" maxlength="100"></label><label>Tipo de alcance<select id="castRangeType"><option value="distancia">Distância</option><option value="pessoal">Pessoal</option><option value="toque">Toque</option><option value="visao">Visão</option><option value="ilimitado">Ilimitado</option><option value="especial">Especial (mestre)</option></select></label><label>Alcance (m)<input id="castRange" type="number" min="0" step="any"></label><label>Forma<select id="castShape"><option value="nenhuma">Alvo único / sem área</option><option value="esfera">Esfera</option><option value="cone">Cone</option><option value="cubo">Cubo</option><option value="cilindro">Cilindro</option><option value="linha">Linha</option><option value="emanacao">Emanação</option><option value="quadrado">Quadrado</option><option value="retangulo">Retângulo</option></select></label><label>Origem<select id="castOrigin"><option value="ponto">Ponto escolhido</option><option value="conjurador">Conjurador</option><option value="alvo">Alvo</option></select></label><label>Raio (m)<input id="castRadius" type="number" min="0" step="any"></label><label>Comprimento (m)<input id="castLength" type="number" min="0" step="any"></label><label>Largura (m)<input id="castWidth" type="number" min="0" step="any"></label></div><fieldset class="field-flags"><legend>Efeito contínuo no mapa</legend><label><input type="checkbox" id="fieldDifficult"> Terreno difícil</label><label><input type="checkbox" id="fieldDamage"> Dano recorrente</label><label><input type="checkbox" id="fieldEffect"> Efeito</label><label><input type="checkbox" id="fieldCover"> Cobertura</label><label>Grau <select id="fieldCoverType"><option value="2">Meia</option><option value="5">3/4</option><option value="100">Total</option></select></label><label>Duração em rodadas (vazio: manual)<input type="number" id="fieldRounds" min="1" step="1"></label><label><input type="checkbox" id="fieldFollow"> Acompanhar conjurador</label><p id="fieldReview" class="report-muted"></p></fieldset><div class="modal-actions"><button class="btn" id="spellSetupCancel"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button><button class="btn primary" id="spellSetupStart">Mirar no mapa</button></div></dialog>
+    <dialog id="spellResolve" class="advanced-dialog report-dialog"><h3 id="spellResolveTitle">Conjuração</h3><p id="spellResolveNote" class="report-muted"></p><p id="spellResourceSummary" class="report-muted"></p><div class="ability-dice"><label>Dados<input id="abilityDiceQty" type="number" min="1" max="100" value="1"></label><label>Faces<select id="abilityDiceSide"><option>4</option><option selected>6</option><option>8</option><option>10</option><option>12</option><option>20</option><option>100</option></select></label><label>Modificador<input id="abilityDiceMod" type="number" value="0"></label><button id="abilityDiceRoll" type="button" class="btn sm">Rolar valor</button><span id="abilityDiceResult" role="status"></span></div><div class="spell-resolve-tools"><label>Aplicar<select id="spellEffect"><option value="effect">Somente registrar efeito</option><option value="damage">Dano</option><option value="heal">Cura</option></select></label><label>Valor base<input id="spellAmount" type="number" min="0" step="1" value="0"></label><span class="report-muted" id="spellBaseHint">Base 0: use os valores individuais.</span></div><div id="spellTargets" class="source-list"></div><div class="modal-actions"><button class="btn" id="spellResolveCancel"><i class="ti ti-arrow-left" aria-hidden="true"></i> Voltar</button><button class="btn primary" id="spellApply">Confirmar efeito</button></div></dialog>
+<dialog id="quickCombatModal" class="advanced-dialog quick-combat-dialog"><form id="quickCombatForm"><h3 id="quickCombatTitle"></h3><p class="report-muted" id="quickCombatHint"></p><label id="quickSourceLabel">Origem<select id="quickSource"></select></label><label id="quickAmountLabel">Quantidade<input type="number" id="quickAmount" inputmode="numeric" min="1" step="1" required></label><div class="modal-actions"><button type="button" class="btn" id="quickCombatCancel"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button><button type="submit" class="btn primary" id="quickCombatApply">Confirmar</button></div></form></dialog>
+<dialog id="quickEffectsModal" class="advanced-dialog quick-combat-dialog"><form id="quickEffectsForm"><h3 id="quickEffectsTitle">Efeitos</h3><p class="report-muted">Marque os efeitos ativos. Desmarque para removê-los.</p><div id="quickEffectsList" class="quick-effects-list"></div><details class="quick-turn-actions"><summary>Ações de movimento e defesa</summary><div id="quickTurnActions"></div></details><div class="modal-actions"><button type="button" class="btn" id="quickEffectsCancel"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button><button type="submit" class="btn primary">Aplicar efeitos</button></div></form></dialog>
     
-    <dialog id="scenePicker" class="advanced-dialog report-dialog"><h3>Importar cenário</h3><p class="report-muted">Escolha uma campanha e abra a pasta da sessão.</p><div id="scenePickerList" class="source-list" style="max-height:55vh;overflow:auto"></div><div class="modal-actions"><button type="button" class="btn" id="scenePickerClose">Fechar</button></div></dialog>
-    <script type="application/x-rpg-script" data-rpg-src="../js/catalogo.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/security.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-portraits.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-combat.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-dungeon-geometry.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/monster-effects.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-spells.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-drawing.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-ui.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-tv.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-room-core.js?v=sync1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-room-host.js?v=sync1"></script>
-  <script type="application/x-rpg-script" data-rpg-src="../js/tracker-scenes.js?v=sync1"></script>
-  <script type="application/x-rpg-script" data-rpg-src="../js/navigation.js?v=home1"></script>
-  <script type="application/x-rpg-script" data-rpg-src="../js/atmosphere.js?v=sync1"></script>
-  <script type="application/x-rpg-script" data-rpg-src="../js/shell.js?v=home1"></script>
-<script src="../js/rpg-storage.js?v=3"></script>
-  <script src="../js/rpg-storage-boot.js?v=1"></script>
-<script src="../js/pwa.js?v=home1"></script></body>
+    <dialog id="scenePicker" class="advanced-dialog report-dialog"><h3>Importar cenário</h3><p class="report-muted">Escolha uma campanha e abra a pasta da sessão.</p><div id="scenePickerList" class="source-list" style="max-height:55vh;overflow:auto"></div><div class="modal-actions"><button type="button" class="btn" id="scenePickerClose"><i class="ti ti-x" aria-hidden="true"></i> Fechar</button></div></dialog>
+    <script type="application/x-rpg-script" data-rpg-src="../js/catalogo.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/security.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-portraits.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-combat.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-dungeon-geometry.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/monster-effects.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-spells.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-drawing.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-ui.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-tv.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-room-core.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-room-host.js?v=stability-2"></script>
+  <script type="application/x-rpg-script" data-rpg-src="../js/tracker-scenes.js?v=stability-2"></script>
+  <script type="application/x-rpg-script" data-rpg-src="../js/navigation.js?v=stability-2"></script>
+  <script type="application/x-rpg-script" data-rpg-src="../js/atmosphere.js?v=stability-2"></script>
+  <script type="application/x-rpg-script" data-rpg-src="../js/shell.js?v=stability-2"></script>
+<script src="../js/rpg-storage.js?v=stability-2"></script>
+  <script src="../js/rpg-storage-boot.js?v=stability-2"></script>
+<script src="../js/pwa.js?v=stability-2"></script></body>
 </html>

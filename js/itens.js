@@ -407,7 +407,7 @@ async function salvarItemEditor() {
     item.raridade = document.getElementById('edRaridade').value;
     item.sintonizacao = document.getElementById('edSintonizacao').checked;
   }
-  RPGCatalogo.saveItem(item);
+  try{await RPGCatalogo.saveItem(item);}catch(e){alert(e.message);return;}
   fecharEditorItem();
   await carregarItens();
 }
@@ -416,7 +416,7 @@ async function excluirItem(id) {
   const item = ITENS.find(i => i.id === id);
   if (!item?.custom) return;
   if (!confirm(`Excluir “${item.nome}” do glossário?`)) return;
-  RPGCatalogo.removeItem(id);
+  try{await RPGCatalogo.removeItem(id);}catch(e){alert(e.message);return;}
   fecharDetalhes();
   await carregarItens();
 }

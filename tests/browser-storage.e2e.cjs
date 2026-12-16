@@ -27,7 +27,7 @@ const server=http.createServer((req,res)=>{const name=path.resolve(root,'.'+deco
  console.log('Partial import dialog completed');const partial=await page.evaluate(id=>{const c=JSON.parse(RPGStorage.getItem('rpg_campanhas_v1')).find(c=>c.id===id);return {sessions:c.sessoes.length,npcs:c.worldbook.npcs.length,link:c.sessoes[1].monstrosVinculados[0],sheets:JSON.parse(RPGStorage.getItem('rpg_fichas_v1')).length};},importedCampaign);assert.deepEqual(partial,{sessions:2,npcs:1,link:after.sheet,sheets:1});
  await open('ficha');
  await page.evaluate(async()=>{const f=newFichaObj('Mago de sincronização');f.id='sync_hero';f.spellSlots[0]={level:1,total:3,used:0};f.spells=[{name:'Míssil Mágico',level:1,desc:'Teste',cast:'1 ação',range:'36 m',duration:'Instantânea'}];const key='rpg_fichas_v1',all=JSON.parse(RPGStorage.getItem(key));all.push(f);await RPGStorage.setItem(key,JSON.stringify(all));});
- await open('tracker-advanced');await page.evaluate(()=>{importFicha('sync_hero','player');const hero=combatants.find(x=>x.fichaId==='sync_hero');AdvancedMap.setFogAll(false);AdvancedMap.positions.set(hero.id,{col:1,row:1});AdvancedMap.drawTokens();});
+ await open('tracker-advanced');await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);await page.evaluate(()=>{importFicha('sync_hero','player');const hero=combatants.find(x=>x.fichaId==='sync_hero');AdvancedMap.setFogAll(false);AdvancedMap.positions.set(hero.id,{col:1,row:1});AdvancedMap.drawTokens();});
  await page.locator('#mapTransmission').click();const [tv]=await Promise.all([page.waitForEvent('popup'),page.locator('#mapTv').click()]);tv.on('pageerror',e=>errors.push('TV '+e.stack));
  await tv.locator('#tvMap #mapTokens .map-token').first().waitFor();
  console.log('Local TV opened');const initialTransform=await tv.locator('#tvMap #mapTokens .map-token').first().getAttribute('transform');
@@ -41,6 +41,11 @@ const server=http.createServer((req,res)=>{const name=path.resolve(root,'.'+deco
  assert.equal(await page.evaluate(()=>RPGStorage.blocked),false);assert.equal(await tv.isClosed(),false);assert.equal(await page.locator('#mapTv').getAttribute('aria-pressed'),'true');
  await page.evaluate(()=>{const hero=combatants.find(c=>c.fichaId==='sync_hero');return AdvancedSpells.openPicker(hero.id);});await page.locator('#spellList').getByText('1º: 2/3',{exact:true}).waitFor();await page.locator('#spellPickerClose').click();
  await editor.close();await page.locator('#mapTv').click();console.log('Partial import, cross-tab resource sync, spell picker and live TV projection passed.');
+ await page.evaluate(async()=>{const hero=combatants.find(c=>c.fichaId==='sync_hero');hero.hpCur=7;round=3;AdvancedMap.setFogCell({col:0,row:0},true);AdvancedMap.drawTokens();await RPGSceneAutosave.flush();});
+ await open('tracker-advanced');await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
+ const recovery=await page.evaluate(()=>{const hero=combatants.find(c=>c.fichaId==='sync_hero');return {hp:hero?.hpCur,round,position:hero?AdvancedMap.positions.get(hero.id):null,used:loadAllFichas().find(f=>f.id==='sync_hero').spellSlots[0].used};});
+ assert.deepEqual(recovery,{hp:7,round:3,position:{col:3,row:2},used:1});console.log('Combat autosave recovered after reopening without refunding spell slots.');
+
 
  for(const p of ['ficha','monstros','gerador','tracker','tracker-advanced','conteudo','itens','magias']){await open(p);console.log('Loaded: '+p);}
  assert.deepEqual(errors,[]);

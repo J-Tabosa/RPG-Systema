@@ -867,6 +867,7 @@ function render() {
   renderTrack();
   renderCards();
   renderBar();
+  window.dispatchEvent(new Event('rpg-combat-state-change'));
 }
 
 function renderTrack() {

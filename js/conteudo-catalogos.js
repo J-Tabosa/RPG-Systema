@@ -126,7 +126,7 @@
 
     const anterior = state.entries.find(e => e.id === state.editingId);
     if (state.tipo === 'escola') {
-      RPGCatalogo.saveSpellSchool({
+      await RPGCatalogo.saveSpellSchool({
         id: state.editingId || undefined,
         label,
         icon: document.getElementById('taxIcon').value,
@@ -135,7 +135,7 @@
       });
       toastLocal(state.editingId ? 'Escola atualizada!' : 'Escola adicionada!');
     } else {
-      RPGCatalogo.saveItemCategory({
+      await RPGCatalogo.saveItemCategory({
         id: state.editingId || undefined,
         label,
         plural: document.getElementById('taxPlural')?.value.trim() || label,
@@ -158,8 +158,8 @@
       : `Excluir “${entry.label}”?`;
     if (!confirm(pergunta)) return;
 
-    if (state.tipo === 'escola') RPGCatalogo.removeSpellSchool(id);
-    else RPGCatalogo.removeItemCategory(id);
+    if (state.tipo === 'escola') await RPGCatalogo.removeSpellSchool(id);
+    else await RPGCatalogo.removeItemCategory(id);
 
     if (state.editingId === id) {
       state.editingId = null;

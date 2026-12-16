@@ -155,7 +155,7 @@ function editRecord(key,r=null,pin=null){
  const actions=el('div','worldbook-actions');actions.append(button('Cancelar',()=>d.close()));
  const save=el('button','btn primary','Salvar');save.type='submit';actions.append(save);form.append(actions);
  const campaign=current;
- form.addEventListener('submit',e=>{e.preventDefault();if(campaign!==current)return d.close();const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));if(!values.nome)return;const updated={...r,id:r?.id||uid(),...values,...(pin||{})};const items=records(key);if(change(key,r?items.map(x=>x.id===r.id?updated:x):[...items,updated])){d.close();render();}});
+ form.addEventListener('submit',async e=>{e.preventDefault();if(campaign!==current)return d.close();const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));if(!values.nome)return;const updated={...r,id:r?.id||uid(),...values,...(pin||{})};const items=records(key);if(change(key,r?items.map(x=>x.id===r.id?updated:x):[...items,updated])){try{await RPGStorage.flush();}catch(err){toast(err.message);return;}d.close();render();}});
  d.append(form);d.showModal();
 }
 function pickMonster(){

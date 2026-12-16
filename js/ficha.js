@@ -429,8 +429,9 @@ function upd(fn) {
   const f = getFicha();
   if (!f) return;
   fn(f);
-  save(fichas);
+  return save(fichas);
 }
+async function confirmedUpdate(fn){const before=JSON.stringify(fichas);const task=upd(fn),attempt=JSON.stringify(fichas);try{await task;return true;}catch(e){if(JSON.stringify(fichas)===attempt)fichas=JSON.parse(before);toast(e.message);return false;}}
 function toast(msg) {
   const t = document.createElement("div");
   t.className = "toast";
@@ -528,7 +529,9 @@ function countFolder(fid) {
 }
 function setFolder(f) { activeFolder = f; renderSidebar(); }
 
+let sidebarRenderVersion=0,editorRenderVersion=0;
 async function renderSidebar() {
+  const version=++sidebarRenderVersion;
   const el = document.getElementById("fichaList");
   if (!el) return;
   const tabsHtml = `<div style="display:flex;flex-direction:column;gap:3px;margin-bottom:10px">
@@ -555,13 +558,13 @@ async function renderSidebar() {
       const customImg = await loadImageFromDB(f.id);
       const avContent = customImg
         ? `<img src="${customImg}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`
-        : f.name[0].toUpperCase();
+        : String(f.name||"?")[0].toUpperCase();
 
       return `<div class="fi${sel ? " sel" : ""}" onclick="selFicha('${f.id}')">
       <div class="fi-av" style="background:var(--border);border-color:var(--gold);color:var(--gold)">${avContent}</div>
       <div class="fi-info">
         <div class="fi-name">${RPGSecurity.escape(f.name)}</div>
-        <div class="fi-sub">${[f.race, f.class, f.level ? "Nv " + f.level : ""].filter(Boolean).join(" · ")}</div>
+        <div class="fi-sub">${RPGSecurity.escape([f.race, f.class, f.level ? "Nv " + f.level : ""].filter(Boolean).join(" · "))}</div>
       </div>
       <div class="fi-actions">
         <button class="btn xs text" title="Alterar Preset de Campanha" onclick="event.stopPropagation();openPresetModalForEdit('${f.id}')"><i class="ti ti-edit"></i></button>
@@ -571,7 +574,7 @@ async function renderSidebar() {
     })
   );
 
-  el.innerHTML = tabsHtml + itemsHtml.join("");
+  if(version===sidebarRenderVersion)el.innerHTML = tabsHtml + itemsHtml.join("");
 }
 
 function selFicha(id) {
@@ -580,12 +583,12 @@ function selFicha(id) {
   renderEditor();
   applyFichaColors();
 }
-function newFicha(presetId) {
+async function newFicha(presetId) {
   const f = newFichaObj("Novo Personagem", presetId);
   f.folder = activeFolder === "all" ? "player" : activeFolder;
   f.type = f.folder === "player" ? "player" : "neutral";
   fichas.push(f);
-  save(fichas);
+  try{await save(fichas);}catch(e){return;}
   activeId = f.id;
   renderSidebar();
   renderEditor();
@@ -595,8 +598,8 @@ function newFicha(presetId) {
 async function delFicha(id) {
   const f = fichas.find((x) => x.id === id);
   if (!f || !confirm(`Excluir "${RPGSecurity.escape(f.name)}"?`)) return;
-  fichas = fichas.filter((x) => x.id !== id);
-  save(fichas);
+  try{await RPGStorage.flush();await RPGIntegrity.deleteSheet(id);}catch(e){alert(e.message);return;}
+  fichas=load();fichasBase=RPGStorage.getItem(SK);
   await deleteImageFromDB(id);
   await deleteImageFromDB(id + "_full");
   if (activeId === id) activeId = firstCharacterId();
@@ -608,6 +611,7 @@ async function delFicha(id) {
 
 // ── EDITOR & RENDERIZAÇÃO DINÂMICA DE SEÇÕES ──────────────────────────────────
 async function renderEditor() {
+  const version=++editorRenderVersion;
   const editor = document.getElementById("editor");
   if (!editor) return;
   const f = getFicha();
@@ -625,6 +629,7 @@ async function renderEditor() {
 
   const characterImg = await loadImageFromDB(f.id);
   const fullBodyImg = await loadImageFromDB(f.id + "_full");
+  if(version!==editorRenderVersion||activeId!==f.id)return;
 
   // 1. CABEÇALHO FIXO DO PERSONAGEM
   const headerHtml = `
@@ -1257,10 +1262,10 @@ function openAddSkill() {
   document.getElementById("mSkill").style.display = "flex";
   setTimeout(() => document.getElementById("skName").focus(), 50);
 }
-function confirmSkill() {
+async function confirmSkill() {
   const name = document.getElementById("skName").value.trim(), attr = document.getElementById("skAttr").value;
   if (!name) return;
-  upd((f) => { f.skills.push({ id: uid(), name, attr, prof: 0 }); });
+  if(!await confirmedUpdate((f) => { f.skills.push({ id: uid(), name, attr, prof: 0 }); }))return;
   closeM("mSkill"); renderEditor(); toast("Habilidade adicionada!");
 }
 function setCombat(id, v) {
@@ -1300,10 +1305,10 @@ function openAddCombat() {
   document.getElementById("mCombat").style.display = "flex";
   setTimeout(() => document.getElementById("cbName").focus(), 50);
 }
-function confirmCombat() {
+async function confirmCombat() {
   const label = document.getElementById("cbName").value.trim(), val = parseInt(document.getElementById("cbVal").value) || 0;
   if (!label) return;
-  upd((f) => { f.combat.push({ id: uid(), label, val }); });
+  if(!await confirmedUpdate((f) => { f.combat.push({ id: uid(), label, val }); }))return;
   closeM("mCombat"); renderEditor(); toast("Campo adicionado!");
 }
 function setSlotTotal(idx, v) {
@@ -1389,7 +1394,7 @@ function editSpell(i) {
   document.getElementById("mSpell").style.display = "flex";
 }
 
-function confirmSpell() {
+async function confirmSpell() {
   const name = document.getElementById("spName").value.trim();
   if (!name) return;
   const spLevel = parseInt(document.getElementById("spLevel").value);
@@ -1403,7 +1408,7 @@ function confirmSpell() {
     duration: document.getElementById("spDuration").value.trim(),
     desc: document.getElementById("spDesc").value.trim(),
   };
-  upd((f) => {
+  if(!await confirmedUpdate((f) => {
     if (!f.spells) f.spells = [];
     if (editingSpell !== null) {
       const previous=f.spells[editingSpell];
@@ -1413,7 +1418,7 @@ function confirmSpell() {
     }
     else f.spells.push({...sp,manualDescription:true});
     f.spells.sort((a, b) => a.level - b.level);
-  });
+  }))return;
   closeM("mSpell"); renderEditor(); toast(editingSpell !== null ? "Magia atualizada!" : "Magia adicionada!"); editingSpell = null;
 }
 
@@ -1456,7 +1461,7 @@ function editHabil(i) {
   document.getElementById("hDesc").value = h.desc || "";
   document.getElementById("mHabil").style.display = "flex";
 }
-function confirmHabil() {
+async function confirmHabil() {
   const name = document.getElementById("hName").value.trim();
   if (!name) return;
   const h = {
@@ -1467,13 +1472,13 @@ function confirmHabil() {
     desc: document.getElementById("hDesc").value.trim(),
     usesSpent: 0,
   };
-  upd((f) => {
+  if(!await confirmedUpdate((f) => {
     if (!f.habilidades) f.habilidades = [];
     if (editingHabil !== null) {
       h.usesSpent = f.habilidades[editingHabil].usesSpent || 0;
       f.habilidades[editingHabil] = h;
     } else f.habilidades.push(h);
-  });
+  }))return;
   closeM("mHabil"); renderEditor(); toast(editingHabil !== null ? "Atualizado!" : "Poder adicionado!"); editingHabil = null;
 }
 function removeHabil(i) {
@@ -1513,7 +1518,7 @@ function editEquip(i) {
   document.getElementById("eqDesc").value = e.desc || "";
   document.getElementById("mEquip").style.display = "flex";
 }
-function confirmEquip() {
+async function confirmEquip() {
   const name = document.getElementById("eqName").value.trim();
   if (!name) return;
   const e = {
@@ -1523,11 +1528,11 @@ function confirmEquip() {
     qty: parseInt(document.getElementById("eqQty").value) || 1,
     desc: document.getElementById("eqDesc").value.trim(),
   };
-  upd((f) => {
+  if(!await confirmedUpdate((f) => {
     if (!f.equipment) f.equipment = [];
     if (editingEquip !== null) f.equipment[editingEquip] = e;
     else f.equipment.push(e);
-  });
+  }))return;
   closeM("mEquip"); renderEditor(); toast(editingEquip !== null ? "Atualizado!" : "Item adicionado!"); editingEquip = null;
 }
 function removeEquip(i) {
@@ -1582,12 +1587,12 @@ function importarFicha(event) {
 
       fichaImportada.id = novoId;
       fichas.push(fichaImportada);
-      save(fichas);
+      await save(fichas);
       activeId = fichaImportada.id;
       renderSidebar(); renderEditor(); applyFichaColors();
       toast(`Ficha de "${fichaImportada.name}" importada!`);
     } catch (err) {
-      alert("Erro ao ler o arquivo JSON.");
+      alert("Não foi possível importar a ficha: "+err.message);
     }
     event.target.value = "";
   };

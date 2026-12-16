@@ -28,7 +28,7 @@ function loadCustom(){
     return {racas:[], classes:[], profissoes:[], personalidades:[], estilos:[]};
   } 
 }
-function saveCustom(obj){ RPGStorage.setItem(SK_CUSTOM, JSON.stringify(obj)); }
+function saveCustom(obj){ return RPGStorage.setItem(SK_CUSTOM, JSON.stringify(obj)); }
 
 function loadPresets(){ 
   try {
@@ -38,7 +38,7 @@ function loadPresets(){
   } 
 }
 let presetsBase=RPGStorage.getItem(SK_PRESETS);
-function savePresets(arr){const before=presetsBase,next=JSON.stringify(arr);presetsBase=next;RPGStorage.setItemFrom(SK_PRESETS,next,before).catch(()=>{if(presetsBase===next)presetsBase=before;});}
+function savePresets(arr){const before=presetsBase,next=JSON.stringify(arr);presetsBase=next;const task=RPGStorage.setItemFrom(SK_PRESETS,next,before);task.catch(()=>{if(presetsBase===next)presetsBase=before;});return task;}
 function getActivePresetId(){ return RPGStorage.getItem(SK_ACTIVE_PRESET) || 'default'; }
 function setActivePresetId(id){ RPGStorage.setItem(SK_ACTIVE_PRESET, id); }
 
@@ -267,7 +267,7 @@ function abrirModalPreset(id = null){
   input.focus();
 }
 
-function salvarPreset(){
+async function salvarPreset(){
   const nome = document.getElementById('presetInputName').value.trim();
   if(!nome) { toast('Diga um nome válido!'); return; }
 
@@ -286,7 +286,7 @@ function salvarPreset(){
     activePresetId = newPreset.id;
     setActivePresetId(activePresetId);
   }
-  savePresets(presets);
+  try{await savePresets(presets);}catch(e){toast(e.message);return;}
   fecharM('mPreset');
   renderizarPresets();
   renderizarSubcategoryNav();
@@ -294,7 +294,7 @@ function salvarPreset(){
   toast('Configuração salva com sucesso!');
 }
 
-function duplicarPreset(id){
+async function duplicarPreset(id){
   const original = presets.find(p => p.id === id);
   if(!original) return;
 
@@ -307,12 +307,12 @@ function duplicarPreset(id){
   };
   
   presets.push(cópia);
-  savePresets(presets);
+  try{await savePresets(presets);}catch(e){toast(e.message);return;}
   renderizarPresets();
   toast('Preset duplicado!');
 }
 
-function deletarPreset(id){
+async function deletarPreset(id){
   if(id === 'default') return;
   if(!confirm('Tem certeza que deseja excluir esta configuração?')) return;
 
@@ -321,7 +321,7 @@ function deletarPreset(id){
     activePresetId = 'default';
     setActivePresetId('default');
   }
-  savePresets(presets);
+  try{await savePresets(presets);}catch(e){toast(e.message);return;}
   renderizarPresets();
   renderizarSubcategoryNav();
   renderizarItens();
@@ -561,7 +561,7 @@ function cancelarEdicaoItem(){
   alterarCamposForm(cat);
 }
 
-function salvarNovoConteudo(){
+async function salvarNovoConteudo(){
   const cat = document.getElementById('addCat').value;
   const config = FORMS_CONFIG[cat];
   const currentPreset = presets.find(p => p.id === activePresetId) || presets[0];
@@ -605,7 +605,7 @@ function salvarNovoConteudo(){
     } else {
       custom[cat].push(item);
     }
-    saveCustom(custom);
+    try{await saveCustom(custom);}catch(e){toast(e.message);return;}
 
     item._src = 'custom';
     const dbIdx = DB[cat].findIndex(i => i.id === item.id);
@@ -642,7 +642,7 @@ function salvarNovoConteudo(){
       currentPreset.customItems[cat].push(item);
     }
 
-    savePresets(presets);
+    try{await savePresets(presets);}catch(e){toast(e.message);return;}
     toast(`Alteração salva exclusivamente no preset "${currentPreset.nome}"!`);
   }
 
@@ -653,7 +653,7 @@ function salvarNovoConteudo(){
 }
 
 // Exclusão flexível: remove do Preset ativo ou remove Globalmente caso esteja no Preset Padrão
-function deletarItemGeral(cat, id){
+async function deletarItemGeral(cat, id){
   const currentPreset = presets.find(p => p.id === activePresetId) || presets[0];
   const isDefault = currentPreset.id === 'default';
 
@@ -668,7 +668,7 @@ function deletarItemGeral(cat, id){
       currentPreset.customItems[cat] = currentPreset.customItems[cat].filter(i => i.id !== id);
     }
 
-    savePresets(presets);
+    try{await savePresets(presets);}catch(e){toast(e.message);return;}
     toast('Customização do preset removida (restaurado para o padrão).');
 
   } else {
@@ -677,7 +677,7 @@ function deletarItemGeral(cat, id){
     // 1. Apagar do storage local
     const custom = loadCustom();
     custom[cat] = custom[cat].filter(i => i.id !== id);
-    saveCustom(custom);
+    try{await saveCustom(custom);}catch(e){toast(e.message);return;}
 
     // 2. Apagar da memória ativa
     DB[cat] = DB[cat].filter(i => i.id !== id);
@@ -688,7 +688,7 @@ function deletarItemGeral(cat, id){
         p.blocked[cat] = p.blocked[cat].filter(bid => bid !== id);
       }
     });
-    savePresets(presets);
+    try{await savePresets(presets);}catch(e){toast(e.message);return;}
     toast('Item removido com sucesso do banco global.');
   }
 
