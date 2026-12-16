@@ -17,7 +17,7 @@
    function walk(v,k,depth){
      if(++count>700000||depth>45)throw Error('JSON complexo demais.');
      if(typeof v==='string'){
-       if(/^(?:characterImg|fullBodyImg|coverImgBase64)$/i.test(k)){if(v&&!image(v))throw Error('Imagem incorporada inválida.');return;}
+       if(/^(?:characterImg|fullBodyImg|coverImgBase64|atlasImageBase64)$/i.test(k)){if(v&&!image(v))throw Error('Imagem incorporada inválida.');return;}
        if(k==='id'&&!safeId.test(v))throw Error('Identificador inválido.');
        if(richText&&k==='texto')return;
        if(/<\s*\/?\s*[a-z!]|(?:javascript|vbscript)\s*:|&(?:#x?0*3c|lt);/i.test(v)||/["']\s+(?:on[a-z]+|srcdoc|style|src|href)\s*=/i.test(v))throw Error('Conteúdo HTML ou código inesperado no JSON.');

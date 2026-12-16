@@ -460,9 +460,11 @@ async function exportarCampanhaJSON(id) {
   if (!c) return;
 
   const coverImg = await loadImageFromDB(c.id);
+  const atlasImage = await loadImageFromDB("campaign-atlas:"+c.id);
   const dataExport = {
     ...c,
     coverImgBase64: coverImg || null,
+    ...(atlasImage ? {atlasImageBase64:atlasImage} : {}),
   };
 
   const jsonStr = JSON.stringify(dataExport, null, 2);
@@ -497,6 +499,9 @@ function importarCampanhaJSON(e) {
       for(const session of data.sessoes||[]){if(!session||typeof session!=='object')throw Error('Sessão inválida.');session.id=uid();session.texto=limparHTMLColado(String(session.texto||''),true);for(const scene of session.cenarios||[])scene.id=uid();}
       const imgData = data.coverImgBase64;
       delete data.coverImgBase64;
+      const atlasImage = data.atlasImageBase64;
+      delete data.atlasImageBase64;
+      if(atlasImage) await window.CampaignWorldbook.writeAtlas(data.id,atlasImage);
 
       if (imgData) {
         await saveImageToDB(data.id, imgData);
@@ -522,6 +527,7 @@ async function initCampanhas() {
 
 // ── TELA 1: HUB DE CAMPANHAS ──────────────────────────────────────────────────
 async function renderHubCampanhas() {
+  window.CampaignWorldbook?.reset();
   campanhaAtivaId = null;
   sessaoAtivaId = null;
   applyCampanhaColors();
@@ -738,6 +744,7 @@ async function excluirCampanha(id) {
   campanhas = campanhas.filter((x) => x.id !== id);
   saveCampanhas();
   await deleteImageFromDB(id);
+  await deleteImageFromDB("campaign-atlas:"+id);
   toast("Campanha excluída.");
   renderHubCampanhas();
 }
@@ -784,16 +791,9 @@ async function abrirCampanha(id) {
       </div>
     </div>
 
-    <!-- CAMPO COMPACTO DE VISUALIZAÇÃO E EDIÇÃO DA DESCRIÇÃO DA CAMPANHA -->
-    <div style="background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:10px 14px; margin-bottom:16px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-        <strong style="font-size:12px; text-transform:uppercase; color:var(--gold); font-family:'Cinzel',serif;"><i class="ti ti-book-2"></i> Descrição & Resumo da Campanha</strong>
-        <small style="font-size:11px; color:var(--muted);">Clique para editar</small>
-      </div>
-      <textarea id="cDescWorkspace" onchange="atualizarDescricaoCampanha(this.value)" placeholder="Digite aqui a premissa, notas gerais ou história base da campanha..." style="width:100%; min-height:48px; background:transparent; border:none; color:var(--text); font-size:14px; line-height:1.4; resize:vertical; outline:none;">${RPGSecurity.escape(c.descricao || "")}</textarea>
-    </div>
+    <div id="campaignWorldbook"></div>
 
-    <div class="campanha-workspace">
+    <div id="campaignSessionWorkspace" class="campanha-workspace">
       <!-- PAINEL ESQUERDO: SESSÕES E JOGADORES -->
       <div class="campanha-sidebar-left">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -826,6 +826,7 @@ async function abrirCampanha(id) {
         </div>
       </div>
     </div>`;
+  window.CampaignWorldbook?.mount(c);
 }
 
 function atualizarDescricaoCampanha(val) {
