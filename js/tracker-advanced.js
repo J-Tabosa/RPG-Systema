@@ -39,7 +39,7 @@
   if (!svg || !viewport) return;
   const NS = 'http://www.w3.org/2000/svg';
   const positions = new Map(), terrain=new Set(), groupSelection=new Set();
-  const dungeonGeometry=window.RPGDungeon;let dungeon=dungeonGeometry.clean(),sightCache='',roomCache='',rooms=[],sightView={rooms:[],previews:[]},dungeonDraft=null;
+  const dungeonGeometry=window.RPGDungeon;let dungeon=dungeonGeometry.clean(),sightCache='',roomCache='',rooms=[],sealedSegments=[],sightView={rooms:[],previews:[]},dungeonDraft=null;
   const fog=new Set(); let fogAll=false;
   // Optional fields only: old scenarios retain their original appearance.
   const fogStyle={tone:0,opacity:100,autoReveal:true};
@@ -253,26 +253,26 @@
   function dungeonPoint(p){return {x:p.x/settings.size,y:p.y/settings.size};}
   function worldPoint(p){return {x:p.x*settings.size,y:p.y*settings.size};}
   function dungeonFacing(id,from,to){if(!dungeon.enabled||!from||!to)return;const a=tokenCenter(id,from),b=tokenCenter(id,to);if(a&&b&&Math.hypot(a.x-b.x,a.y-b.y)>1e-7)dungeon.facing[id]=Math.atan2(b.y-a.y,b.x-a.x);}
-  function blockedStep(id,from,to){if(!dungeon.enabled||preparingScene)return false;const a=footprint(id,from),b=footprint(id,to);return a.some((p,i)=>dungeonGeometry.blocked(dungeonPoint(center(p.col,p.row)),dungeonPoint(center(b[i].col,b[i].row)),dungeon.segments));}
+  function blockedStep(id,from,to){if(!dungeon.enabled||preparingScene)return false;const a=footprint(id,from),b=footprint(id,to);return a.some((p,i)=>dungeonGeometry.blocked(dungeonPoint(center(p.col,p.row)),dungeonPoint(center(b[i].col,b[i].row)),sealedSegments));}
   function livingPlayer(c){return c.type==='player'&&!c.dead&&Number(c.hpCur)>0&&!(c.conditions||[]).includes('Cego')&&!(c.conditions||[]).includes('Inconsciente');}
   function refreshDungeonSight(){
     const clip=el('dungeonSightClip'),mask=el('dungeonGmMask'),shade=el('dungeonShade'),backdrop=el('dungeonBackdrop');if(!clip||!mask||!shade||!backdrop)return;
     const b=bounds(),players=combatants.filter(c=>livingPlayer(c)&&positions.has(c.id));
-    const topologyKey=JSON.stringify([b.w/settings.size,b.h/settings.size,dungeon.segments.map(s=>[s.a,s.b])]);
-    if(dungeon.enabled&&topologyKey!==roomCache){roomCache=topologyKey;rooms=dungeonGeometry.roomTopology(b.w/settings.size,b.h/settings.size,dungeon.segments);}
+    const topologyKey=JSON.stringify([b.w/settings.size,b.h/settings.size,dungeon.segments.map(s=>[s.id,s.kind,s.a,s.b,s.open])]);
+    if(dungeon.enabled&&topologyKey!==roomCache){roomCache=topologyKey;sealedSegments=dungeonGeometry.sealSegments(b.w/settings.size,b.h/settings.size,dungeon.segments);rooms=dungeonGeometry.roomTopology(b.w/settings.size,b.h/settings.size,sealedSegments);}
     const key=JSON.stringify([dungeon.enabled,dungeon.range,dungeon.segments,settings.size,settings.meters,b,players.map(c=>[c.id,tokenCenter(c.id)])]);
     if(key===sightCache)return;sightCache=key;
-    sightView=dungeon.enabled?dungeonGeometry.roomVisibility(rooms,players.map(c=>dungeonPoint(tokenCenter(c.id))),dungeon.segments,dungeon.range/settings.meters,1.5/settings.meters):{rooms:[],previews:[]};
+    sightView=dungeon.enabled?dungeonGeometry.roomVisibility(rooms,players.map(c=>dungeonPoint(tokenCenter(c.id))),sealedSegments,dungeon.range/settings.meters,1.5/settings.meters):{rooms:[],previews:[]};
     const paths=[...sightView.rooms.map(room=>dungeonGeometry.roomPath(room,settings.size)),...sightView.previews.map(poly=>dungeonGeometry.path(poly,settings.size))].filter(Boolean);
-    clip.setAttribute('data-dungeon-active',String(dungeon.enabled));clip.replaceChildren(...paths.map(d=>node('path',{d})));
+    clip.setAttribute('data-dungeon-active',String(dungeon.enabled));clip.replaceChildren(...paths.map(d=>node('path',{d,'clip-rule':'evenodd'})));
     set(backdrop,{x:0,y:0,width:b.w,height:b.h});set(shade,{x:0,y:0,width:b.w,height:b.h,visibility:dungeon.enabled?'visible':'hidden'});
-    set(mask,{x:0,y:0,width:b.w,height:b.h});mask.replaceChildren(node('rect',{x:0,y:0,width:b.w,height:b.h,fill:'#fff'}),...paths.map(d=>node('path',{d,fill:'#000'})));
+    set(mask,{x:0,y:0,width:b.w,height:b.h});mask.replaceChildren(node('rect',{x:0,y:0,width:b.w,height:b.h,fill:'#fff'}),...paths.map(d=>node('path',{d,fill:'#000','fill-rule':'evenodd'})));
   }
   function drawDungeonEditor(){const layer=el('dungeonEditor');if(!layer)return;layer.replaceChildren();if(!dungeon.enabled)return;const editing=['wall','door','doorToggle','wallErase','facing'].includes(tool);if(el('dungeonShow').checked||editing){for(const s of dungeon.segments){const a=worldPoint(s.a),b=worldPoint(s.b);layer.append(node('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:s.kind==='wall'?'#f1b95f':s.open?'#64d99c':'#63b9ff','stroke-width':3,'stroke-dasharray':s.open?'6 4':'none','stroke-linecap':'round','vector-effect':'non-scaling-stroke'}));}if(dungeonDraft){const a=worldPoint(dungeonDraft.a),b=worldPoint(dungeonDraft.b);layer.append(node('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:tool==='door'?'#63b9ff':'#f1b95f','stroke-width':3,'stroke-dasharray':'5 3','vector-effect':'non-scaling-stroke'}));}}
     if(tool==='doorToggle'){for(const s of dungeon.segments){if(s.kind!=='door'||!doorAvailable(s))continue;const a=worldPoint(s.a),b=worldPoint(s.b);layer.append(node('circle',{cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,r:Math.min(settings.size*.22,8/settings.zoom),fill:'#62df91',stroke:'#123b24','stroke-width':2,'vector-effect':'non-scaling-stroke'}));}}
   }
-  function refreshDungeon(){sightCache='';drawFog();drawDungeonEditor();drawMovementRange();el('dungeonCount').textContent=dungeon.segments.length+' segmentos';}
-  function doorAvailable(door){return preparingScene||combatants.some(c=>livingPlayer(c)&&positions.has(c.id)&&footprint(c.id).some(cell=>dungeonGeometry.doorNear(dungeonPoint(center(cell.col,cell.row)),door,dungeon.segments,1.5/settings.meters)));}
+  function refreshDungeon(){sightCache='';drawFog();drawDungeonEditor();drawMovementRange();el('dungeonCount').textContent=dungeon.segments.length+' segmentos · '+rooms.length+' região(ões)';}
+  function doorAvailable(door){return preparingScene||combatants.some(c=>livingPlayer(c)&&positions.has(c.id)&&footprint(c.id).some(cell=>dungeonGeometry.doorNear(dungeonPoint(center(cell.col,cell.row)),door,sealedSegments,1.5/settings.meters)));}
   function toggleDungeonDoor(door){if(!doorAvailable(door)){toastDungeon('Aproxime um jogador a até 1,5 m da porta.');return false;}if(!confirm(door.open?'Fechar esta porta?':'Abrir esta porta?'))return false;door.open=!door.open;refreshDungeon();return true;}
   function nearestSegment(p,doorsOnly=false){const tolerance=Math.min(.5,Math.max(.025,10/settings.zoom/settings.size));let hit=null,dist=tolerance;for(const s of dungeon.segments){if(doorsOnly&&s.kind!=='door')continue;const d=dungeonGeometry.distanceToSegment(p,s);if(d<=dist){hit=s;dist=d;}}return hit;}
   function snapDungeon(p){
