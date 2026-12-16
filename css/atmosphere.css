@@ -1,4 +1,5 @@
 /* Shared theme and decorative atmosphere — independent of tactical Fog of War. */
+@media screen {
 :root{
   --bg:#141414;--surface:#1b1b1b;--card:#222;--card2:#292929;--border:#383838;
   --text:#ededed;--muted:#b0b0b0;--gold:#c9c9c9;--gold2:#f0f0f0;--accent:#bcbcbc;
@@ -70,9 +71,20 @@ body.rpg-atmosphere-viewer #roomForm :is(input,button,a):focus-visible{outline-c
 body.rpg-atmosphere-viewer .rpg-mist-toggle{position:fixed;top:12px;left:12px;z-index:4;opacity:.6}
 body.rpg-atmosphere-viewer .rpg-mist-toggle:hover,body.rpg-atmosphere-viewer .rpg-mist-toggle:focus-visible{opacity:1}
 :fullscreen .rpg-mist-toggle{display:none}
-@media print{.rpg-ambient-mist,.rpg-mist-toggle{display:none!important}body.rpg-atmosphere-app{isolation:auto}}
+
 
 /* The shared layer also fills the open area of the tactical map, without changing its SVG. */
 body.rpg-atmosphere-app .advanced-map .map-viewport{background:transparent}
 /* Keep neutral light-mode defaults and allow explicit saved sheet colors to win. */
 body.rpg-atmosphere-app.light.rpg-ficha-page{--gold:var(--ficha-gold,#505050);--gold2:var(--ficha-gold2,#252525);--accent:var(--ficha-accent,#555);--bg:var(--ficha-bg,#f0f0f0);--surface:var(--ficha-surface,#e5e5e5);--card:var(--ficha-card,#fafafa);--card2:var(--ficha-card2,#e8e8e8);--border:var(--ficha-border,#b9b9b9)}
+
+/* Less GPU memory on basic devices and combat / spectator pages. */
+body.rpg-mist-lite .rpg-ambient-mist::after{display:none}
+body.rpg-mist-lite .rpg-ambient-mist::before{opacity:.065}
+body.rpg-mist-lite.light .rpg-ambient-mist::before{opacity:.035}
+/* Waiting / disconnected state must not show any stale projected map. */
+body.rpg-atmosphere-viewer:has(#roomPanel:not([hidden])) #tvMap,
+body.rpg-atmosphere-viewer:has(#tvStatus:not([hidden])) #tvMap{visibility:hidden}
+
+}
+@media print{.rpg-ambient-mist,.rpg-mist-toggle{display:none!important}}
