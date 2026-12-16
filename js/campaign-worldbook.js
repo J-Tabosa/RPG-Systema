@@ -93,7 +93,7 @@ function renderList(key,list){
      const thumb=el('div','creature-thumb');thumb.append(el('i','ti ti-skull'));thumb.setAttribute('aria-label','Sem imagem');
      card.append(info,thumb);list.append(card);
      // Reuse the portrait from the creature sheet; full art is a fallback.
-     (async()=>{let src=await loadImageFromDB(f.id);if(!RPGSecurity.image(src))src=await loadImageFromDB(f.id+'_full');if(!RPGSecurity.image(src))src=[f.characterImg,f.fullBodyImg].find(RPGSecurity.image);if(!thumb.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt=name;img.loading='lazy';img.decoding='async';img.addEventListener('load',()=>{if(thumb.isConnected){thumb.replaceChildren(img);thumb.removeAttribute('aria-label');}},{once:true});img.src=src;})().catch(()=>{});
+     (async()=>{let src=await loadImageFromDB(f.id);if(!RPGSecurity.image(src))src=await loadImageFromDB(f.id+'_full');if(!RPGSecurity.image(src))src=[f.characterImg,f.fullBodyImg].find(RPGSecurity.image);if(!thumb.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt=name;img.decoding='async';img.addEventListener('load',()=>{if(thumb.isConnected){thumb.replaceChildren(img);thumb.removeAttribute('aria-label');}},{once:true});img.src=src;})().catch(()=>{});
 
    }
  }else{
