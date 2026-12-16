@@ -12,16 +12,20 @@
     }
     return {tag:'line',attrs:{x1:a.x,y1:a.y,x2:b.x,y2:b.y},measure:[r]};
   }
-  const validPoint=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.y>=0&&p.x<=Number.MAX_SAFE_INTEGER/12&&p.y<=Number.MAX_SAFE_INTEGER/12;
+  function exactEndpoint(a,b,kind,length,height){
+    const dx=b.x-a.x,dy=b.y-a.y,angle=Math.hypot(dx,dy)>1e-8?Math.atan2(dy,dx):0;
+    return kind==='rect'?{x:a.x+(dx<0?-length:length),y:a.y+(dy<0?-height:height)}:{x:a.x+length*Math.cos(angle),y:a.y+length*Math.sin(angle)};
+  }
+  const validPoint=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.abs(p.x)<=Number.MAX_SAFE_INTEGER/12&&Math.abs(p.y)<=Number.MAX_SAFE_INTEGER/12;
   function sanitize(entries){
     if(!Array.isArray(entries))return [];
     return entries.slice(0,150).filter(z=>z&&shapes.has(z.kind)&&validPoint(z.a)&&validPoint(z.b)&&/^#[0-9a-f]{6}$/i.test(z.color)).map(z=>({kind:z.kind,color:z.color,a:{x:z.a.x,y:z.a.y},b:{x:z.b.x,y:z.b.y}}));
   }
-  if(typeof module!=='undefined'&&module.exports){module.exports={geometry,sanitize};return;}
+  if(typeof module!=='undefined'&&module.exports){module.exports={geometry,sanitize,exactEndpoint};return;}
   const map=window.AdvancedMap,spells=window.AdvancedSpells,el=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
   if(!map||!el('manualAreaLayer'))return;
   const root=el('manualAreaLayer'),previewLayer=el('manualPreviewLayer'),areas=[];
-  let draft=null,lastSize='',raf=0;
+  let draft=null,measurement=null,lastSize='',raf=0;
   const node=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
   const toGrid=p=>({x:p.x/map.settings.size,y:p.y/map.settings.size});
   const toWorld=p=>({x:p.x*map.settings.size,y:p.y*map.settings.size});
@@ -34,27 +38,38 @@
     if(z.kind==='ruler')for(const p of [a,b])group.append(node('circle',{cx:p.x,cy:p.y,r:width*1.65,fill:z.color}));
     const measures=g.measure.map(n=>fmt(n/map.settings.size*map.settings.meters)+' m');
     const t=node('text',{x:(a.x+b.x)/2,y:(a.y+b.y)/2-font*.6,'text-anchor':'middle','font-size':font,'font-weight':'bold',fill:'#fff',stroke:'#111','stroke-width':Math.max(2,font*.17),'paint-order':'stroke'});
-    t.textContent=(z.kind==='circle'?'R ':z.kind==='cone'?'90° · ':'')+measures.join(' × ');group.append(t);return group;
+    t.textContent=(z.kind==='circle'?'Raio ':z.kind==='cone'?'90° · ':'')+measures.join(' × ')+(z.kind==='circle'?' · Ø '+fmt(2*g.measure[0]/map.settings.size*map.settings.meters)+' m':'');group.append(t);return group;
   }
   function redraw(){root.replaceChildren(...areas.map(renderOne));lastSize=[map.settings.size,map.settings.meters].join(':');el('manualCount').textContent=areas.length+' área(s)';el('manualUndo').disabled=!areas.length;el('manualClear').disabled=!areas.length;}
-  function paintPreview(){raf=0;previewLayer.replaceChildren();if(draft)previewLayer.append(renderOne(draft));}
+  function paintPreview(){raf=0;previewLayer.replaceChildren();if(draft||measurement)previewLayer.append(renderOne(draft||measurement));el('manualPin').disabled=!measurement||!!draft||areas.length>=150;}
   function schedule(){if(!raf)raf=requestAnimationFrame(paintPreview);}
-  function cancel(){draft=null;if(raf)cancelAnimationFrame(raf);raf=0;previewLayer.replaceChildren();}
+  function cancel(){draft=null;measurement=null;el('manualPin').disabled=true;if(raf)cancelAnimationFrame(raf);raf=0;previewLayer.replaceChildren();}
   function start(p){
-    if(!p||areas.length>=150){el('mapStatus').textContent='Limite de 150 marcações; remova alguma.';return false;}
+    if(!p)return false;
     const b=map.bounds();if(p.x<0||p.y<0||p.x>b.w||p.y>b.h)return false;
     const a=toGrid(p),kind=el('manualShape').value,color=el('manualColor').value;
-    draft={a,b:{...a},kind:shapes.has(kind)?kind:'ruler',color:/^#[0-9a-f]{6}$/i.test(color)?color:'#45b8df'};schedule();return true;
+    measurement=null;draft={a,b:{...a},kind:shapes.has(kind)?kind:'ruler',color:/^#[0-9a-f]{6}$/i.test(color)?color:'#45b8df'};
+    if(el('manualExact').checked){
+      const length=Number(el('manualLength').value),height=Number(el('manualHeight').value);
+      if(!Number.isFinite(length)||length<=0||length>100000||(kind==='rect'&&(!Number.isFinite(height)||height<=0||height>100000))){draft=null;el('mapStatus').textContent='Informe dimensões válidas em metros.';return false;}
+      draft.length=length/map.settings.meters;draft.height=height/map.settings.meters;draft.b=exactEndpoint(a,a,draft.kind,draft.length,draft.height);
+    }
+    schedule();return true;
   }
-  function preview(p){if(draft){draft.b=toGrid(bounded(p));schedule();}}
-  function finish(p){if(!draft)return;draft.b=toGrid(bounded(p));const z=draft;cancel();if(Math.hypot(z.a.x-z.b.x,z.a.y-z.b.y)<.04)return;areas.push(z);redraw();}
+  function preview(p){if(draft){const b=toGrid(bounded(p));draft.b=draft.length?exactEndpoint(draft.a,b,draft.kind,draft.length,draft.height):b;schedule();}}
+  function finish(p){if(!draft)return;preview(p);const z=draft;draft=null;measurement=Math.hypot(z.a.x-z.b.x,z.a.y-z.b.y)>1e-8?z:null;schedule();}
+  function controls(){const exact=el('manualExact').checked,kind=el('manualShape').value;el('manualLength').disabled=!exact;el('manualHeight').disabled=!exact||kind!=='rect';el('manualLengthLabel').firstChild.textContent=kind==='circle'?'Raio (m) ':kind==='rect'?'Largura (m) ':'Comprimento (m) ';el('manualHeightLabel').hidden=kind!=='rect';}
+  for(const id of ['manualExact','manualShape'])el(id).addEventListener('change',()=>{cancel();controls();});
+  el('manualPin').addEventListener('click',()=>{if(measurement&&areas.length<150){areas.push(...sanitize([measurement]));cancel();redraw();}});
+  el('manualDismiss').addEventListener('click',cancel);
+  controls();
   function activate(mode){spells?.cancelCast();spells?.setCover(false);map.setAlign(false);map.setTool(map.tool===mode?'move':mode);}
   el('mapManual').addEventListener('click',()=>activate('manual'));
   el('mapGroup').addEventListener('click',()=>activate('group'));
   el('manualUndo').addEventListener('click',()=>{areas.pop();redraw();});
   el('manualClear').addEventListener('click',()=>{if(confirm('Apagar todas as marcações manuais?')){areas.length=0;cancel();redraw();}});
-  el('gridMeters').addEventListener('change',redraw);
-  window.addEventListener('advanced-map-view',()=>{if(lastSize!==[map.settings.size,map.settings.meters].join(':'))redraw();});
+  el('gridMeters').addEventListener('change',()=>{redraw();schedule();});
+  window.addEventListener('advanced-map-view',()=>{if(lastSize!==[map.settings.size,map.settings.meters].join(':')){redraw();schedule();}});
   const prevReset=resetCombat;resetCombat=function(){cancel();areas.length=0;redraw();prevReset();};
   window.AdvancedDrawing={start,preview,finish,cancel,snapshot:()=>sanitize(areas),restore(state){cancel();areas.splice(0,areas.length,...sanitize(state));redraw();}};
   redraw();
