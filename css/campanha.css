@@ -396,3 +396,20 @@ body.light {
   color: var(--bg);
   font-weight: bold;
 }
+
+/* Session scenes: one row per scene, fixed equal-width action columns. */
+.session-scenes{border:1px solid var(--border);border-radius:8px;padding:12px;min-width:0}
+.session-scenes-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.session-scenes-scroll{overflow-x:auto;border:1px solid var(--border);border-radius:5px;max-width:100%}
+.session-scenes-scroll:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+.session-scenes-table{width:100%;min-width:620px;table-layout:fixed;border-collapse:collapse;font-size:14px}
+.session-scenes-table .scene-action-col{width:158px}
+.session-scenes-table th,.session-scenes-table td{padding:7px 8px;vertical-align:middle;border-bottom:1px solid var(--border)}
+.session-scenes-table thead th{font-family:'Cinzel',serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--gold2);background:var(--surface);text-align:left}
+.session-scenes-table thead .scene-actions-title{text-align:center}
+.session-scenes-table tbody th{text-align:left;font-weight:600;overflow-wrap:anywhere}
+.session-scenes-table tbody tr:nth-child(even){background:var(--card)}
+.session-scenes-table tbody tr:hover{background:var(--card2)}
+.session-scenes-table tbody tr:last-child>*{border-bottom:0}
+.session-scenes-table .btn{display:flex;align-items:center;justify-content:center;width:100%;height:30px;box-sizing:border-box;margin:0;padding:4px 5px;letter-spacing:.65px}
+.session-scenes-table .scene-empty{text-align:center;color:var(--muted);padding:14px}
