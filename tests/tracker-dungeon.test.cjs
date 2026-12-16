@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {clean,polygon,contains,blocked,path,insertDoor}=require('../js/tracker-dungeon-geometry.js');
+const {clean,polygon,contains,blocked,path,insertDoor,roomTopology,roomAt,doorNear,roomVisibility,visibleIn,roomPath}=require('../js/tracker-dungeon-geometry.js');
 const p=(x,y)=>({x,y}),wall=(id,a,b)=>({id,kind:'wall',open:false,a,b}),door=(id,a,b,open=false)=>({id,kind:'door',open,a,b});
 test('legacy scenario keeps dynamic dungeon disabled with default 18m range',()=>{assert.deepEqual(clean(),{enabled:false,segments:[],facing:{},range:18});});
 test('90 degree directional vision respects range in both directions',()=>{const east=polygon(p(0,0),0,12,[]);assert.equal(contains(east,p(11,0)),true);assert.equal(contains(east,p(13,0)),false);assert.equal(contains(east,p(2,3)),false);assert.equal(contains(east,p(-1,0)),false);const north=polygon(p(0,0),-Math.PI/2,12,[]);assert.equal(contains(north,p(0,-11)),true);assert.equal(contains(north,p(11,0)),false);});
@@ -9,3 +9,29 @@ test('drawing a nearly aligned door across an existing wall creates an exact ope
 test('wall corner cannot be crossed and an intersecting diagonal occludes sight',()=>{const a=wall('a',p(4,-5),p(4,0)),b=wall('b',p(4,0),p(9,5));assert.equal(blocked(p(3,-1),p(5,1),[a,b]),true);const poly=polygon(p(0,0),0,12,[a,b]);assert.equal(contains(poly,p(8,2)),false);});
 test('several player cones can share visibility without XOR cancellation',()=>{const polys=[polygon(p(0,0),0,12,[]),polygon(p(2,1),0,12,[])];assert.equal(polys.every(poly=>contains(poly,p(5,1))),true);assert.equal(polys.some(poly=>contains(poly,p(5,1))),true);assert.ok(polys.map(poly=>path(poly,48)).join(' ').startsWith('M'));});
 test('scenario snapshot normalization retains doors, coordinates, range and facing',()=>{const value={enabled:true,segments:[door('d',p(1.25,2),p(4.75,2),true)],facing:{hero:0.5},range:18};const result=clean(JSON.parse(JSON.stringify(value)));assert.deepEqual(result,value);assert.equal(clean({segments:[wall('bad',p(1,1),p(1,1))]}).segments.length,0);});
+
+test('whole occupied room is visible regardless of facing or distance; closed door hides adjacent room',()=>{
+ const d=door('d',p(5,4.5),p(5,5.5)),segments=[wall('a',p(5,0),d.a),d,wall('b',d.b,p(5,10))];
+ const rooms=roomTopology(10,10,segments);assert.equal(rooms.length,2);
+ const view=roomVisibility(rooms,[p(4,5)],segments,12,1);
+ assert.equal(visibleIn(view,p(.1,.1)),true);assert.equal(visibleIn(view,p(4.9,9.9)),true);assert.equal(visibleIn(view,p(5.1,5)),false);
+ assert.equal(doorNear(p(4,5),d,segments,1),true);assert.equal(doorNear(p(3.99,5),d,segments,1),false);
+ d.open=true;const preview=roomVisibility(rooms,[p(4,5)],segments,12,1);
+ assert.equal(visibleIn(preview,p(8,5)),true);assert.equal(visibleIn(preview,p(8,9)),false);
+ assert.equal(visibleIn(roomVisibility(rooms,[p(6,5)],segments,12,1),p(9.9,9.9)),true);
+});
+test('nested room stays dark until occupied; disconnected wall loop creates a hole in surrounding floor',()=>{
+ const segments=[wall('a',p(2,2),p(8,2)),wall('b',p(8,2),p(8,8)),wall('c',p(8,8),p(2,8)),wall('d',p(2,8),p(2,2))];
+ const rooms=roomTopology(10,10,segments),outer=roomAt(rooms,p(1,1)),inner=roomAt(rooms,p(4,4));
+ assert.equal(outer.holes.length,1);assert.equal(inner.area,36);assert.equal(visibleIn(roomVisibility(rooms,[p(1,1)],segments,12,1),p(4,4)),false);
+ assert.equal(visibleIn(roomVisibility(rooms,[p(1,1),p(4,4)],segments,12,1),p(4,4)),true);
+ assert.equal(roomPath(outer,48).split('M').length,3);
+});
+test('off-grid intersection and map boundary partition rooms; an open incomplete wall does not create a room',()=>{
+ const a=wall('a',p(4.3,0),p(4.3,10)),b=wall('b',p(0,6.7),p(10,6.7));const rooms=roomTopology(10,10,[a,b]);assert.equal(rooms.length,4);
+ assert.equal(visibleIn(roomVisibility(rooms,[p(2,2)],[a,b],12,1),p(8,8)),false);
+ assert.equal(roomTopology(10,10,[wall('short',p(5,1),p(5,9))]).length,1);
+});
+test('another wall prevents interacting with a nearby door',()=>{
+ const d=door('d',p(5,4),p(5,6)),w=wall('w',p(4.6,0),p(4.6,10));assert.equal(doorNear(p(4.2,5),d,[d,w],1),false);
+});
