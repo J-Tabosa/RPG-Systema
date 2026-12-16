@@ -25,11 +25,11 @@
   document.querySelectorAll('[data-map-panel]').forEach(b=>b.addEventListener('click',()=>togglePanel(b.dataset.mapPanel)));
   // Mark the active tool while its settings are open.
   function toolIndicators(){
-    const states={terrain:['terrainPaint','terrainErase','coverPaint'],image:['mapAlign'],zones:['mapManual'],move:['mapHand','mapGroup']};
+    const states={terrain:['terrainPaint','terrainErase','coverPaint'],image:['mapAlign'],dungeon:['dungeonWall','dungeonDoor','dungeonToggleDoor','dungeonErase','dungeonFace'],zones:['mapManual'],move:['mapHand','mapGroup']};
     for(const [k,ids] of Object.entries(states)){const b=document.querySelector('[data-map-panel="'+k+'"]');b?.classList.toggle('tool-active',ids.some(id=>el(id).getAttribute('aria-pressed')==='true')||(k==='move'&&el('freePlacement').checked));}
   }
   const toolObserver=new MutationObserver(toolIndicators);
-  ['terrainPaint','terrainErase','mapAlign','coverPaint','mapHand','mapManual','mapGroup'].forEach(id=>toolObserver.observe(el(id),{attributes:true,attributeFilter:['aria-pressed']}));
+  ['terrainPaint','terrainErase','mapAlign','coverPaint','mapHand','mapManual','mapGroup','dungeonWall','dungeonDoor','dungeonToggleDoor','dungeonErase','dungeonFace'].forEach(id=>toolObserver.observe(el(id),{attributes:true,attributeFilter:['aria-pressed']}));
   el('freePlacement').addEventListener('change',toolIndicators);
   let pending=null,effectId=null;
   function openAbility(id){const c=get(id);if(!c||c.dead||Number(c.hpCur)<=0)return;togglePanel(tab);spells.openPicker(id);}
