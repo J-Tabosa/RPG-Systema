@@ -27,11 +27,11 @@
 #battleMap{display:block;margin:auto;max-width:none;background:transparent;touch-action:none;user-select:none;outline-offset:3px}
 #battleMap.aligning{cursor:move}
 #battleMap .map-token{cursor:grab;outline:none}
-#battleMap .map-token:focus-visible .token-ring{stroke:#d4a843;stroke-width:4}
+#battleMap .map-token:focus-visible .token-ring{stroke:#d4a843;stroke-width:1;vector-effect:non-scaling-stroke}
 #battleMap .map-token text{pointer-events:none;fill:white;font-family:Cinzel,serif;font-weight:700;text-anchor:middle;dominant-baseline:central}
-#battleMap .map-token .token-ring{stroke:#f9e9cc;stroke-width:1.6;filter:drop-shadow(0 1px 2px #0008)}
-#battleMap .map-token.active .token-ring{stroke:#ffc95b;stroke-width:3}
-#battleMap .map-token.selected .token-ring{stroke:#fff;stroke-width:3;stroke-dasharray:3 2}
+#battleMap .map-token .token-ring{stroke:#f9e9cc;stroke-width:1;filter:drop-shadow(0 1px 2px #0008);vector-effect:non-scaling-stroke}
+#battleMap .map-token.active .token-ring{stroke:#ffc95b;stroke-width:1;vector-effect:non-scaling-stroke}
+#battleMap .map-token.selected .token-ring{stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke}
 #battleMap .map-token.dead{opacity:.48}
 .map-bottom{padding:7px 12px;background:var(--surface);border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 12px;font-size:12px;color:var(--muted)}
 .map-legend{display:flex;gap:8px}
@@ -312,7 +312,7 @@ body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-s
 .advanced-tracker #battleMap.ctrl-panning,.advanced-tracker #battleMap.ctrl-panning .map-token{cursor:grabbing!important}
 
 /* Manual measurement and master-only formation selection. */
-#battleMap .map-token.group-selected .token-ring{stroke:#54b8ff;stroke-width:3;stroke-dasharray:4 2}
+#battleMap .map-token.group-selected .token-ring{stroke:#54b8ff;stroke-width:1;vector-effect:non-scaling-stroke}
 .advanced-tracker #battleMap.group-mode,.advanced-tracker #battleMap.manual-mode,.advanced-tracker #battleMap.manual-mode .map-token{cursor:crosshair}
 .advanced-tracker #battleMap.group-mode .map-token.group-selected{cursor:grab}
 .manual-area-tools input[type=color]{width:36px;padding:2px}
