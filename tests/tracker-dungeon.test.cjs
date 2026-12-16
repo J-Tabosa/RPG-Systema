@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {clean,polygon,contains,blocked,path,insertDoor,roomTopology,roomAt,doorNear,roomVisibility,visibleIn,roomPath}=require('../js/tracker-dungeon-geometry.js');
+const {clean,polygon,contains,blocked,path,insertDoor,sealSegments,roomTopology,roomAt,doorNear,roomVisibility,visibleIn,roomPath}=require('../js/tracker-dungeon-geometry.js');
 const p=(x,y)=>({x,y}),wall=(id,a,b)=>({id,kind:'wall',open:false,a,b}),door=(id,a,b,open=false)=>({id,kind:'door',open,a,b});
 test('legacy scenario keeps dynamic dungeon disabled with default 18m range',()=>{assert.deepEqual(clean(),{enabled:false,segments:[],facing:{},range:18});});
 test('90 degree directional vision respects range in both directions',()=>{const east=polygon(p(0,0),0,12,[]);assert.equal(contains(east,p(11,0)),true);assert.equal(contains(east,p(13,0)),false);assert.equal(contains(east,p(2,3)),false);assert.equal(contains(east,p(-1,0)),false);const north=polygon(p(0,0),-Math.PI/2,12,[]);assert.equal(contains(north,p(0,-11)),true);assert.equal(contains(north,p(11,0)),false);});
@@ -34,4 +34,21 @@ test('off-grid intersection and map boundary partition rooms; an open incomplete
 });
 test('another wall prevents interacting with a nearby door',()=>{
  const d=door('d',p(5,4),p(5,6)),w=wall('w',p(4.6,0),p(4.6,10));assert.equal(doorNear(p(4.2,5),d,[d,w],1),false);
+});
+
+test('slightly misaligned wall junctions in a rectangular dungeon are sealed for sight without changing saved geometry',()=>{
+ const d=door('door',p(6.1,2.1),p(7,2.1)),segments=[wall('left',p(2,.4),p(2,12)),wall('right',p(11.3,.45),p(11.3,12)),wall('topLeft',p(2.12,2.1),d.a),d,wall('topRight',d.b,p(11.22,2.1)),wall('bottom',p(2.1,11),p(11.2,11.02))];
+ const original=JSON.stringify(segments),sealed=sealSegments(14,12,segments),rooms=roomTopology(14,12,sealed);
+ assert.equal(JSON.stringify(segments),original);assert.ok(rooms.length>1);
+ const view=roomVisibility(rooms,[p(6.5,1.3)],sealed,12,1);
+ assert.equal(visibleIn(view,p(6.5,1.3)),true);assert.equal(visibleIn(view,p(6.5,8)),false);assert.equal(visibleIn(view,p(3,9)),false);
+ sealed.find(s=>s.id==='door').open=true;
+ const preview=roomVisibility(rooms,[p(6.5,1.3)],sealed,12,1);
+ assert.equal(visibleIn(preview,p(6.5,8)),true);assert.equal(visibleIn(preview,p(2.2,2.4)),false);
+ assert.equal(visibleIn(roomVisibility(rooms,[p(6.5,3)],sealed,12,1),p(3,9)),true);
+});
+test('incomplete partition falls back to occluded 360 degree sight rather than revealing the entire board',()=>{
+ const segments=[wall('short',p(5,1),p(5,9))],rooms=roomTopology(10,10,segments);
+ const view=roomVisibility(rooms,[p(3,5)],segments,12,1);
+ assert.equal(visibleIn(view,p(2,5)),true);assert.equal(visibleIn(view,p(7,5)),false);
 });
