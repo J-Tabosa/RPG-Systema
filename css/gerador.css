@@ -72,7 +72,7 @@ body.light .gen-panel {
 .filter-group select:focus {
   outline: none;
   border-color: var(--gold);
-  box-shadow: 0 0 6px rgba(200, 168, 107, 0.25);
+  box-shadow: 0 0 6px rgba(var(--ui-glow-rgb, 200,168,107),0.25);
 }
 
 .filter-group select option {
@@ -90,7 +90,7 @@ body.light .gen-panel {
 
 /* ── PRESET SELECTOR BOX ────────────────────────────────────────────────────── */
 .preset-box {
-  background: rgba(200, 168, 107, 0.05);
+  background: rgba(var(--ui-glow-rgb, 200,168,107),0.05);
   border: 1px dashed var(--border);
   border-radius: 6px;
   padding: 10px;
@@ -127,7 +127,7 @@ body.light .gen-panel {
 .preset-box select:focus {
   outline: none;
   border-color: var(--gold);
-  box-shadow: 0 0 6px rgba(200, 168, 107, 0.2);
+  box-shadow: 0 0 6px rgba(var(--ui-glow-rgb, 200,168,107),0.2);
 }
 
 /* ── MULTI-FILTER BOX & TAG CHIPS ───────────────────────────────────────────── */
@@ -173,7 +173,7 @@ body.light .gen-panel {
 }
 
 .filter-chip.active {
-  background: rgba(200, 168, 107, 0.15);
+  background: rgba(var(--ui-glow-rgb, 200,168,107),0.15);
   border-color: var(--gold);
   color: var(--gold);
   font-weight: 600;
@@ -202,12 +202,12 @@ body.light .gen-panel {
 
 .select-trigger:hover {
   border-color: var(--gold);
-  background: rgba(200, 168, 107, 0.04);
+  background: rgba(var(--ui-glow-rgb, 200,168,107),0.04);
 }
 
 .custom-select-dropdown.open .select-trigger {
   border-color: var(--gold);
-  box-shadow: 0 0 8px rgba(200, 168, 107, 0.3);
+  box-shadow: 0 0 8px rgba(var(--ui-glow-rgb, 200,168,107),0.3);
   background: var(--card2);
 }
 
@@ -290,14 +290,14 @@ body.light .gen-panel {
 }
 
 .dropdown-item:hover {
-  background: rgba(200, 168, 107, 0.12);
+  background: rgba(var(--ui-glow-rgb, 200,168,107),0.12);
   color: var(--text);
 }
 
 .dropdown-item.checked {
   color: var(--gold);
   font-weight: 600;
-  background: rgba(200, 168, 107, 0.06);
+  background: rgba(var(--ui-glow-rgb, 200,168,107),0.06);
 }
 
 /* ── CHECKBOX CUSTOMIZADO (Borda Dourada, Fundo do Card, Marcado Amarelo/Preto) */
@@ -407,7 +407,7 @@ body.light .gen-panel {
   font-size: 26px;
   font-weight: 700;
   color: var(--gold);
-  background: rgba(200, 168, 107, 0.08);
+  background: rgba(var(--ui-glow-rgb, 200,168,107),0.08);
   flex-shrink: 0;
 }
 
@@ -612,7 +612,7 @@ body.light .gen-panel {
 .folder-opt.sel {
   border-color: var(--gold);
   color: var(--gold);
-  background: rgba(200, 168, 107, 0.1);
+  background: rgba(var(--ui-glow-rgb, 200,168,107),0.1);
 }
 
 .folder-opt i {
