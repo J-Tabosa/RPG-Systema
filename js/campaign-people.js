@@ -5,6 +5,9 @@ const arr=v=>Array.isArray(v)?v:[];
 const str=v=>typeof v==='string'?v:'';
 const isGroup=r=>['Grupo','Facção','Organização'].includes(r?.tipo);
 const norm=v=>str(v).trim().toLocaleLowerCase('pt-BR');
+const professions=['Não definido','Mercenário','Vendedor','Curandeiro','Religioso','Mágico','Chefe','Líder','Ferreiro','Artesão','Alquimista','Estalajadeiro','Guarda','Nobre','Erudito','Aventureiro','Camponês','Criminoso','Informante','Outro'];
+function shopItems(value){return arr(value).filter(v=>v&&typeof v.nome==='string'&&v.nome.trim()).map(v=>({nome:v.nome.trim().slice(0,240),preco:str(v.preco).trim().slice(0,120),quantidade:str(v.quantidade).trim().slice(0,120),descricao:str(v.descricao).trim().slice(0,2000)}));}
+
 function records(c){
  const raw=arr(c?.worldbook?.npcs).filter(r=>r&&typeof r.id==='string'&&typeof r.nome==='string'),seen=new Set();
  const list=raw.filter(r=>!seen.has(r.id)&&seen.add(r.id));
@@ -31,7 +34,7 @@ function removeRecord(list,id){
  return list.filter(r=>r.id!==id).map(r=>({...r,...(r.groupId===id?{groupId:'',grupo:''}:{}),...(r.leaderType==='npc'&&r.leaderId===id?{leaderId:'',leaderType:''}:{})}));
 }
 function photoKey(c,id){return 'campaign-atlas:'+c+':people:'+id;}
-if(typeof module!=='undefined'&&module.exports){module.exports={records,isGroup,sheetIds,assignMembers,removeRecord,photoKey};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={records,isGroup,sheetIds,assignMembers,removeRecord,photoKey,shopItems,professions};return;}
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function btn(text,fn,cls='btn sm',icon){const b=el('button',cls);b.type='button';if(icon)b.append(el('i','ti '+icon),document.createTextNode(' '));b.append(document.createTextNode(text));b.addEventListener('click',fn);return b;}
 function dialog(title){const d=el('dialog','worldbook-dialog people-dialog');d.append(el('h3','',title));document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});return d;}
@@ -47,6 +50,20 @@ async function readPhoto(file){
  const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('Imagem inválida.'));i.src=src;});
  const ratio=Math.min(1,768/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
  const data=canvas.toDataURL('image/webp',.82);if(!RPGSecurity.image(data))throw Error('Imagem inválida.');return data;
+}
+function openProfile(c,id){
+ const list=records(c),r=list.find(v=>v.id===id&&!isGroup(v));if(!r){toast('NPC não encontrado nesta campanha.');return;}
+ const d=dialog(r.nome),row=el('div','people-group-detail'),portrait=el('div','people-group-icon'),info=el('div','people-npc-info');
+ portrait.append(el('i','ti ti-user'));row.append(portrait,info);
+ const loc=root.CampaignAtlas.graphFor(c).nodes.find(v=>v.id===r.localId)?.nome||r.local||'Não definida';
+ const group=list.find(v=>v.id===r.groupId&&isGroup(v))?.nome||r.grupo||'Sem grupo';
+ info.append(el('p','worldbook-detail','Tipo: '+(r.profissao||'Não definido')),el('p','worldbook-detail','Localização: '+loc),el('p','worldbook-detail','Filiação: '+group),el('p','worldbook-detail','Relação: '+(r.relacao||'Desconhecido')));
+ d.append(row);
+ if(r.personalidade)d.append(el('h4','','Personalidade'),el('p','worldbook-detail',r.personalidade));
+ if(r.notas)d.append(el('h4','','Descrição e anotações'),el('p','worldbook-detail',r.notas));
+ if(r.loja?.ativa){d.append(el('h4','',r.loja.nome||'Loja e serviços'));if(r.loja.descricao)d.append(el('p','worldbook-detail',r.loja.descricao));const items=el('div','npc-shop-items');for(const item of shopItems(r.loja.itens)){const line=el('div','npc-shop-line'),body=el('div');body.append(el('strong','',item.nome),el('small','worldbook-muted',[item.quantidade?'Estoque: '+item.quantidade:'',item.descricao].filter(Boolean).join(' · ')));line.append(body,el('span','npc-shop-price',item.preco||'A combinar'));items.append(line);}if(!items.children.length)items.append(el('p','worldbook-muted','Nenhum item ou serviço cadastrado.'));d.append(items);}
+ const actions=el('div','worldbook-actions');if(r.fichaId)actions.append(btn('Abrir ficha vinculada',()=>{const f=getFichasGerais().find(v=>v.id===r.fichaId);if(!f){toast('Ficha não encontrada.');return;}window.open((f.type==='monster'?'monstros.html':'ficha.html')+'?id='+encodeURIComponent(f.id),'_blank','noopener');}));actions.append(btn('Fechar',()=>d.close()));d.append(actions);d.showModal();
+ (async()=>{let src=await loadImageFromDB(photoKey(c.id,r.id));if(!RPGSecurity.image(src)&&r.fichaId)src=await loadImageFromDB(r.fichaId);if(d.isConnected&&RPGSecurity.image(src)){const img=el('img');img.alt='';img.src=src;portrait.replaceChildren(img);}})().catch(()=>{});
 }
 function mount(host,c,persist){
  const open=new Set(['ungrouped']);let query='',list=records(c),observer=null,disposed=false;
@@ -67,8 +84,8 @@ function mount(host,c,persist){
  const head=el('div','worldbook-head'),title=el('div'),actions=el('div','worldbook-actions');title.append(el('h3','','NPCs e Grupos'),el('p','worldbook-muted','Organizações, membros e personagens vinculados ao mundo da campanha.'));actions.append(btn('+ Grupo',()=>edit(null,true),'btn primary','ti-folder-plus'),btn('+ NPC',()=>edit(null,false),'btn primary','ti-user-plus'));head.append(title,actions);
  const controls=el('div','worldbook-controls'),search=el('input');search.type='search';search.placeholder='Pesquisar grupos ou NPCs…';search.setAttribute('aria-label','Pesquisar grupos ou NPCs');controls.append(search,btn('Expandir todos',()=>{list.filter(isGroup).forEach(g=>open.add(g.id));open.add('ungrouped');draw();}),btn('Recolher todos',()=>{open.clear();draw();}));
  const area=el('div','people-folders');host.append(head,controls,area);search.addEventListener('input',()=>{query=norm(search.value);draw();});
- function matches(r){return !query||[r.nome,r.tipo,r.notas,r.relacao,locName(r),groupName(r)].some(v=>norm(v).includes(query));}
- function npcCard(r){const card=el('article','people-npc-card'),info=el('div','people-npc-info'),buttons=el('div','worldbook-actions');info.append(el('h4','',r.nome),el('p','worldbook-muted',[r.relacao,locName(r),r.grupo||(!list.some(g=>isGroup(g)&&g.id===r.groupId)&&r.groupId?'Grupo indisponível':'')].filter(Boolean).join(' · ')));if(r.notas){const note=el('p','people-note',r.notas);note.title=r.notas;info.append(note);}if(r.fichaId)buttons.append(btn('Ver ficha',()=>openSheet(r.fichaId),'btn sm','ti-external-link'));buttons.append(btn('Editar',()=>edit(r,false),'btn sm','ti-pencil'),btn('Excluir',()=>erase(r),'btn sm danger','ti-trash'));info.append(buttons);card.append(photo(r),info);return card;}
+ function matches(r){return !query||[r.nome,r.tipo,r.profissao,r.personalidade,r.notas,r.relacao,locName(r),groupName(r)].some(v=>norm(v).includes(query));}
+ function npcCard(r){const card=el('article','people-npc-card'),info=el('div','people-npc-info'),buttons=el('div','worldbook-actions');info.append(el('h4','',r.nome),el('p','worldbook-muted',[r.profissao,r.loja?.ativa?'Loja':null,r.relacao,locName(r),r.grupo||(!list.some(g=>isGroup(g)&&g.id===r.groupId)&&r.groupId?'Grupo indisponível':'')].filter(Boolean).join(' · ')));if(r.notas){const note=el('p','people-note',r.notas);note.title=r.notas;info.append(note);}buttons.append(btn('Ver NPC',()=>openProfile(c,r.id),'btn sm','ti-eye'));if(r.fichaId)buttons.append(btn('Ver ficha',()=>openSheet(r.fichaId),'btn sm','ti-external-link'));buttons.append(btn('Editar',()=>edit(r,false),'btn sm','ti-pencil'),btn('Excluir',()=>erase(r),'btn sm danger','ti-trash'));info.append(buttons);card.append(photo(r),info);return card;}
  function folder(g,members,ungrouped=false){
    const id=ungrouped?'ungrouped':g.id,wrap=el('section','people-folder'),top=el('div','people-folder-head'),toggle=btn('',()=>{open.has(id)?open.delete(id):open.add(id);draw();},'people-folder-toggle');
    const expanded=open.has(id)||!!query;toggle.setAttribute('aria-expanded',String(expanded));toggle.append(el('i','ti '+(expanded?'ti-chevron-down':'ti-chevron-right')),el('i','ti '+(expanded?'ti-folder-open':'ti-folder')),el('strong','',ungrouped?'NPCs sem grupo cadastrado':g.nome),el('span','worldbook-muted',members.length+' NPC(s)'));top.append(toggle);
@@ -109,12 +126,27 @@ function mount(host,c,persist){
      manualGroup=field(form,'Nome do outro grupo','text',r?.grupo||'');function groupToggle(){manualGroup.parentElement.hidden=affiliation.value!=='other';}affiliation.addEventListener('change',groupToggle);groupToggle();
      const bar=el('div','worldbook-actions'),label=el('span','worldbook-muted');function refreshSheet(){const f=sheets().find(f=>f.id===fichaId);label.textContent=f?sheetName(f):fichaId?'Ficha indisponível':'Nenhuma ficha vinculada';}bar.append(label,btn('Vincular ficha',()=>sheetPicker(fichaId,id=>{fichaId=id;refreshSheet();})),btn('Desvincular',()=>{fichaId='';refreshSheet();}));form.append(bar);refreshSheet();
    }
+   let profession,otherProfession,personality,shopActive,shopName,shopDescription,shopRows=[];
+   if(!group){
+     const prior=r?.profissao||'Não definido';
+     profession=field(form,'Tipo / profissão','select',professions.includes(prior)?prior:'Outro',professions.map(v=>[v,v]));
+     otherProfession=field(form,'Outra profissão','text',professions.includes(prior)?'':prior);const syncType=()=>{otherProfession.parentElement.hidden=profession.value!=='Outro';};profession.addEventListener('change',syncType);syncType();
+     personality=field(form,'Personalidade','area',r?.personalidade||'');
+     const shop=el('details','npc-shop-editor');shop.append(el('summary','','Loja e serviços'));shop.open=!!r?.loja?.ativa;
+     const toggle=el('label','people-checkbox');shopActive=el('input');shopActive.type='checkbox';shopActive.checked=!!r?.loja?.ativa;toggle.append(shopActive,document.createTextNode(' Possui loja ou oferece serviços'));shop.append(toggle);
+     const body=el('div','worldbook-form');shopName=field(body,'Nome da loja','text',r?.loja?.nome||'');shopDescription=field(body,'Descrição da loja','area',r?.loja?.descricao||'');
+     const rows=el('div','npc-shop-items');body.append(rows);
+     function addItem(item={}){const line=el('div','npc-shop-edit-row'),name=field(line,'Item / serviço','text',item.nome||''),price=field(line,'Preço (ex.: 10 PO)','text',item.preco||''),qty=field(line,'Estoque (opcional)','text',item.quantidade||''),desc=field(line,'Detalhes','text',item.descricao||'');const entry={line,name,price,qty,desc};shopRows.push(entry);line.append(btn('Remover',()=>{shopRows=shopRows.filter(v=>v!==entry);line.remove();},'btn sm danger'));rows.append(line);}
+     for(const item of shopItems(r?.loja?.itens))addItem(item);
+     body.append(btn('+ Item ou serviço',()=>addItem()));shop.append(body);form.append(shop);
+     const syncShop=()=>{body.hidden=!shopActive.checked;};shopActive.addEventListener('change',syncShop);syncShop();
+   }
    const notes=field(form,'Descrição e anotações','area',r?.notas||''),file=field(form,group?'Ícone do grupo (opcional)':'Foto do NPC (opcional)','file'),remove=el('input');remove.type='checkbox';if(r){const l=el('label','people-checkbox');l.append(remove,document.createTextNode(' Remover imagem própria'));form.append(l);}
    const buttons=el('div','worldbook-actions'),save=el('button','btn primary','Salvar');save.type='submit';buttons.append(btn('Cancelar',()=>d.close()),save);form.append(buttons);
    form.addEventListener('submit',async e=>{e.preventDefault();if(!alive()||!name.value.trim())return;if(group&&leader.value==='sheet'&&!leaderSheetId){toast('Selecione uma ficha para o líder ou escolha Nenhum.');return;}save.disabled=true;const id=r?.id||uid();let old,changed=false;try{
      if(file.files[0]||remove.checked){old=await loadImageFromDB(photoKey(c.id,id));const src=file.files[0]?await readPhoto(file.files[0]):null;if(!alive())return;await writePhoto(c.id,id,src);changed=true;}
      const next={...r,id,nome:name.value.trim(),tipo:group?type.value:'NPC',relacao:relation.value,localId:location.value.startsWith('id:')?location.value.slice(3):'',local:location.value==='other'?manualLoc.value.trim():'',notas:notes.value.trim()};
-     if(group){next.leaderType=leader.value==='sheet'?'sheet':leader.value.startsWith('npc:')?'npc':'';next.leaderId=next.leaderType==='sheet'?leaderSheetId:next.leaderType==='npc'?leader.value.slice(4):'';}else{next.groupId=affiliation.value.startsWith('id:')?affiliation.value.slice(3):'';next.grupo=affiliation.value==='other'?manualGroup.value.trim():'';next.fichaId=fichaId;}
+     if(group){next.leaderType=leader.value==='sheet'?'sheet':leader.value.startsWith('npc:')?'npc':'';next.leaderId=next.leaderType==='sheet'?leaderSheetId:next.leaderType==='npc'?leader.value.slice(4):'';}else{next.groupId=affiliation.value.startsWith('id:')?affiliation.value.slice(3):'';next.grupo=affiliation.value==='other'?manualGroup.value.trim():'';next.fichaId=fichaId;next.profissao=profession.value==='Outro'?(otherProfession.value.trim()||'Outro'):profession.value;next.personalidade=personality.value.trim();next.loja={ativa:shopActive.checked,nome:shopName.value.trim(),descricao:shopDescription.value.trim(),itens:shopItems(shopRows.map(v=>({nome:v.name.value,preco:v.price.value,quantidade:v.qty.value,descricao:v.desc.value})))};}
      let updated=r?list.map(v=>v.id===id?next:v):[...list,next];if(group)updated=assignMembers(updated,id,memberInputs.filter(([,cb])=>cb.checked).map(([id])=>id));
      if(!commit(updated)){if(changed)await writePhoto(c.id,id,old||null);return;}open.add(group?id:next.groupId||'ungrouped');d.close();draw();
    }catch(err){toast(err.message||'Não foi possível salvar.');}finally{save.disabled=false;}});
@@ -122,5 +154,5 @@ function mount(host,c,persist){
  }
  draw();return ()=>{disposed=true;observer?.disconnect();};
 }
-root.CampaignPeople={mount,records,photoKey,writePhoto};
+root.CampaignPeople={mount,records,photoKey,writePhoto,openProfile};
 })(typeof window==='undefined'?globalThis:window);

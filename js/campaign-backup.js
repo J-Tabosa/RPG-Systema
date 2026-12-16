@@ -5,7 +5,7 @@ const arr=x=>Array.isArray(x)?x:[],copy=x=>JSON.parse(JSON.stringify(x)),safe=x=
 function refs(c,states=[]){
  const ids=new Set(),add=id=>{if(safe(id))ids.add(id);};
  arr(c.participantes).forEach(add);arr(c.worldbook?.bestiario).forEach(add);
- for(const s of arr(c.sessoes))arr(s.monstrosVinculados).forEach(add);
+ for(const s of arr(c.sessoes)){arr(s.monstrosVinculados).forEach(add);for(const m of String(s.texto||'').matchAll(/data-rpg-ref="sheet:([A-Za-z0-9_-]{1,160})"/g))add(m[1]);}
  for(const r of arr(c.worldbook?.npcs)){add(r.fichaId);if(r.leaderType==='sheet')add(r.leaderId);}
  for(const s of states)for(const v of arr(s.combatants))add(v.fichaId);
  return [...ids];
@@ -13,7 +13,7 @@ function refs(c,states=[]){
 function remap(c,states,ids,newId){
  const campaign=copy(c),map=id=>ids.get(id)||id,sceneIds=new Map();
  campaign.id=newId();campaign.participantes=arr(campaign.participantes).map(map);
- for(const s of arr(campaign.sessoes)){s.id=newId();s.monstrosVinculados=arr(s.monstrosVinculados).map(map);for(const scene of arr(s.cenarios)){const old=scene.id;scene.id=newId();sceneIds.set(old,scene.id);}}
+ for(const s of arr(campaign.sessoes)){s.id=newId();s.monstrosVinculados=arr(s.monstrosVinculados).map(map);if(typeof s.texto==='string')s.texto=s.texto.replace(/data-rpg-ref="sheet:([A-Za-z0-9_-]{1,160})"/g,(_,id)=>'data-rpg-ref="sheet:'+map(id)+'"');for(const scene of arr(s.cenarios)){const old=scene.id;scene.id=newId();sceneIds.set(old,scene.id);}}
  if(campaign.worldbook){const w=campaign.worldbook;if(Array.isArray(w.bestiario))w.bestiario=w.bestiario.map(map);for(const r of arr(w.npcs)){if(r.fichaId)r.fichaId=map(r.fichaId);if(r.leaderType==='sheet'&&r.leaderId)r.leaderId=map(r.leaderId);}}
  for(const s of states)for(const v of arr(s.state.combatants))if(v.fichaId)v.fichaId=map(v.fichaId);
  return {campaign,sceneIds};

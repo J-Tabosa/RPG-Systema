@@ -214,3 +214,13 @@
 .monster-picker-body .btn{flex:none}
 .monster-picker-more{justify-self:center}
 @media(max-width:480px){.monster-picker-toggle{padding:8px;gap:6px}.monster-picker-body{padding-left:8px}.monster-picker-body .worldbook-picker-row{gap:5px}.monster-picker-name{font-size:13px}}
+
+.npc-shop-editor{border:1px solid var(--border);border-radius:6px;padding:10px;min-width:0}
+.npc-shop-editor summary{cursor:pointer;color:var(--gold2);margin-bottom:8px}
+.npc-shop-editor [hidden]{display:none!important}
+.npc-shop-items{display:grid;gap:7px;min-width:0}
+.npc-shop-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px;border:1px solid var(--border);border-radius:5px}
+.npc-shop-line div{display:grid;gap:3px;overflow-wrap:anywhere}
+.npc-shop-price{color:var(--gold2);overflow-wrap:anywhere;max-width:130px}
+.npc-shop-edit-row{display:grid;gap:6px;border:1px solid var(--border);border-radius:5px;padding:8px}
+.people-dialog .worldbook-detail{white-space:pre-wrap;overflow-wrap:anywhere}

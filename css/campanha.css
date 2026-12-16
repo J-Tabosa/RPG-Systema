@@ -441,3 +441,8 @@ body.light {
 #mListaMonstrosImport .selection-item{min-width:0;flex-wrap:wrap}
 #mListaMonstrosImport .item-title{min-width:0;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:440px){#mListaMonstrosImport .threat-picker-row{grid-template-columns:minmax(0,1fr);gap:6px}#mListaMonstrosImport .threat-picker-actions{grid-template-columns:1fr 1fr}}
+
+.campaign-rich-editor [data-rpg-ref]{color:var(--gold2);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer}
+.session-link-menu{position:fixed;z-index:10020;display:grid;gap:5px;padding:7px;border:1px solid var(--border);border-radius:5px;background:var(--card);box-shadow:0 5px 18px #0009}
+.session-link-menu .btn{text-align:left}
+.session-link-dialog{max-width: min(620px,94vw)}

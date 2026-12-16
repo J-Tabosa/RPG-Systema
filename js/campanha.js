@@ -974,6 +974,7 @@ function renderWorkspaceSessao(c) {
               <option value="blockquote">Citação</option>
             </select>
           </label>
+          <label class="editor-tool-field"><span>Fonte</span><select aria-label="Família da fonte" onchange="aplicarFamiliaFonte(this.value);this.selectedIndex=0"><option value="">Escolher</option><option value="Crimson Text" style="font-family:'Crimson Text'">Crimson Text</option><option value="Cinzel" style="font-family:'Cinzel'">Cinzel</option><option value="Georgia" style="font-family:'Georgia'">Georgia</option><option value="Times New Roman" style="font-family:'Times New Roman'">Times New Roman</option><option value="Arial" style="font-family:'Arial'">Arial</option><option value="Verdana" style="font-family:'Verdana'">Verdana</option><option value="Trebuchet MS" style="font-family:'Trebuchet MS'">Trebuchet MS</option><option value="Courier New" style="font-family:'Courier New'">Courier New</option></select></label>
           <label class="editor-tool-field">
             <span>Tamanho</span>
             <select aria-label="Tamanho da fonte" onchange="aplicarTamanhoFonte(this.value); this.selectedIndex=0">
@@ -1014,6 +1015,7 @@ function renderWorkspaceSessao(c) {
           </label>
         </div>
 
+        <div class="editor-tool-group" aria-label="Histórico do texto"><button type="button" class="editor-tool-btn" onmousedown="event.preventDefault()" onclick="sessionUndo(false)" title="Desfazer (Ctrl+Z)"><i class="ti ti-arrow-back-up"></i></button><button type="button" class="editor-tool-btn" onmousedown="event.preventDefault()" onclick="sessionUndo(true)" title="Refazer (Ctrl+Shift+Z)"><i class="ti ti-arrow-forward-up"></i></button></div>
         <div class="editor-tool-group" aria-label="Formatação do texto">
           <button type="button" class="editor-tool-btn" onmousedown="event.preventDefault();salvarSelecaoEditor()" onclick="execCmd('bold')" title="Negrito"><b>B</b></button>
           <button type="button" class="editor-tool-btn" onmousedown="event.preventDefault();salvarSelecaoEditor()" onclick="execCmd('italic')" title="Itálico"><i>I</i></button>
@@ -1045,7 +1047,7 @@ function renderWorkspaceSessao(c) {
       <div class="campaign-editor-paste-hint"><i class="ti ti-clipboard-text"></i> Textos colados são normalizados para manter títulos, listas e ênfases sem trazer fontes ou espaçamentos externos.</div>
 
       <!-- ÁREA DE TEXTO ENRIQUECIDO EXPANDIDA -->
-      <div id="richTextEditor" class="campaign-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Escreva a história desta sessão..." oninput="atualizarDadosSessao()" onpaste="tratarColagemEditor(event)" onmouseup="salvarSelecaoEditor()" onkeyup="salvarSelecaoEditor()" onfocus="salvarSelecaoEditor()">
+      <div id="richTextEditor" class="campaign-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Escreva a história desta sessão..." onbeforeinput="sessionBeforeInput(event)" onkeydown="sessionKeydown(event)" oncontextmenu="sessionContext(event)" onclick="sessionLinkClick(event)" oninput="atualizarDadosSessao()" onpaste="tratarColagemEditor(event)" onmouseup="salvarSelecaoEditor()" onkeyup="salvarSelecaoEditor()" onfocus="salvarSelecaoEditor()">
         ${limparHTMLColado(s.texto || "", true)}
       </div>
     </div>`;
@@ -1091,6 +1093,79 @@ function excluirSessao(id) {
 }
 
 let selecaoEditorSalva = null;
+const sessionFonts=["Crimson Text","Cinzel","Georgia","Times New Roman","Arial","Verdana","Trebuchet MS","Courier New"];
+const sessionHistories=new WeakMap();
+function createSessionHistory(initial,limit=60){
+  let current=initial,undo=[],redo=[];
+  return {record(value){if(value===current)return false;undo.push(current);if(undo.length>limit)undo.shift();current=value;redo=[];return true;},step(forward=false){const from=forward?redo:undo,to=forward?undo:redo;if(!from.length)return null;to.push(current);current=from.pop();return current;}};
+}
+function sessionHistory(editor=getRichTextEditor()){
+  if(!editor)return null;
+  if(!sessionHistories.has(editor))sessionHistories.set(editor,createSessionHistory(editor.innerHTML));
+  return sessionHistories.get(editor);
+}
+function sessionBeforeInput(e){
+  sessionHistory(e.currentTarget);
+  if(e.inputType==='historyUndo'||e.inputType==='historyRedo'){e.preventDefault();sessionUndo(e.inputType==='historyRedo');}
+}
+function sessionKeydown(e){
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();e.stopPropagation();sessionUndo(e.shiftKey||e.key.toLowerCase()==='y');}
+  else if(e.key==='Enter'&&e.target?.closest?.('[data-rpg-ref]')){ /* normal editing remains available */ }
+}
+function sessionUndo(forward){
+  const editor=getRichTextEditor(),history=sessionHistory(editor);if(!editor||!history)return;
+  const value=history.step(forward);if(value===null)return;
+  editor.innerHTML=value;editor.focus();const range=document.createRange();range.selectNodeContents(editor);range.collapse(false);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);selecaoEditorSalva=range.cloneRange();atualizarDadosSessao();
+}
+function validSessionRef(v){return typeof v==='string'&&/^(?:npc|sheet):[A-Za-z0-9_-]{1,160}$/.test(v);}
+function sessionLinkClick(e){
+  const node=e.target.closest?.('[data-rpg-ref]');if(!node||!validSessionRef(node.dataset.rpgRef)||!window.getSelection()?.isCollapsed)return;
+  e.preventDefault();const [kind,id]=node.dataset.rpgRef.split(':');
+  if(kind==='npc'){window.CampaignPeople.openProfile(getCampanhaAtiva(),id);return;}
+  const f=getFichasGerais().find(v=>v.id===id);if(!f){toast('Ficha não encontrada.');return;}
+  window.open((f.type==='monster'?'monstros.html':'ficha.html')+'?id='+encodeURIComponent(id),'_blank','noopener');
+}
+function sessionContext(e){
+  const editor=getRichTextEditor(),selection=window.getSelection(),range=selection?.rangeCount?selection.getRangeAt(0):null,existing=e.target.closest?.('[data-rpg-ref]');
+  if(!editor||(!existing&&(!range||range.collapsed||!selecaoPertenceAoEditor(range,editor))))return;
+  e.preventDefault();sessionHistory(editor);document.querySelector('.session-link-menu')?.remove();
+  const saved=range?.cloneRange(),menu=document.createElement('div');menu.className='session-link-menu';
+  const button=(label,fn)=>{const n=document.createElement('button');n.type='button';n.className='btn sm';n.textContent=label;n.onclick=()=>{menu.remove();fn();};menu.append(n);};
+  const linkRange=()=>{if(existing){const r=document.createRange();r.selectNode(existing);return r;}return saved;};
+  button(existing?'Alterar vínculo':'Vincular ficha ou NPC',()=>sessionLinkPicker(editor,linkRange(),existing));
+  if(existing)button('Remover vínculo',()=>{existing.replaceWith(...existing.childNodes);atualizarDadosSessao();});
+  button('Cancelar',()=>{});document.body.append(menu);
+  const rect=menu.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-rect.width-4))+'px';menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-rect.height-4))+'px';
+  const close=ev=>{if(!menu.contains(ev.target)){menu.remove();document.removeEventListener('pointerdown',close,true);}};document.addEventListener('pointerdown',close,true);
+}
+function sessionLinkPicker(editor,range,existing){
+  if(!range||!selecaoPertenceAoEditor(range,editor))return;
+  const c=getCampanhaAtiva(),session=sessaoAtivaId;
+  const d=document.createElement('dialog');d.className='worldbook-dialog session-link-dialog';
+  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+  const q=el('input');q.type='search';q.placeholder='Pesquisar ficha ou NPC…';q.setAttribute('aria-label','Pesquisar ficha ou NPC');
+  const select=el('select');for(const [v,t] of [['all','Todos'],['npc','NPCs da campanha'],['sheet','Fichas existentes']]){const o=el('option','',t);o.value=v;select.append(o);}
+  const list=el('div','worldbook-picker'),controls=el('div','worldbook-controls');controls.append(q,select);
+  const items=[...window.CampaignPeople.records(c).filter(v=>!['Grupo','Facção','Organização'].includes(v.tipo)).map(v=>({ref:'npc:'+v.id,name:v.nome,type:'NPC da campanha'})),...getFichasGerais().filter(v=>v&&typeof v.id==='string').map(v=>({ref:'sheet:'+v.id,name:v.name||v.nome||'Sem nome',type:v.type==='monster'?'Monstro':'Ficha'}))].filter(v=>validSessionRef(v.ref));
+  const norm=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+  function choose(ref){
+    if(!editor.isConnected||getCampanhaAtiva()!==c||sessaoAtivaId!==session||!selecaoPertenceAoEditor(range,editor))return d.close();
+    sessionHistory(editor);
+    if(existing?.isConnected){existing.dataset.rpgRef=ref;}
+    else{
+      // Keep links inline: a selection spanning paragraphs must be split by the author.
+      const block=n=>(n.nodeType===3?n.parentElement:n).closest('p,div,h1,h2,h3,h4,h5,h6,li,td,th,blockquote,pre');
+      if(block(range.startContainer)!==block(range.endContainer)){toast('Selecione um nome ou trecho dentro de um único parágrafo.');return;}
+      const fragment=range.cloneContents();if(fragment.querySelector('[data-rpg-ref]')||(range.startContainer.parentElement?.closest('[data-rpg-ref]'))){toast('Remova o vínculo anterior antes de vincular este trecho.');return;}
+      const span=el('span');span.dataset.rpgRef=ref;span.append(range.extractContents());range.insertNode(span);
+    }
+    d.close();atualizarDadosSessao();
+  }
+  function draw(){list.replaceChildren();const matches=items.filter(v=>(select.value==='all'||v.ref.startsWith(select.value+':'))&&norm(v.name).includes(norm(q.value.trim())));for(const v of matches.slice(0,150)){const row=el('div','worldbook-picker-row'),btn=el('button','btn sm','Vincular');btn.type='button';btn.onclick=()=>choose(v.ref);row.append(el('span','',v.name+' · '+v.type),btn);list.append(row);}if(!matches.length)list.append(el('p','worldbook-muted','Nenhum resultado.'));if(matches.length>150)list.append(el('p','worldbook-muted','Refine a pesquisa para encontrar outras fichas.'));}
+  q.addEventListener('input',draw);select.addEventListener('change',draw);const close=el('button','btn sm','Cancelar');close.type='button';close.onclick=()=>d.close();d.append(el('h3','','Vincular ficha ou NPC'),controls,list,close);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});draw();d.showModal();
+}
+function aplicarFamiliaFonte(value){if(sessionFonts.includes(value))execCmd('fontName',value);}
+
 
 function getRichTextEditor() {
   return document.getElementById("richTextEditor");
@@ -1111,6 +1186,7 @@ function salvarSelecaoEditor() {
   const editor = getRichTextEditor();
   const selecao = window.getSelection();
   if (!editor || !selecao || !selecao.rangeCount) return;
+  sessionHistory(editor);
   const range = selecao.getRangeAt(0);
   if (selecaoPertenceAoEditor(range, editor)) selecaoEditorSalva = range.cloneRange();
 }
@@ -1118,6 +1194,7 @@ function salvarSelecaoEditor() {
 function restaurarSelecaoEditor() {
   const editor = getRichTextEditor();
   if (!editor) return null;
+  sessionHistory(editor);
   editor.focus({ preventScroll: true });
   if (!selecaoEditorSalva || !selecaoPertenceAoEditor(selecaoEditorSalva, editor)) return null;
   const selecao = window.getSelection();
@@ -1289,7 +1366,9 @@ function limparHTMLColado(html, preserveStyles=false) {
     if (!tagsPermitidas.has(node.tagName)) return fragmento;
     const tag = node.tagName === "DIV" ? "p" : node.tagName.toLowerCase();
     const elemento = document.createElement(tag);
-    if(preserveStyles){for(const prop of ['color','backgroundColor','fontSize','fontWeight','fontStyle','textDecoration','textAlign','letterSpacing','lineHeight']){const value=node.style?.[prop];if(value&&!/url\s*\(|[<>]/i.test(value))elemento.style[prop]=value;}}
+    if(preserveStyles){for(const prop of ['color','backgroundColor','fontSize','fontWeight','fontStyle','textDecoration','textAlign','letterSpacing','lineHeight','fontFamily']){const value=node.style?.[prop];if(value&&!/url\s*\(|[<>]/i.test(value))elemento.style[prop]=value;}}
+    if(preserveStyles&&node.tagName==='FONT'&&sessionFonts.includes(node.getAttribute('face')))elemento.style.fontFamily=node.getAttribute('face');
+    if(preserveStyles&&tag==='span'&&validSessionRef(node.getAttribute('data-rpg-ref')))elemento.dataset.rpgRef=node.getAttribute('data-rpg-ref');
     elemento.appendChild(fragmento);
     return elemento;
   }
@@ -1335,6 +1414,7 @@ function tratarColagemEditor(event) {
   const html = event.clipboardData?.getData("text/html") || "";
   const texto = event.clipboardData?.getData("text/plain") || "";
   const conteudo = html ? limparHTMLColado(html) : textoPlanoParaHTML(texto);
+  sessionHistory();
   inserirHTMLNaSelecao(conteudo);
   salvarSelecaoEditor();
   atualizarDadosSessao();
@@ -1349,7 +1429,9 @@ function atualizarDadosSessao() {
 
   s.titulo = document.getElementById("sTituloInput").value;
   s.subtitulo = document.getElementById("sSubtituloInput").value;
-  s.texto = document.getElementById("richTextEditor").innerHTML;
+  const editor=getRichTextEditor();
+  sessionHistory(editor).record(editor.innerHTML);
+  s.texto = editor.innerHTML;
 
   saveCampanhas();
 
