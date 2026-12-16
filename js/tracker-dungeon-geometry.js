@@ -81,7 +81,70 @@ function insertDoor(segments,door,newId,tolerance=.08){
  }
  return [...result,door];
 }
+// All doors (even open ones) divide rooms. The map boundary completes partitions.
+function roomTopology(width,height,segments){
+ if(!(width>0&&height>0))return [];
+ const p=(x,y)=>({x,y}),corners=[p(0,0),p(width,0),p(width,height),p(0,height)];
+ const edges=corners.map((a,i)=>({a,b:corners[(i+1)%4]}));
+ // Clip each segment to the board. Splitting at crossings makes T-junctions valid.
+ for(const s of segments){
+  let lo=0,hi=1;const v=sub(s.b,s.a);
+  for(const [a,b] of [[-v.x,s.a.x],[v.x,width-s.a.x],[-v.y,s.a.y],[v.y,height-s.a.y]]){
+   if(Math.abs(a)<EPS){if(b<0){lo=1;hi=0;break;}}else if(a<0)lo=Math.max(lo,b/a);else hi=Math.min(hi,b/a);
+  }
+  if(hi-lo>EPS)edges.push({a:p(s.a.x+v.x*lo,s.a.y+v.y*lo),b:p(s.a.x+v.x*hi,s.a.y+v.y*hi)});
+ }
+ const cuts=edges.map(()=>[0,1]),param=(p,e)=>{const v=sub(e.b,e.a);return dot(sub(p,e.a),v)/dot(v,v);};
+ for(let i=0;i<edges.length;i++)for(let j=i+1;j<edges.length;j++){
+  const a=edges[i],b=edges[j],hit=intersect(a,b);
+  if(hit){cuts[i].push(clamp(param(hit,a),0,1));cuts[j].push(clamp(param(hit,b),0,1));}
+  else for(const [e,k,f,l] of [[a,i,b,j],[b,j,a,i]])for(const pt of [e.a,e.b])if(distanceToSegment(pt,f)<EPS){cuts[l].push(clamp(param(pt,f),0,1));}
+ }
+ const vertices=new Map(),links=new Set(),key=p=>Math.round(p.x*1e6)+','+Math.round(p.y*1e6);
+ function vertex(p){const k=key(p);if(!vertices.has(k))vertices.set(k,{p,out:[]});return vertices.get(k);}
+ for(let i=0;i<edges.length;i++){const e=edges[i],v=sub(e.b,e.a),t=cuts[i].sort((a,b)=>a-b);
+  for(let j=1;j<t.length;j++){if(t[j]-t[j-1]<EPS)continue;
+   const a=vertex(p(e.a.x+v.x*t[j-1],e.a.y+v.y*t[j-1])),b=vertex(p(e.a.x+v.x*t[j],e.a.y+v.y*t[j]));
+   if(a===b)continue;const k=[key(a.p),key(b.p)].sort().join('|');if(links.has(k))continue;links.add(k);
+   const x={from:a,to:b},y={from:b,to:a};x.rev=y;y.rev=x;a.out.push(x);b.out.push(y);
+  }
+  if(links.size>16000)return [];
+ }
+ for(const v of vertices.values())v.out.sort((a,b)=>Math.atan2(a.to.p.y-v.p.y,a.to.p.x-v.p.x)-Math.atan2(b.to.p.y-v.p.y,b.to.p.x-v.p.x));
+ const faces=[];
+ for(const v of vertices.values())for(const start of v.out){if(start.seen)continue;const poly=[];let e=start;
+  do{if(e.seen)break;e.seen=true;poly.push(e.from.p);const out=e.to.out;e=out[(out.indexOf(e.rev)+out.length-1)%out.length];}while(e!==start&&poly.length<=links.size*2);
+  const area=poly.reduce((n,a,i)=>n+cross(a,poly[(i+1)%poly.length]),0)/2;
+  if(e===start&&area>EPS)faces.push({poly,area,holes:[]});
+ }
+ // Disconnected closed loops form holes in the containing face.
+ faces.sort((a,b)=>a.area-b.area);
+ for(let i=0;i<faces.length;i++){const child=faces[i];for(let j=i+1;j<faces.length;j++){const parent=faces[j];
+   if(child.poly.every(pt=>contains(parent.poly,pt))&&child.poly.some((pt,k)=>{const next=child.poly[(k+1)%child.poly.length],mid=p((pt.x+next.x)/2,(pt.y+next.y)/2);return !parent.poly.some((a,l)=>distanceToSegment(mid,{a,b:parent.poly[(l+1)%parent.poly.length]})<EPS);})) {parent.holes.push(child.poly);break;}
+ }}
+ return faces;
+}
+function roomAt(rooms,p){return rooms.find(room=>contains(room.poly,p)&&!room.holes.some(h=>contains(h,p)))||null;}
+function doorNear(p,door,segments,range){
+ if(distanceToSegment(p,door)>range+EPS)return false;
+ const v=sub(door.b,door.a),t=clamp(dot(sub(p,door.a),v)/dot(v,v),0,1),q={x:door.a.x+v.x*t,y:door.a.y+v.y*t};
+ return !blocked(p,q,segments.filter(s=>s!==door&&s.id!==door.id));
+}
+function roomVisibility(rooms,players,segments,range,near){
+ const occupied=new Set(),previews=[];
+ for(const p of players){
+  const room=roomAt(rooms,p);if(room)occupied.add(room);
+  for(const door of segments)if(door.kind==='door'&&door.open&&doorNear(p,door,segments,near)){
+   const mid={x:(door.a.x+door.b.x)/2,y:(door.a.y+door.b.y)/2};
+   const poly=polygon(p,Math.atan2(mid.y-p.y,mid.x-p.x),range,segments);
+   if(poly.length>2)previews.push(poly);
+  }
+ }
+ return {rooms:[...occupied],previews};
+}
+function roomPath(room,size){return path(room.poly,size)+room.holes.map(h=>path([...h].reverse(),size)).join(' ');}
+function visibleIn(view,p){return !!roomAt(view.rooms,p)||view.previews.some(poly=>contains(poly,p));}
 function path(poly,size=1){return poly.length>2?'M'+poly.map(p=>[Number((p.x*size).toFixed(4)),Number((p.y*size).toFixed(4))].join(' ')).join('L')+'Z':'';}
-const api={clean,closed,distanceToSegment,polygon,contains,blocked,path,insertDoor,MAX,angleDelta};
+const api={clean,closed,distanceToSegment,polygon,contains,blocked,path,insertDoor,roomTopology,roomAt,doorNear,roomVisibility,roomPath,visibleIn,MAX,angleDelta};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RPGDungeon=api;
 })(typeof window==='undefined'?globalThis:window);
