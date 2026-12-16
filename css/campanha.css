@@ -402,8 +402,8 @@ body.light {
 .session-scenes-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .session-scenes-scroll{overflow-x:auto;border:1px solid var(--border);border-radius:5px;max-width:100%}
 .session-scenes-scroll:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
-.session-scenes-table{width:100%;min-width:620px;table-layout:fixed;border-collapse:collapse;font-size:14px}
-.session-scenes-table .scene-action-col{width:158px}
+.session-scenes-table{width:100%;min-width:450px;table-layout:fixed;border-collapse:collapse;font-size:14px}
+.session-scenes-table .scene-action-col{width:108px}
 .session-scenes-table th,.session-scenes-table td{padding:7px 8px;vertical-align:middle;border-bottom:1px solid var(--border)}
 .session-scenes-table thead th{font-family:'Cinzel',serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--gold2);background:var(--surface);text-align:left}
 .session-scenes-table thead .scene-actions-title{text-align:center}

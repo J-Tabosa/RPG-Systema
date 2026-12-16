@@ -322,3 +322,11 @@ body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-s
 .advanced-tracker #battleMap.dungeon-mode,.advanced-tracker #battleMap.dungeon-mode .map-token{cursor:crosshair}
 .dungeon-hint{padding:6px 12px 9px;background:var(--surface);border-bottom:1px solid var(--border);line-height:1.45}
 .dungeon-tools input[type=number]{width:70px}
+
+/* Cell context actions reuse the tactical map's existing import modal. */
+.map-cell-menu{position:fixed;z-index:1001;min-width:210px;max-width:calc(100vw - 8px);padding:5px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);box-shadow:0 6px 20px #0008}
+.map-cell-menu-title{padding:6px 9px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border)}
+.map-cell-menu-item{display:block;width:100%;border:0;background:none;color:var(--text);font:inherit;text-align:left;padding:9px;cursor:pointer;border-radius:4px}
+.map-cell-menu-item:hover,.map-cell-menu-item:focus-visible{background:var(--card2);color:var(--gold2);outline:1px solid var(--gold)}
+#importCellHint{margin:0 0 10px;padding:8px;border:1px solid var(--border);border-radius:4px;color:var(--gold2);font-size:13px}
+#importCellHint[hidden]{display:none}

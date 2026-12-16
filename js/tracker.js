@@ -236,7 +236,8 @@ function addCombatant() {
 }
 
 // ── IMPORT MODAL (POP-UP DINÂMICO COM MEMÓRIA) ───────────────────────────────
-function openImportModal() {
+function openImportModal(cell = null) {
+  window.AdvancedMap?.setImportCell?.(cell);
   document.getElementById("importModal").style.display = "flex";
 
   if (lastModalState.screen === "players") {
@@ -467,6 +468,7 @@ function showMonstersInFolder(folderName) {
 
 // Função de importação unificada
 function importFicha(id, type) {
+  if (window.AdvancedMap?.canImportAtCell?.() === false) return;
   const todas = loadAllFichas();
   const f = todas.find((x) => x.id === id);
   if (!f) return;
@@ -503,7 +505,7 @@ function importFicha(id, type) {
     finalName = `${f.name} ${nextNum}`;
   }
 
-  combatants.push({
+  const imported = {
     id: uid(),
     name: finalName,
     type: type,
@@ -520,7 +522,9 @@ function importFicha(id, type) {
     groupId: null,
     customBg: corFicha,
     fichaTheme: {colors:f.colors || {},bg:f.bg || null},
-  });
+  };
+  combatants.push(imported);
+  window.AdvancedMap?.placeImported?.(imported.id);
 
   addLog(
     `📜 <em>${finalName}</em> importado (HP ${hpMax}, Init ${init}, Defesa ${ca})`
@@ -815,6 +819,7 @@ function pushDice(rolls, sides, total, mod, qty) {
 
 // ── MODAL UTILS ───────────────────────────────────────────────────────────────
 function closeModal(id) {
+  if (id === 'importModal') window.AdvancedMap?.setImportCell?.(null);
   document.getElementById(id).style.display = "none";
 }
 ["editModal", "importModal", "resetModal"].forEach((id) => {
