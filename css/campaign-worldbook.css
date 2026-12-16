@@ -166,3 +166,35 @@
 .worldbook-form .people-checkbox{display:flex;flex-direction:row;align-items:center;gap:7px;overflow-wrap:anywhere}
 .people-checkbox input{flex:none}
 @media(max-width:480px){.people-folder-head{padding:6px 8px;gap:5px}.people-folder-toggle{gap:5px}.people-folder-toggle strong{font-size:14px}.people-npc-card{grid-template-columns:65px minmax(0,1fr)}.people-thumb{width:65px;height:90px}.people-group-icon{width:76px;height:76px}.people-folder-toggle .worldbook-muted{font-size:11px}}
+
+/* Quest explorer: fixed indentation levels and VS Code-style vertical guides. */
+.quest-tree{display:grid;gap:3px;border:1px solid var(--border);border-radius:7px;background:var(--bg);padding:6px;min-width:0}
+.quest-row{display:flex;align-items:center;gap:7px;min-height:39px;padding:3px 7px 3px 0;border-radius:4px;min-width:0}
+.quest-row:hover,.quest-row:focus-within{background:var(--card2)}
+.quest-row[data-depth="0"]{background:var(--surface);margin-top:5px;border-top:1px solid var(--border)}
+.quest-row[data-depth="0"]:first-child{margin-top:0}
+.quest-indent{display:flex;align-self:stretch;gap:0;flex:none}
+.quest-guide{display:block;width:22px;border-right:1px solid var(--border);opacity:.85;box-sizing:border-box}
+.quest-toggle,.quest-toggle-spacer{width:21px;min-width:21px;height:28px;flex:none}
+.quest-toggle,.quest-icon,.quest-title{border:0;background:none;color:var(--text);cursor:pointer;padding:3px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit}
+.quest-toggle:hover,.quest-icon:hover{background:var(--card);color:var(--gold2);border-radius:4px}
+.quest-title{justify-content:flex-start;text-align:left;min-width:0;flex:1}
+.quest-title span{overflow-wrap:anywhere}
+.quest-title i{color:var(--gold2);font-size:17px;flex:none}
+.quest-row[data-type="Principal"] .quest-title{font-weight:700}
+.quest-row[data-type="Secundária"] .quest-title{font-weight:600}
+.quest-row[data-type="Subquest"] .quest-title i{color:var(--muted)}
+.quest-type,.quest-status{font-size:11px;white-space:nowrap;color:var(--muted);border-radius:4px;padding:3px 5px}
+.quest-status{border:1px solid var(--border);background:var(--surface)}
+.quest-row[data-status="Concluída"] .quest-status{color:#66b98b}
+.quest-row[data-status="Em andamento"] .quest-status{color:var(--gold2)}
+.quest-row[data-status="Fracassada"] .quest-status{color:#e27c7c}
+.quest-tools{display:flex;align-items:center;gap:2px;flex:none}
+.quest-icon{width:25px;height:28px;font-size:15px}
+.quest-delete{color:#d87878}
+.quest-toggle:focus-visible,.quest-icon:focus-visible,.quest-title:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.quest-detail{padding:10px 0;border-bottom:1px solid var(--border)}
+.quest-detail p{margin-top:4px}
+.quest-dialog .worldbook-actions{margin-top:12px}
+.quest-dialog [hidden]{display:none!important}
+@media(max-width:640px){.quest-row{gap:3px;padding-right:3px;flex-wrap:wrap}.quest-guide{width:13px}.quest-title{font-size:13px}.quest-type{display:none}.quest-status{font-size:10px;padding:2px 3px}.quest-icon{width:22px}.quest-toggle,.quest-toggle-spacer{width:17px;min-width:17px}.quest-title span{overflow-wrap:anywhere}}
