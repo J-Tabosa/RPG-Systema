@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="../favicon-systema.png?v=3">
     <link rel="stylesheet" href="../css/base.css" />
     <link rel="stylesheet" href="../css/tracker.css" />
-    <link rel="stylesheet" href="../css/tracker-advanced.css?v=dungeon2" />
+    <link rel="stylesheet" href="../css/tracker-advanced.css?v=rooms1" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
@@ -183,7 +183,7 @@
   </div>
 </section>
     <section id="mapPanel-terrain" class="map-config-panel" hidden><div class="map-tools terrain-tools"><label class="brush-check"><input id="brushDifficult" type="checkbox" checked> Terreno difícil</label><label class="brush-check"><input id="brushCover" type="checkbox"> Cobertura</label><select id="coverType" aria-label="Tipo de cobertura"><option value="2">Meia (+2)</option><option value="5">3/4 (+5)</option><option value="100">Total</option></select><label class="brush-check"><input id="brushFog" type="checkbox"> FOG</label><label class="brush-check"><input id="brushErase" type="checkbox"> Apagar</label><button class="btn sm" id="coverPaint" type="button" aria-pressed="false"><i class="ti ti-brush"></i> Pincel</button><button class="btn sm" id="terrainPaint" type="button" hidden aria-pressed="false">Terreno</button><button class="btn sm" id="terrainErase" type="button" hidden aria-pressed="false">Apagar</button><button class="btn sm danger" id="terrainClear" type="button" disabled>Limpar terreno</button><button class="btn sm" id="coverClear" type="button">Limpar cobertura</button><button class="btn sm" id="fogClear" type="button">Limpar FOG</button><label class="brush-check" title="Tom da névoa: preto a branco">Tom FOG <input id="fogTone" type="range" min="0" max="100" value="0" aria-label="Tom da FOG"><output id="fogToneValue">0%</output></label><label class="brush-check" title="Opacidade na transmissão">Opacidade <input id="fogOpacity" type="range" min="0" max="100" value="100" aria-label="Opacidade da FOG"><output id="fogOpacityValue">100%</output></label><label class="brush-check" title="Revela permanentemente até dois quadrados quando um jogador se move"><input id="fogAutoReveal" type="checkbox" checked> Revelar a 2 quadrados</label><span id="terrainCount" class="map-hint">0 células difíceis</span></div></section>
-    <section id="mapPanel-dungeon" class="map-config-panel" hidden><div class="map-tools dungeon-tools"><label class="brush-check"><input id="dungeonEnabled" type="checkbox"> Visão dinâmica</label><button type="button" class="btn sm" id="dungeonWall" aria-pressed="false"><i class="ti ti-wall"></i> Parede</button><button type="button" class="btn sm" id="dungeonDoor" aria-pressed="false"><i class="ti ti-door"></i> Porta</button><button type="button" class="btn sm" id="dungeonToggleDoor" aria-pressed="false"><i class="ti ti-door-enter"></i> Abrir/fechar</button><button type="button" class="btn sm" id="dungeonErase" aria-pressed="false"><i class="ti ti-eraser"></i> Apagar linha</button><button type="button" class="btn sm" id="dungeonFace" aria-pressed="false"><i class="ti ti-eye"></i> Direcionar visão</button><label>Alcance (m)<input id="dungeonRange" type="number" min="1" max="120" step="0.5" value="18"></label><label class="brush-check"><input id="dungeonShow" type="checkbox" checked> Mostrar linhas (mestre)</label><button type="button" class="btn sm danger" id="dungeonClear">Limpar linhas</button><span id="dungeonCount" class="map-hint">0 segmentos</span></div><div class="map-hint dungeon-hint">Arraste segmentos retos livres sobre a imagem. Parede dourada, porta fechada azul, aberta verde. Cone de 90° por jogador vivo; fora da visão fica oculto na transmissão. Selecione o token e use Direcionar visão. A FOG manual continua independente.</div></section>
+    <section id="mapPanel-dungeon" class="map-config-panel" hidden><div class="map-tools dungeon-tools"><label class="brush-check"><input id="dungeonEnabled" type="checkbox"> Visão dinâmica</label><button type="button" class="btn sm" id="dungeonWall" aria-pressed="false"><i class="ti ti-wall"></i> Parede</button><button type="button" class="btn sm" id="dungeonDoor" aria-pressed="false"><i class="ti ti-door"></i> Porta</button><button type="button" class="btn sm" id="dungeonToggleDoor" aria-pressed="false"><i class="ti ti-door-enter"></i> Abrir/fechar</button><button type="button" class="btn sm" id="dungeonErase" aria-pressed="false"><i class="ti ti-eraser"></i> Apagar linha</button><button type="button" class="btn sm" id="dungeonFace" hidden aria-pressed="false"><i class="ti ti-eye"></i> Direcionar visão</button><label>Visão pela porta (m)<input id="dungeonRange" type="number" min="1" max="120" step="0.5" value="18"></label><label class="brush-check"><input id="dungeonShow" type="checkbox" checked> Mostrar linhas (mestre)</label><button type="button" class="btn sm danger" id="dungeonClear">Limpar linhas</button><span id="dungeonCount" class="map-hint">0 segmentos</span></div><div class="map-hint dungeon-hint">Arraste segmentos retos livres sobre a imagem. Parede dourada, porta fechada azul, aberta verde. Salas ocupadas ficam totalmente visíveis. Aproxime um jogador a 1,5 m de uma porta e clique nela para abrir ou fechar. Uma porta aberta mostra um cone pela abertura; entrar na próxima sala revela seu interior. A FOG pintada manualmente permanece.</div></section>
     <section id="mapPanel-image" class="map-config-panel" hidden>  <div class="map-tools map-image-tools">
     <label class="btn sm primary map-upload" for="mapFile"><i class="ti ti-photo"></i> Importar imagem</label><input id="mapFile" type="file" accept="image/*,.png,.jpg,.jpeg,.jfif,.webp,.gif,.bmp,.svg,.avif,.ico,.apng,.heic,.heif,.tif,.tiff" hidden>
     <button class="btn sm" id="mapAlign" type="button" aria-pressed="false" disabled><i class="ti ti-arrows-move"></i> Alinhar imagem</button>
@@ -490,14 +490,14 @@
     <script src="../js/tracker.js?v=security2"></script>
     <script src="../js/tracker-portraits.js"></script>
     <script src="../js/tracker-advanced-combat.js?v=group1"></script>
-    <script src="../js/tracker-dungeon-geometry.js?v=2"></script>
-    <script src="../js/tracker-advanced.js?v=dungeon2"></script>
+    <script src="../js/tracker-dungeon-geometry.js?v=3"></script>
+    <script src="../js/tracker-advanced.js?v=rooms1"></script>
     <script src="../js/monster-effects.js"></script>
     <script src="../js/tracker-advanced-spells.js?v=ctrlpan1"></script>
     <script src="../js/tracker-advanced-drawing.js?v=group1"></script>
-    <script src="../js/tracker-advanced-ui.js?v=dungeon2"></script>
-    <script src="../js/tracker-map-tv.js?v=dungeon2"></script>
-    <script src="../js/tracker-map-room-core.js?v=dungeon2"></script>
+    <script src="../js/tracker-advanced-ui.js?v=rooms1"></script>
+    <script src="../js/tracker-map-tv.js?v=rooms1"></script>
+    <script src="../js/tracker-map-room-core.js?v=rooms1"></script>
     <script src="../js/tracker-map-room-host.js?v=mobileperf1"></script>
   <script src="../js/tracker-scenes.js?v=polish1"></script>
   <script src="../js/navigation.js"></script>
