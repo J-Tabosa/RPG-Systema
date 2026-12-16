@@ -413,3 +413,31 @@ body.light {
 .session-scenes-table tbody tr:last-child>*{border-bottom:0}
 .session-scenes-table .btn{display:flex;align-items:center;justify-content:center;width:100%;height:30px;box-sizing:border-box;margin:0;padding:4px 5px;letter-spacing:.65px}
 .session-scenes-table .scene-empty{text-align:center;color:var(--muted);padding:14px}
+
+/* Session threat picker: vertical folders and aligned actions. */
+#mImportMonstro .modal{width:min(620px,calc(100vw - 24px));max-width:620px;box-sizing:border-box}
+#mListaMonstrosImport{display:flex;flex-direction:column;gap:8px;min-width:0;width:100%;box-sizing:border-box;max-height:min(60vh,540px);overflow-y:auto;overflow-x:hidden}
+#mListaMonstrosImport .threat-picker-types{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#mListaMonstrosImport .threat-picker-controls{display:grid;gap:8px;flex:none;min-width:0}
+#mListaMonstrosImport .threat-picker-search{display:block;width:100%;min-width:0;box-sizing:border-box;padding:10px 12px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:5px}
+#mListaMonstrosImport .threat-picker-search:focus{outline:1px solid var(--gold)}
+#mListaMonstrosImport .threat-picker-caption{font-size:13px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+#mListaMonstrosImport .threat-picker-list{display:flex;flex-direction:column;gap:7px;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;padding:2px 3px 2px 0}
+#mListaMonstrosImport .threat-picker-folder{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;white-space:normal;width:100%;min-width:0;padding:11px 10px;flex:none}
+#mListaMonstrosImport .threat-picker-folder i{color:var(--gold);font-size:16px}
+#mListaMonstrosImport .threat-picker-folder-name{overflow-wrap:anywhere;line-height:1.4}
+#mListaMonstrosImport .threat-picker-count{color:var(--muted);font-variant-numeric:tabular-nums}
+#mListaMonstrosImport .threat-picker-group,#mListaMonstrosImport .threat-picker-rows{display:grid;gap:5px;min-width:0;flex:none}
+#mListaMonstrosImport .threat-picker-group-name{margin:5px 0 3px;color:var(--gold2);font-size:13px;overflow-wrap:anywhere}
+#mListaMonstrosImport .threat-picker-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px;border:1px solid var(--border);border-radius:5px;background:var(--card);min-width:0}
+#mListaMonstrosImport .threat-picker-info{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+#mListaMonstrosImport .threat-picker-name{font-size:14px;color:var(--text)}
+#mListaMonstrosImport .threat-picker-meta{font-size:12px;color:var(--muted)}
+#mListaMonstrosImport .threat-picker-actions{display:grid;grid-template-columns:65px 110px;gap:5px}
+#mListaMonstrosImport .threat-picker-actions .btn{width:100%;height:30px;padding:3px;box-sizing:border-box;letter-spacing:.3px}
+#mListaMonstrosImport .threat-picker-actions .btn:disabled{opacity:.55;cursor:default}
+#mListaMonstrosImport .threat-picker-more{justify-self:center}
+#mListaMonstrosImport [hidden]{display:none!important}
+#mListaMonstrosImport .selection-item{min-width:0;flex-wrap:wrap}
+#mListaMonstrosImport .item-title{min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:440px){#mListaMonstrosImport .threat-picker-row{grid-template-columns:minmax(0,1fr);gap:6px}#mListaMonstrosImport .threat-picker-actions{grid-template-columns:1fr 1fr}}

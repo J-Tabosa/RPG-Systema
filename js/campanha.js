@@ -1418,7 +1418,7 @@ function renderImportSelecaoCamp() {
   const container = document.getElementById("mListaMonstrosImport");
   container.innerHTML = `
     <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">Escolha o tipo de ameaça/personagem para importar:</div>
-    <div style="display:flex; gap:12px;">
+    <div class="threat-picker-types">
       <button class="btn primary" style="flex:1; padding:16px; font-size:14px; border-color:#4a9c2e" onclick="showJogadoresImportCamp()">
         <i class="ti ti-user" style="font-size:18px; display:block; margin-bottom:4px"></i> Jogador
       </button>
@@ -1459,64 +1459,69 @@ function showNpcsImportCamp() {
     renderListaImportacaoCamp(fichas, "#2a5080", "NPC");
 }
 
-function showMonstrosFoldersCamp() {
-  lastImportModalStateCamp = { screen: "folders", folderName: null };
-  const todasFichas = getFichasGerais();
-  const monstros = todasFichas.filter((m) => m.type === "monster");
-  const container = document.getElementById("mListaMonstrosImport");
-
-  if (monstros.length === 0) {
-    container.innerHTML =
-      btnVoltarImportCamp("Voltar", "renderImportSelecaoCamp()") +
-      `<div style="font-size:13px; color:var(--muted); font-style:italic;">Nenhum monstro cadastrado no Bestiário.</div>`;
-    return;
+function threatFolders(fichas,pastas,query=''){
+  const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+  const groups=new Map(),seen=new Set(),q=norm(query).trim();
+  for(const f of Array.isArray(pastas)?pastas:[])if(f&&typeof f.id==='string'&&typeof f.nome==='string')groups.set(f.id,{id:f.id,nome:f.nome,monstros:[]});
+  for(const m of Array.isArray(fichas)?fichas:[]){
+    if(!m||m.type!=='monster'||typeof m.id!=='string'||seen.has(m.id))continue;
+    seen.add(m.id);
+    const id=String(m.folder||m.pasta||'base');
+    if(!groups.has(id))groups.set(id,{id,nome:id==='base'?'Base':id,monstros:[]});
+    if(!q||[m.name,m.nome,m.nameOriginal].some(n=>norm(n).includes(q)))groups.get(id).monstros.push(m);
   }
-
-  let pastas = [
-    ...new Set(monstros.map((m) => m.folder || m.pasta || "Geral")),
-  ];
-  if (pastas.length === 0) pastas = ["Geral"];
-
-  container.innerHTML =
-    btnVoltarImportCamp("Voltar", "renderImportSelecaoCamp()") +
-    `<div style="font-size:13px; color:var(--muted); margin-bottom:8px;">Selecione uma pasta de monstros:</div>` +
-    `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">` +
-    pastas
-      .map((pasta) => {
-        const qtd = monstros.filter(
-          (m) => (m.folder || m.pasta || "Geral") === pasta
-        ).length;
-        return `<button class="btn" style="padding:12px; font-family:'Cinzel', serif; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px;" onclick="showMonstrosInFolderCamp(${RPGSecurity.jsArg(pasta)})">
-        <span><i class="ti ti-folder" style="color:var(--gold); margin-right:4px"></i> ${pasta}</span>
-        <span style="font-size:12px; opacity:0.6">(${qtd})</span>
-      </button>`;
-      })
-      .join("") +
-    `</div>`;
+  const result=[...groups.values()].filter(g=>g.monstros.length);
+  for(const g of result)g.monstros.sort((a,b)=>String(a.name||a.nome||'').localeCompare(String(b.name||b.nome||''),'pt-BR',{sensitivity:'base'}));
+  return result;
 }
-
-function showMonstrosInFolderCamp(folderName) {
-  lastImportModalStateCamp = {
-    screen: "folder-detail",
-    folderName: folderName,
-  };
-  const todasFichas = getFichasGerais();
-  const monstros = todasFichas
-    .filter(
-      (m) =>
-        m.type === "monster" && (m.folder || m.pasta || "Geral") === folderName
-    )
-    .sort((a, b) =>
-      (a.name || a.nome || "").localeCompare(b.name || b.nome || "", "pt-BR", {
-        sensitivity: "base",
-      })
-    );
-
-  const container = document.getElementById("mListaMonstrosImport");
-  container.innerHTML =
-    btnVoltarImportCamp("Voltar para Pastas", "showMonstrosFoldersCamp()") +
-    `<div style="font-size:13px; color:var(--muted); margin-bottom:8px;">Monstros na pasta: <strong>${folderName}</strong></div>` +
-    renderListaImportacaoCamp(monstros, "#c05050", "Monstro");
+function showMonstrosFoldersCamp(){renderThreatPicker(null);}
+function showMonstrosInFolderCamp(folderName){renderThreatPicker(folderName);}
+function renderThreatPicker(folderName){
+  lastImportModalStateCamp={screen:folderName?'folder-detail':'folders',folderName};
+  const container=document.getElementById('mListaMonstrosImport');
+  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+  const button=(label,fn,cls='btn sm')=>{const n=el('button',cls,label);n.type='button';n.addEventListener('click',fn);return n;};
+  const fichas=getFichasGerais();
+  let pastas=[];try{const p=JSON.parse(localStorage.getItem('rpg_monstros_pastas')||'[]');if(Array.isArray(p))pastas=p.filter(v=>v&&typeof v.id==='string'&&typeof v.nome==='string');}catch(_){}
+  if(window.RPGMonsterCollections)pastas=window.RPGMonsterCollections.ensureFolders(pastas);
+  const all=threatFolders(fichas,pastas);
+  const controls=el('div','threat-picker-controls'),back=button(folderName?'← Voltar para pastas':'← Voltar',folderName?showMonstrosFoldersCamp:renderImportSelecaoCamp);
+  const search=el('input','threat-picker-search');search.type='search';search.placeholder='Pesquisar monstro em todas as pastas…';search.setAttribute('aria-label','Pesquisar monstro em todas as pastas');search.autocomplete='off';
+  const caption=el('p','threat-picker-caption'),list=el('div','threat-picker-list');list.setAttribute('aria-label','Pastas e monstros');
+  controls.append(back,search,caption);container.replaceChildren(controls,list);
+  const currentSession=()=>campanhas.find(c=>c.id===campanhaAtivaId)?.sessoes.find(s=>s.id===sessaoAtivaId);
+  const isLinked=id=>(currentSession()?.monstrosVinculados||[]).includes(id);
+  function row(m){
+    const r=el('div','threat-picker-row'),info=el('div','threat-picker-info'),name=m.name||m.nome||'Sem nome';
+    info.append(el('strong','threat-picker-name',name),el('small','threat-picker-meta',(m.race||'Criatura')+' · ND '+(m.level??'—')));
+    const actions=el('div','threat-picker-actions'),view=button('Ver',()=>confirmarNavegacao(name,'../pages/monstros.html?id='+encodeURIComponent(m.id)),'btn xs');
+    const add=button(isLinked(m.id)?'Vinculado':'+ Importar',()=>{vincularMonstro(m.id);if(isLinked(m.id)){add.textContent='Vinculado';add.disabled=true;}},'btn xs primary');
+    add.disabled=isLinked(m.id);actions.append(view,add);r.append(info,actions);return r;
+  }
+  function appendGroup(g,showTitle){
+    const section=el('section','threat-picker-group');if(showTitle)section.append(el('h4','threat-picker-group-name',g.nome+' ('+g.monstros.length+')'));
+    const rows=el('div','threat-picker-rows');section.append(rows);
+    let offset=0;const more=button('Mostrar mais',()=>appendPage(),'btn sm threat-picker-more');
+    function appendPage(){for(const m of g.monstros.slice(offset,offset+80))rows.append(row(m));offset+=80;more.hidden=offset>=g.monstros.length;more.textContent='Mostrar mais ('+Math.max(0,g.monstros.length-offset)+')';}
+    section.append(more);appendPage();list.append(section);
+  }
+  function draw(){
+    list.replaceChildren();const q=search.value.trim();
+    if(q){
+      const groups=threatFolders(fichas,pastas,q),total=groups.reduce((n,g)=>n+g.monstros.length,0);
+      caption.textContent=total+' monstro(s) encontrado(s) em '+groups.length+' pasta(s).';
+      for(const g of groups)appendGroup(g,true);
+    }else if(folderName){
+      const g=all.find(v=>v.id===folderName);caption.textContent=(g?.nome||folderName)+' · '+(g?.monstros.length||0)+' monstro(s).';if(g)appendGroup(g,false);
+    }else{
+      caption.textContent='Selecione uma pasta de monstros:';
+      for(const g of all){const folder=button('',()=>showMonstrosInFolderCamp(g.id),'btn threat-picker-folder');
+        const i=el('i','ti ti-folder');i.setAttribute('aria-hidden','true');folder.append(i,el('span','threat-picker-folder-name',g.nome),el('small','threat-picker-count',String(g.monstros.length)));list.append(folder);}
+    }
+    if(!list.children.length)list.append(el('p','threat-picker-caption',q?'Nenhum monstro encontrado.':'Nenhum monstro cadastrado nesta seleção.'));
+    list.scrollTop=0;
+  }
+  search.addEventListener('input',draw);draw();
 }
 
 function renderListaImportacaoCamp(fichas, corPadrao, rotulo) {
