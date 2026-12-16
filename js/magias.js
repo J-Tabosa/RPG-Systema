@@ -147,7 +147,7 @@ function abrirSeletorFicha(id) {
   document.body.style.overflow = 'hidden';
 }
 
-function adicionarMagiaAFicha(fichaId) {
+async function adicionarMagiaAFicha(fichaId) {
   const magia = MAGIAS.find(registro => registro.id === magiaParaAdicionarId);
   const fichas = carregarFichasDoGlossario();
   const ficha = fichas.find(registro => registro.id === fichaId);
@@ -166,7 +166,7 @@ function adicionarMagiaAFicha(fichaId) {
   ficha.spells.sort((a, b) => (Number(a.level) || 0) - (Number(b.level) || 0) ||
     String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
   try {
-    RPGStorage.setItem(FICHAS_STORAGE_KEY, JSON.stringify(fichas));
+    await RPGStorage.setItem(FICHAS_STORAGE_KEY, JSON.stringify(fichas));
     renderizarSeletorFicha();
     mostrarToast(`${magia.nome} adicionada à ficha ${ficha.name || 'selecionada'}!`);
   } catch (error) {
@@ -624,7 +624,7 @@ async function salvarMagiaEditor() {
   if (!magia.nome) { document.getElementById('spEdNome').focus(); return; }
   const anterior = MAGIAS.find(m => m.id === magiaEditandoId);
   magia.baseOverride = magiaEditandoBase || Boolean(anterior?.baseOverride);
-  RPGCatalogo.saveSpell(magia);
+  try{await RPGCatalogo.saveSpell(magia);}catch(e){mostrarToast(e.message);return;}
   fecharEditorMagia();
   await carregarMagias();
 }
@@ -637,7 +637,7 @@ async function excluirMagia(id) {
     ? `Restaurar “${magia.nome}” para a versão original do sistema?`
     : `Excluir “${magia.nome}” do glossário?`;
   if (!confirm(mensagem)) return;
-  RPGCatalogo.removeSpell(id);
+  try{await RPGCatalogo.removeSpell(id);}catch(e){mostrarToast(e.message);return;}
   fecharDetalhes();
   await carregarMagias();
 }

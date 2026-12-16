@@ -6,21 +6,26 @@
  const db=()=>new Promise((resolve,reject)=>{const r=indexedDB.open('rpg_scenarios',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('scenes'))r.result.createObjectStore('scenes');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
  async function store(key,value){const d=await db();try{return await new Promise((resolve,reject)=>{const t=d.transaction('scenes',value===undefined?'readonly':'readwrite'),s=t.objectStore('scenes'),r=value===undefined?s.get(key):s.put(value,key);t.oncomplete=()=>resolve(r.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error);});}finally{d.close();}}
  const clear=el('fogClear');if(clear)clear.onclick=()=>{if(confirm('Limpar toda a FOG?'))map.setFogAll(false);};
- let id=q.get('scene'),mode=q.get('mode')==='prepare'?'prepare':'run',busy=false,changed=false;
+ let id=q.get('scene'),mode=q.get('mode')==='prepare'?'prepare':'run',busy=false,changed=false,ready=false,dirty=false,timer=null,writing=null,lastSignature=null,lastBlob=null,revision=0;
+ const freeKey='tracker-autosave:run';
+ const autosaveKey=()=>id?id+(mode==='prepare'?':prepare-auto':':run'):freeKey;
+ const signature=state=>JSON.stringify({...state,image:state.image?{...state.image,blob:undefined}:null});
  const picker=el('scenePicker'),list=el('scenePickerList'),header=el('sceneFolder');
  function make(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
  function button(label,fn,cls='btn sm'){const b=make('button',label,cls);b.type='button';b.onclick=fn;return b;}
  const bar=make('div','','modal-actions');bar.style.cssText='display:flex;flex-wrap:wrap;gap:6px;padding:6px';
  el('mapViewport').before(bar);
+ const status=make('span','Autosave: preparando…','worldbook-muted');status.setAttribute('role','status');status.style.cssText='font-size:11px;align-self:center;color:var(--muted)';
  const save=button('Salvar cenário',async()=>{
    if(busy||!id)return;busy=true;save.disabled=true;save.textContent='Salvando…';
-   try{await store(id+':template',await map.snapshot());changed=false;save.textContent='Cenário salvo ✓';}
+   try{const state=await map.snapshot();await store(id+':template',state);await store(id+':prepare-auto',state);changed=false;save.textContent='Cenário salvo ✓';lastSignature=signature(state);lastBlob=state.image?.blob||null;}
    catch(e){save.textContent='Salvar cenário';alert('Não foi possível salvar: '+(e?.name==='QuotaExceededError'?'Espaço insuficiente no navegador.':e.message));}
    finally{busy=false;save.disabled=false;}
  });
  function updateBar(){
-   bar.replaceChildren();bar.hidden=!(id&&mode==='prepare');bar.style.display=bar.hidden?'none':'flex';
-   if(!bar.hidden)bar.append(make('strong','Preparação de cenário'),save,button('Voltar à campanha',()=>{if(confirm('Voltar à campanha? Alterações não salvas serão perdidas.'))location.href='campanha.html';}));
+   bar.replaceChildren();bar.hidden=false;bar.style.display='flex';
+   if(id&&mode==='prepare')bar.append(make('strong','Preparação de cenário'),save,button('Voltar à campanha',async()=>{await flushAutosave();if(dirty&&!confirm('Não foi possível salvar as alterações. Sair mesmo assim?'))return;location.href='campanha.html';}));
+   bar.append(status);
  }
  function campaigns(){try{const data=JSON.parse(RPGStorage.getItem('rpg_campanhas_v1')||'[]');return Array.isArray(data)?data:[];}catch(_){return [];}}
  function addFolder(parent,label){const folder=make('details');const summary=make('summary',label);summary.style.cssText='cursor:pointer;padding:8px;font-weight:600';folder.append(summary);const children=make('div');children.style.cssText='padding-left:16px;display:grid;gap:6px';folder.append(children);parent.append(folder);return children;}
@@ -38,10 +43,12 @@
    picker.showModal();
  }
  async function loadScene(nextId,nextMode,fromPicker=false){
-   if(busy)return;busy=true;save.disabled=true;
+   if(busy)return;
+   if(fromPicker){await flushAutosave();if(dirty){alert('Não foi possível salvar o combate atual. Tente novamente antes de trocar de cenário.');return;}}
+   busy=true;ready=false;save.disabled=true;
    try{
-     const state=await store(nextId+(nextMode==='prepare'?':template':':run'))||(nextMode==='run'?await store(nextId+':template'):null);
-     if(!state&&nextMode==='run'){alert('Este cenário ainda não foi salvo no Gestor de Campanhas.');return;}
+     const state=nextId?(nextMode==='prepare'?await store(nextId+':prepare-auto')||await store(nextId+':template'):await store(nextId+':run')||await store(nextId+':template')):await store(freeKey);
+     if(!state&&nextId&&nextMode==='run'){alert('Este cenário ainda não foi salvo no Gestor de Campanhas.');return;}
      if(fromPicker&&state){
        const previous=await map.snapshot();
        try{resetCombat();map.setPreparation?.(nextMode==='prepare');map.restore(state);}
@@ -50,11 +57,29 @@
      id=nextId;mode=nextMode;map.setPreparation?.(mode==='prepare');
      const f=el('freePlacement');if(mode==='prepare'&&f){f.checked=true;f.dispatchEvent(new Event('change'));}
      if(fromPicker){const url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.set('mode',mode);history.replaceState(null,'',url);picker.close();}
-     changed=false;save.textContent='Salvar cenário';updateBar();
+     changed=false;dirty=false;const baseline=await map.snapshot();lastSignature=signature(baseline);lastBlob=baseline.image?.blob||null;status.textContent=state?'✓ Último estado recuperado':'Autosave ativo';save.textContent='Salvar cenário';updateBar();
    }catch(e){alert('Falha ao carregar cenário: '+e.message);}
-   finally{busy=false;save.disabled=false;}
+   finally{busy=false;save.disabled=false;ready=true;}
  }
+ function schedule(){if(!ready)return;dirty=true;revision++;if(!timer&&!writing)timer=setTimeout(()=>{timer=null;void flushAutosave();},1500);}
+ async function flushAutosave(){
+   if(timer){clearTimeout(timer);timer=null;}if(writing){await writing;if(dirty&&ready&&!busy)return flushAutosave();return;}
+   if(!ready||busy||!dirty)return;
+   const version=revision,key=autosaveKey();status.textContent='Salvando progresso…';
+   writing=(async()=>{try{const state=await map.snapshot(),sig=signature(state),blob=state.image?.blob||null;
+     if(sig!==lastSignature||blob!==lastBlob){await store(key,state);lastSignature=sig;lastBlob=blob;}
+     if(version===revision)dirty=false;status.textContent='✓ Autosave '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+   }catch(e){status.textContent='Falha no autosave — estado mantido nesta aba';console.warn(e);}
+   finally{writing=null;if(version!==revision&&dirty&&!timer)timer=setTimeout(()=>{timer=null;void flushAutosave();},1500);}})();await writing;
+ }
+ const observer=new MutationObserver(schedule);observer.observe(map.svg,{subtree:true,childList:true,attributes:true,attributeFilter:['d','transform','href','fill','opacity','display','points','width','height']});
+ for(const event of ['rpg-combat-state-change','advanced-map-tokens','advanced-movement-change'])window.addEventListener(event,schedule);
+ document.addEventListener('change',e=>{if(e.target.closest('#mapViewport')||e.target.id==='freePlacement')schedule();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)void flushAutosave();});
+ window.addEventListener('pagehide',()=>{void flushAutosave();});
+ window.addEventListener('beforeunload',e=>{if(dirty||writing){void flushAutosave();e.preventDefault();e.returnValue='';}});
+ window.RPGSceneAutosave={flush:flushAutosave,get ready(){return ready;},get dirty(){return dirty;},key:autosaveKey};
  header?.addEventListener('click',openPicker);el('scenePickerClose')?.addEventListener('click',()=>picker.close());
- map.svg.addEventListener('pointerup',()=>{if(mode==='prepare'){changed=true;save.textContent='Salvar cenário';}});
- updateBar();if(id)void loadScene(id,mode);
+ map.svg.addEventListener('pointerup',()=>{schedule();if(mode==='prepare'){changed=true;save.textContent='Salvar cenário';}});
+ updateBar();void loadScene(id,mode);
 })();

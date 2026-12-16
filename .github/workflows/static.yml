@@ -23,6 +23,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Gate deployment on syntax and regression checks
+        run: |
+          find js -type f -name '*.js' -print0 | xargs -0 -n 1 node --check
+          node --test tests/*.test.cjs
+      - name: Install browser test dependency
+        run: npm install --no-save --no-package-lock playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Gate deployment on browser integration
+        run: |
+          node tests/browser-storage.e2e.cjs
+          node tests/browser-home.e2e.cjs
+      - name: Remove test-only dependency directory before publication
+        run: rm -rf node_modules
       - name: Generate offline release manifest
         run: node scripts/build-offline.cjs
       - name: Setup Pages

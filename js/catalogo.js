@@ -47,7 +47,7 @@
   }
 
   function writeLocal(key, value) {
-    RPGStorage.setItem(key, JSON.stringify(value));
+    return RPGStorage.setItem(key, JSON.stringify(value));
   }
 
   function unwrapCollection(data, collectionKey = '') {
@@ -60,12 +60,12 @@
     return [];
   }
 
-  async function readBase(url, collectionKey = '') {
-    const response = await fetch(url, { cache: 'no-cache' });
-    if (!response.ok) throw new Error(`Falha ao carregar catálogo (${response.status}).`);
-    const data = await response.json();
-    return unwrapCollection(data, collectionKey);
+  const staticCache=new Map();
+  function readStatic(url){
+    if(!staticCache.has(url)){const task=fetch(url,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Falha ao carregar catálogo ('+r.status+').');return r.json();}).catch(e=>{staticCache.delete(url);throw e;});staticCache.set(url,task);}
+    return staticCache.get(url);
   }
+  async function readBase(url,collectionKey=''){return unwrapCollection(await readStatic(url),collectionKey);}
 
   function mergeCatalog(base, custom) {
     const map = new Map();
@@ -101,7 +101,7 @@
   }
 
   async function getMagias() {
-    const [base, custom, geometry, texts, fields] = await Promise.all([readBase(spellUrl, 'spells'), Promise.resolve(readLocal(SPELL_KEY)), fetch(geometryUrl,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Geometria indisponível');return r.json();}).catch(e=>{console.warn(e);return {entries:{}};}), fetch(textUrl,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Auditoria textual indisponível');return r.json();}).catch(e=>{console.warn(e);return {corrections:{},audit:{}};}),fetch(fieldUrl,{cache:'no-cache'}).then(r=>r.ok?r.json():{entries:{}}).catch(()=>({entries:{}}))]);
+    const [base, custom, geometry, texts, fields] = await Promise.all([readBase(spellUrl, 'spells'), Promise.resolve(readLocal(SPELL_KEY)), readStatic(geometryUrl).catch(e=>{console.warn(e);return {entries:{}};}), readStatic(textUrl).catch(e=>{console.warn(e);return {corrections:{},audit:{}};}),readStatic(fieldUrl).catch(()=>({entries:{}}))]);
     const migrated=base.map(entry=>{
       const g=geometry.entries?.[entry.id];
       const text=texts.corrections?.[entry.id]||{};
@@ -120,7 +120,7 @@
       .sort((a,b) => (a.plural || a.label).localeCompare((b.plural || b.label), 'pt-BR'));
   }
 
-  function saveCustom(key, prefix, entry) {
+  async function saveCustom(key, prefix, entry) {
     const list = readLocal(key);
     const now = new Date().toISOString();
     const normalized = clone(entry);
@@ -132,7 +132,7 @@
     const index = list.findIndex(item => item.id === normalized.id);
     if (index >= 0) list[index] = normalized;
     else list.push(normalized);
-    writeLocal(key, list);
+    await writeLocal(key, list);
     return clone(normalized);
   }
 
@@ -144,11 +144,11 @@
     return saveCustom(key, prefix, normalized);
   }
 
-  function removeCustom(key, id) {
+  async function removeCustom(key, id) {
     const list = readLocal(key);
     const next = list.filter(item => item.id !== id);
     if (next.length === list.length) return false;
-    writeLocal(key, next);
+    await writeLocal(key, next);
     return true;
   }
 
@@ -296,7 +296,7 @@
       }
     });
 
-    writeLocal(SPELL_KEY, list);
+    await writeLocal(SPELL_KEY, list);
     return { imported, updated, total: incoming.length };
   }
 

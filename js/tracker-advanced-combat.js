@@ -243,6 +243,8 @@
     if(el('reportModal').open)el('reportModal').close();
     el('freePlacement').checked=false;updateOverride();oldReset();
   };
-  window.AdvancedCombat={movementSnapshot:()=>[...spent],restoreMovement(entries){spent.clear();for(const [k,v] of entries||[])spent.set(k,v);consumeBatch([]);},speed,maxSpeed,remaining,canMove,consume,consumeBatch,fmt,action,chooseAction,recordAction,sizeName,sizeWidth,isFree:()=>override};
+  function snapshotSession(){return structuredClone({participants:[...participants],spent:[...spent],actions:[...actions],events,override});}
+ function restoreSession(value){for(const [target,rows] of [[participants,value?.participants],[spent,value?.spent],[actions,value?.actions]]){target.clear();for(const row of Array.isArray(rows)?rows:[]){if(Array.isArray(row)&&row.length===2)target.set(row[0],row[1]);}}events.splice(0,events.length,...(Array.isArray(value?.events)?value.events:[]));if(value?.override!==undefined){el('freePlacement').checked=!!value.override;updateOverride();}sync();consumeBatch([]);}
+ window.AdvancedCombat={snapshotSession,restoreSession,movementSnapshot:()=>[...spent],restoreMovement(entries){spent.clear();for(const [k,v] of entries||[])spent.set(k,v);consumeBatch([]);},speed,maxSpeed,remaining,canMove,consume,consumeBatch,fmt,action,chooseAction,recordAction,sizeName,sizeWidth,isFree:()=>override};
   sync();
 })();
