@@ -220,6 +220,30 @@
 
         <div class="changelog" id="changelog" tabindex="0" role="region" aria-label="Histórico de atualizações com rolagem">
 
+          <!-- UPDATE v2.1 -->
+          <div class="changelog-item" data-type="new">
+            <div class="changelog-header" onclick="toggleLog(this)">
+              <span class="changelog-version">v2.1</span>
+              <span class="changelog-date">16 Dez 2026</span>
+              <span class="changelog-title">Gestor de Campanhas, NPCs, Eventos &amp; IndexedDB</span>
+              <span class="changelog-badge badge-new">Nova</span>
+              <i class="ti ti-chevron-down changelog-chevron"></i>
+            </div>
+            <div class="changelog-body">
+              <ul class="change-list">
+                <li><strong>Gestor de Campanhas ampliado</strong> — Sessões, Atlas Mundial, Diário, Quests, Eventos, NPCs e Grupos e Bestiário reunidos na campanha; resumo mantido nos dados gerais, sem ocupar uma aba.</li>
+                <li><strong>Editor de capítulos</strong> — Formatação de texto, tabelas, histórico de edição, referências clicáveis e identificação automática de NPCs citados pelo nome.</li>
+                <li><strong>NPCs e lojas</strong> — Fichas vinculadas, localização, grupos, profissões e estoque de mercadorias. Compras atualizam moedas, inventário e estoque na mesma transação.</li>
+                <li><strong>Quests e Eventos</strong> — Missões hierárquicas, objetivos, recompensas, status e rumores opcionais, com vínculos a fichas de monstros e ao bestiário.</li>
+                <li><strong>Importação parcial</strong> — Adicione capítulos ou seções, substitua o texto de uma sessão mantendo cenários, ou importe apenas NPCs, fichas, quests e eventos. Cadastros existentes são reaproveitados.</li>
+                <li><strong>Backup completo em ZIP</strong> — Campanha, fichas vinculadas, imagens e estados dos cenários; diagnóstico de referências ausentes, reaproveitamento de fichas e mensagens de importação mais claras.</li>
+                <li><strong>Armazenamento IndexedDB</strong> — Migração automática dos dados anteriores de fichas, campanhas, pastas e catálogos personalizados, com confirmação transacional antes de liberar as cópias antigas.</li>
+                <li><strong>Sincronização entre abas</strong> — Conciliação de edições compatíveis e consumo transacional de espaços de magia e usos de habilidades, sem recarregamento obrigatório em conflitos comuns. A projeção local do mapa permanece independente.</li>
+                <li><strong>Testes e estabilidade</strong> — 130 testes automatizados aprovados e integração em Chromium cobrindo importação parcial, migração, sincronização, conjuração e transmissão local.</li>
+              </ul>
+            </div>
+          </div>
+
           <!-- UPDATE v2.0 -->
           <div class="changelog-item" data-type="new">
             <div class="changelog-header" onclick="toggleLog(this)">

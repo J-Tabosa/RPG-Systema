@@ -242,13 +242,18 @@ A interface foi construída com foco em uma identidade visual inspirada em RPGs 
 
 O projeto está em desenvolvimento ativo.
 
-O changelog da aplicação registra atualmente a versão **v1.9**, incluindo melhorias como:
+O changelog da aplicação registra atualmente a versão **v2.1 (16/12/2026)**, com foco na evolução do Gestor de Campanhas:
 
-- Reordenação dinâmica de componentes das fichas
-- Organização de magias por pastas
-- Imagens para criaturas da Monstropédia
-- Melhorias de interface
-- Correções no Gerador, Gestor de Conteúdo e sistema de Campanhas
+- Editor de capítulos com referências a NPCs e fichas, Atlas, Diário, Quests, Eventos, NPCs e Grupos, lojas e Bestiário.
+- Importação parcial de capítulos e registros com reaproveitamento de IDs e preservação dos cenários.
+- Backup ZIP completo com fichas, mapas, imagens e estados de cenário.
+- Migração automática do armazenamento legado para IndexedDB; preferências visuais continuam no localStorage.
+- Sincronização entre abas com conciliação de edições compatíveis e consumo transacional de recursos de combate.
+- Testes de regressão e integração no Chromium, incluindo transmissão local do mapa.
+
+Consulte o [changelog](CHANGELOG.md) e a [documentação da importação parcial](docs/campaign-partial-import.md).
+
+Os dados continuam locais ao perfil do navegador. Exporte backups regularmente; a migração não oferece sincronização em nuvem.
 
 ---
 
