@@ -1,12 +1,12 @@
 // ── THEME ─────────────────────────────────────────────────────────────────────
-let dark = localStorage.getItem('rpg_theme') !== 'light';
+let dark = RPGStorage.getItem('rpg_theme') !== 'light';
 function applyTheme(){ 
   const body = document.body;
   const themeBtn = document.getElementById('themeBtn');
   if(body) body.classList.toggle('light', !dark); 
   if(themeBtn) themeBtn.textContent = dark ? '☀' : '🌙'; 
 }
-function toggleTheme(){ dark = !dark; localStorage.setItem('rpg_theme', dark ? 'dark' : 'light'); applyTheme(); }
+function toggleTheme(){ dark = !dark; RPGStorage.setItem('rpg_theme', dark ? 'dark' : 'light'); applyTheme(); }
 applyTheme();
 
 // ── MOBILE MENU ───────────────────────────────────────────────────────────────
@@ -129,18 +129,18 @@ async function inicializar(){
 
 function carregarPastas(){
   try {
-    const pastasSalvas = localStorage.getItem(SK_PASTAS);
+    const pastasSalvas = RPGStorage.getItem(SK_PASTAS);
     if(pastasSalvas) {
       pastas = JSON.parse(pastasSalvas);
     } else {
       pastas = [{ id: 'base', nome: 'Base' }];
-      localStorage.setItem(SK_PASTAS, JSON.stringify(pastas));
+      RPGStorage.setItem(SK_PASTAS, JSON.stringify(pastas));
     }
   } catch(e) {
     pastas = [{ id: 'base', nome: 'Base' }];
   }
   pastas=RPGMonsterCollections.ensureFolders(pastas);
-  try{localStorage.setItem(SK_PASTAS,JSON.stringify(pastas));}catch(e){console.warn('Não foi possível persistir as pastas.',e);}
+  try{RPGStorage.setItem(SK_PASTAS,JSON.stringify(pastas));}catch(e){console.warn('Não foi possível persistir as pastas.',e);}
   if(!pastas.some(p => p.id === pastaAtiva)) {
     pastaAtiva = pastas[0].id;
   }
@@ -174,7 +174,7 @@ function confirmarCriarPasta(){
   }
   
   pastas.push({ id, nome });
-  localStorage.setItem(SK_PASTAS, JSON.stringify(pastas));
+  RPGStorage.setItem(SK_PASTAS, JSON.stringify(pastas));
   
   pastaAtiva = id; 
   fecharModalPasta();
@@ -206,7 +206,7 @@ function selecionarPasta(id){
 
 async function carregarMonstros(){
   try {
-    let todasFichas = JSON.parse(localStorage.getItem(SK_FICHAS)) || [];
+    let todasFichas = JSON.parse(RPGStorage.getItem(SK_FICHAS)) || [];
     
     if (todasFichas.length === 0) {
       try {
@@ -219,7 +219,7 @@ async function carregarMonstros(){
               m.folder = m.folder || 'base';
               todasFichas.push(m);
             });
-            localStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
+            RPGStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
           }
         }
       } catch (err) {
@@ -239,14 +239,14 @@ async function carregarMonstros(){
 
 function salvarListaCompletaNoStorage(novaFicha, silencioso = false){
   try {
-    const todasFichas = JSON.parse(localStorage.getItem(SK_FICHAS)) || [];
+    const todasFichas = JSON.parse(RPGStorage.getItem(SK_FICHAS)) || [];
     const idx = todasFichas.findIndex(f => f.id === novaFicha.id);
     if(idx > -1) {
       todasFichas[idx] = novaFicha;
     } else {
       todasFichas.push(novaFicha);
     }
-    localStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
+    RPGStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
     carregarMonstros().then(() => {
       renderizarListaMonstros();
     });
@@ -259,9 +259,9 @@ function salvarListaCompletaNoStorage(novaFicha, silencioso = false){
 async function excluirMonstro(id){
   if(!confirm("Tem certeza que deseja apagar este monstro do bestiário?")) return;
   try {
-    let todasFichas = JSON.parse(localStorage.getItem(SK_FICHAS)) || [];
+    let todasFichas = JSON.parse(RPGStorage.getItem(SK_FICHAS)) || [];
     todasFichas = todasFichas.filter(f => f.id !== id);
-    localStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
+    RPGStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
     
     await deleteImageFromDB(id);
     await deleteImageFromDB(id + '_full');
@@ -564,7 +564,7 @@ function importarMonstroJSON(event) {
         const counts=RPGMonsterCollections.validate(dados);
         const localized=dados.localization?.locale==='pt-BR'&&[1,2].includes(dados.localization?.version);
         if(!confirm(localized?'Importar '+dados.monstros.length+' criaturas e atualizar nomes e campos traduzidos ainda iguais aos originais? Personalizações, imagens e estatísticas serão preservadas.':'Importar '+dados.monstros.length+' criaturas das coleções locais? Fichas existentes com o mesmo ID serão preservadas.'))return;
-        const result=RPGMonsterCollections.importLocal(dados);
+        const result=await RPGMonsterCollections.importLocal(dados);
         pastas=result.folders;
         pastaAtiva=Object.keys(counts)[0]||'base';
         await carregarMonstros();renderizarPastas();await renderizarListaMonstros();
@@ -573,7 +573,7 @@ function importarMonstroJSON(event) {
       
       if (dados && dados.monstros && Array.isArray(dados.monstros)) {
         let importadosContador = 0;
-        const todasFichas = JSON.parse(localStorage.getItem(SK_FICHAS)) || [];
+        const todasFichas = JSON.parse(RPGStorage.getItem(SK_FICHAS)) || [];
         
         for (const m of dados.monstros) {
           const novoId = m.id || uid();
@@ -603,7 +603,7 @@ function importarMonstroJSON(event) {
           importadosContador++;
         }
 
-        localStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
+        RPGStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
         
         await carregarMonstros();
         renderizarPastas();

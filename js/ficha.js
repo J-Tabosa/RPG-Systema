@@ -100,14 +100,14 @@ async function deleteImageFromDB(id) {
 
 // ── STORAGE ───────────────────────────────────────────────────────────────────
 function load() {
-  try { return JSON.parse(localStorage.getItem(SK)) || []; } catch (e) { return []; }
+  try { return JSON.parse(RPGStorage.getItem(SK)) || []; } catch (e) { return []; }
 }
 function save(arr) {
-  localStorage.setItem(SK, JSON.stringify(arr));
+  RPGStorage.setItem(SK, JSON.stringify(arr));
 }
 function loadCustom() {
   try {
-    return JSON.parse(localStorage.getItem(SK_CUSTOM)) || { racas: [], classes: [], profissoes: [], personalidades: [], estilos: [] };
+    return JSON.parse(RPGStorage.getItem(SK_CUSTOM)) || { racas: [], classes: [], profissoes: [], personalidades: [], estilos: [] };
   } catch (e) {
     return { racas: [], classes: [], profissoes: [], personalidades: [], estilos: [] };
   }
@@ -125,7 +125,7 @@ let presetModalTargetFichaId = null;
 let openSpellFolders = { 0: true, 1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: true, 9: true };
 
 // ── THEME (global claro/escuro) ───────────────────────────────────────────────
-let dark = localStorage.getItem("rpg_theme") !== "light";
+let dark = RPGStorage.getItem("rpg_theme") !== "light";
 function applyGlobalTheme() {
   document.body.classList.toggle("light", !dark);
   document.getElementById("optDark").classList.toggle("active", dark);
@@ -133,7 +133,7 @@ function applyGlobalTheme() {
 }
 function setTheme(t) {
   dark = t === "dark";
-  localStorage.setItem("rpg_theme", t);
+  RPGStorage.setItem("rpg_theme", t);
   applyGlobalTheme();
   applyFichaColors();
 }
@@ -186,7 +186,7 @@ function getFilteredCat(cat, presetId) {
   if (!presetId || presetId === "default") return DB[cat];
 
   let presets = [];
-  try { presets = JSON.parse(localStorage.getItem(SK_PRESETS)) || []; } catch (e) {}
+  try { presets = JSON.parse(RPGStorage.getItem(SK_PRESETS)) || []; } catch (e) {}
 
   const currentPreset = presets.find((p) => p.id === presetId);
   if (currentPreset && currentPreset.blocked && currentPreset.blocked[cat]) {
@@ -213,7 +213,7 @@ function openPresetModalForEdit(fichaId) {
 
 function populatePresetSelect(selectedId) {
   let listaPresets = [];
-  try { listaPresets = JSON.parse(localStorage.getItem(SK_PRESETS)) || []; } catch (e) {}
+  try { listaPresets = JSON.parse(RPGStorage.getItem(SK_PRESETS)) || []; } catch (e) {}
 
   const html =
     `<option value="default">Padrão (Todo Conteúdo)</option>` +

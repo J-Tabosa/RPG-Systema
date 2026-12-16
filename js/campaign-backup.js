@@ -53,7 +53,7 @@ if(typeof module!=='undefined'&&module.exports){module.exports={refs,sheetRefere
 const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true}),ZIP=root.RPGBackupZip,sec=root.RPGSecurity;
 const MIME=/^image\/(png|jpeg|webp|gif|bmp|avif)$/i;
 let busy=false;
-function readArray(key){const data=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(data))throw Error('Armazenamento inválido: '+key);return data;}
+function readArray(key){const data=JSON.parse((globalThis.RPGStorage||localStorage).getItem(key)||'[]');if(!Array.isArray(data))throw Error('Armazenamento inválido: '+key);return data;}
 function fresh(){return 'backup_'+crypto.randomUUID().replaceAll('-','');}
 function openScenes(){return new Promise((res,rej)=>{const r=indexedDB.open('rpg_scenarios',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('scenes'))r.result.createObjectStore('scenes');};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function get(dbFn,store,key){const db=await dbFn();try{return await new Promise((res,rej)=>{const t=db.transaction(store,'readonly'),r=t.objectStore(store).get(key);t.oncomplete=()=>res(r.result);t.onerror=t.onabort=()=>rej(t.error||Error('Falha ao ler banco local.'));});}finally{db.close();}}
@@ -157,10 +157,10 @@ async function importComplete(file){
  if(!confirm('Importar uma cópia de '+campaign.nome+' com '+newSheets.length+' ficha(s) nova(s), '+reused.size+' reutilizada(s) e '+states.length+' estados de cenário? Nenhum registro atual será sobrescrito.'+(unresolved.length?'\nAtenção: '+unresolved.length+' ficha(s) continuam ausentes.':'')))return;
  const folderMap=new Map(),newFolders=[...oldFolders];for(const f of newSheets){const previous=f.id;f.id=ids.get(previous);if(f.type==='monster'){const key=f.folder||'base';if(!folderMap.has(key)){const id=fresh(),label=arr(m.folders).find(v=>v.key===key)?.nome||key;folderMap.set(key,id);newFolders.push({id,nome:campaign.nome+' · '+label});}f.folder=folderMap.get(key);}}
  const sceneRows=states.map(v=>[newScenes.get(v.id)+':'+v.mode,v.state]);
- const updates=[[SK_FICHAS,JSON.stringify([...oldSheets,...newSheets])],['rpg_monstros_pastas',JSON.stringify(newFolders)],[SK_CAMPO_CAMPANHAS,JSON.stringify([...oldCampaigns,campaign])]],previous=updates.map(([k])=>[k,localStorage.getItem(k)]);let imagesDone=false,scenesDone=false,storageDone=[];
+ const updates=[[SK_FICHAS,JSON.stringify([...oldSheets,...newSheets])],['rpg_monstros_pastas',JSON.stringify(newFolders)],[SK_CAMPO_CAMPANHAS,JSON.stringify([...oldCampaigns,campaign])]],previous=updates.map(([k])=>[k,(globalThis.RPGStorage||localStorage).getItem(k)]);let imagesDone=false,scenesDone=false,storageDone=[];
  try{await batch(openImagesDB,STORE_NAME,photos);imagesDone=true;await batch(openScenes,'scenes',sceneRows);scenesDone=true;
- for(const [k,v] of updates){if(localStorage.getItem(k)===v)continue;localStorage.setItem(k,v);storageDone.push(k);}
- }catch(e){for(const [k,v] of previous)if(storageDone.includes(k)){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}if(scenesDone)await batch(openScenes,'scenes',sceneRows,true);if(imagesDone)await batch(openImagesDB,STORE_NAME,photos,true);throw e;}
+ if(globalThis.RPGStorage){await RPGStorage.commit(updates,previous);}else{for(const [k,v] of updates){if((globalThis.RPGStorage||localStorage).getItem(k)===v)continue;(globalThis.RPGStorage||localStorage).setItem(k,v);storageDone.push(k);}}
+ }catch(e){for(const [k,v] of previous)if(storageDone.includes(k)){if(v===null)(globalThis.RPGStorage||localStorage).removeItem(k);else (globalThis.RPGStorage||localStorage).setItem(k,v);}if(scenesDone)await batch(openScenes,'scenes',sceneRows,true);if(imagesDone)await batch(openImagesDB,STORE_NAME,photos,true);throw e;}
  campanhas=[...oldCampaigns,campaign];toast('Campanha completa importada com sucesso!');renderHubCampanhas();
  }catch(e){console.error(e);alert('Falha ao importar backup: '+e.message+((e.name==='QuotaExceededError'||/quota/i.test(e.message))?'\nO navegador está sem espaço no armazenamento local. Tente reutilizar as fichas existentes. Se já fez isso, exporte seus dados antes de remover fichas ou campanhas desnecessárias. Nenhum dado original foi substituído.':''));}finally{busy=false;}
 }

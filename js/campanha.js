@@ -150,7 +150,7 @@ async function deleteImageFromDB(id) {
 }
 
 // ── CONTROLE E DROPDOWN DE TEMA IGUAL À FICHA ────────────────────────────────
-let dark = localStorage.getItem("rpg_theme") !== "light";
+let dark = RPGStorage.getItem("rpg_theme") !== "light";
 let themeMenuOpen = false;
 
 function applyGlobalTheme() {
@@ -163,7 +163,7 @@ function applyGlobalTheme() {
 
 function setTheme(t) {
   dark = t === "dark";
-  localStorage.setItem("rpg_theme", t);
+  RPGStorage.setItem("rpg_theme", t);
   applyGlobalTheme();
   applyCampanhaColors();
 }
@@ -431,17 +431,17 @@ function uid() {
 }
 function loadCampanhas() {
   try {
-    return JSON.parse(localStorage.getItem(SK_CAMPO_CAMPANHAS)) || [];
+    return JSON.parse(RPGStorage.getItem(SK_CAMPO_CAMPANHAS)) || [];
   } catch (e) {
     return [];
   }
 }
 function saveCampanhas() {
-  localStorage.setItem(SK_CAMPO_CAMPANHAS, JSON.stringify(campanhas));
+  RPGStorage.setItem(SK_CAMPO_CAMPANHAS, JSON.stringify(campanhas));
 }
 function getFichasGerais() {
   try {
-    return JSON.parse(localStorage.getItem(SK_FICHAS)) || [];
+    return JSON.parse(RPGStorage.getItem(SK_FICHAS)) || [];
   } catch (e) {
     return [];
   }
@@ -547,7 +547,7 @@ async function importarCampanhaJSON(e) {
       }
 
       campanhas.push(data);
-      try{saveCampanhas();}catch(err){campanhas.pop();throw err;}
+      try{saveCampanhas();await RPGStorage.flush();}catch(err){campanhas.pop();throw err;}
       toast("Campanha importada com sucesso!");
       renderHubCampanhas();
     } catch (err) {
@@ -1760,7 +1760,7 @@ function renderThreatPicker(folderName){
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const button=(label,fn,cls='btn sm')=>{const n=el('button',cls,label);n.type='button';n.addEventListener('click',fn);return n;};
   const fichas=getFichasGerais();
-  let pastas=[];try{const p=JSON.parse(localStorage.getItem('rpg_monstros_pastas')||'[]');if(Array.isArray(p))pastas=p.filter(v=>v&&typeof v.id==='string'&&typeof v.nome==='string');}catch(_){}
+  let pastas=[];try{const p=JSON.parse(RPGStorage.getItem('rpg_monstros_pastas')||'[]');if(Array.isArray(p))pastas=p.filter(v=>v&&typeof v.id==='string'&&typeof v.nome==='string');}catch(_){}
   if(window.RPGMonsterCollections)pastas=window.RPGMonsterCollections.ensureFolders(pastas);
   const all=threatFolders(fichas,pastas);
   const controls=el('div','threat-picker-controls'),back=button(folderName?'← Voltar para pastas':'← Voltar',folderName?showMonstrosFoldersCamp:renderImportSelecaoCamp);
@@ -1883,11 +1883,9 @@ function fecharModal(id) {
 }
 
 // ── INITIALIZATION ────────────────────────────────────────────────────────────
-document.addEventListener("DOMContentLoaded", () => {
-  initCampanhas();
-});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initCampanhas,{once:true});else window.addEventListener("rpg-storage-loaded",initCampanhas,{once:true});
 
 function sessaoCenariosAtual(){return getCampanhaAtiva()?.sessoes.find(x=>x.id===sessaoAtivaId);}
-function criarCenarioSessao(){const s=sessaoCenariosAtual();if(!s)return;const nome=prompt("Nome do cenário:");if(!nome?.trim())return;(s.cenarios||=[]).push({id:uid(),nome:nome.trim()});saveCampanhas();abrirCenarioSessao(s.cenarios.length-1,"prepare");}
+async function criarCenarioSessao(){const s=sessaoCenariosAtual();if(!s)return;const nome=prompt("Nome do cenário:");if(!nome?.trim())return;(s.cenarios||=[]).push({id:uid(),nome:nome.trim()});saveCampanhas();await RPGStorage.flush();abrirCenarioSessao(s.cenarios.length-1,"prepare");}
 function abrirCenarioSessao(i,mode){const scene=sessaoCenariosAtual()?.cenarios?.[i];if(scene)location.href="tracker-advanced.html?"+new URLSearchParams({scene:scene.id,mode});}
 function excluirCenarioSessao(i){const s=sessaoCenariosAtual();if(!s||!confirm("Excluir este cenário da sessão?"))return;s.cenarios.splice(i,1);saveCampanhas();selecionarSessao(sessaoAtivaId);}

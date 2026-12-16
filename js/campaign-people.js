@@ -133,14 +133,14 @@ function sellItem(c,npcId,index,expected,onSale){
   try{planSale(c,getFichasGerais(),npcId,index,buyer.value,quantity.value,expected);error.textContent='';submit.disabled=false;}catch(e){error.textContent=buyer.value?e.message:players.length?'Selecione o comprador.':'Nenhum jogador vinculado à campanha.';submit.disabled=true;}
  }
  buyer.addEventListener('change',preview);quantity.addEventListener('input',preview);
- form.addEventListener('submit',e=>{e.preventDefault();submit.disabled=true;try{
+ form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;try{
    if(getCampanhaAtiva()!==c)throw Error('A campanha foi alterada.');
-   const oldCampaigns=localStorage.getItem(SK_CAMPO_CAMPANHAS),oldSheets=localStorage.getItem(SK_FICHAS);
+   const oldCampaigns=(globalThis.RPGStorage||localStorage).getItem(SK_CAMPO_CAMPANHAS),oldSheets=(globalThis.RPGStorage||localStorage).getItem(SK_FICHAS);
    const stored=JSON.parse(oldCampaigns||'[]'),fichas=JSON.parse(oldSheets||'[]'),fresh=stored.find(v=>v.id===c.id);
    if(!fresh||JSON.stringify(fresh)!==JSON.stringify(c))throw Error('A campanha mudou em outra aba. Atualize a página antes de vender.');
    const sale=planSale(fresh,fichas,npcId,index,buyer.value,quantity.value,expected);
    const next=stored.map(v=>v.id===c.id?{...v,worldbook:sale.worldbook}:v);
-   commitSaleStorage(localStorage,SK_CAMPO_CAMPANHAS,SK_FICHAS,oldCampaigns,oldSheets,next,sale.fichas);
+   if(globalThis.RPGStorage)await RPGStorage.commit([[SK_CAMPO_CAMPANHAS,JSON.stringify(next)],[SK_FICHAS,JSON.stringify(sale.fichas)]],[[SK_CAMPO_CAMPANHAS,oldCampaigns],[SK_FICHAS,oldSheets]]);else commitSaleStorage(localStorage,SK_CAMPO_CAMPANHAS,SK_FICHAS,oldCampaigns,oldSheets,next,sale.fichas);
    c.worldbook=sale.worldbook;
    campanhas=next.map(v=>v.id===c.id?c:v);
    d.close();toast(sale.count+' × '+sale.item+' vendido(s) a '+sale.buyer+' por '+sale.total.toLocaleString('pt-BR')+' '+sale.unit+'.');
