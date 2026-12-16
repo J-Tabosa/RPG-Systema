@@ -13,7 +13,7 @@
   gap:28px;
   align-items:center;
   background:
-    radial-gradient(circle at 85% 20%,rgba(200,168,107,.13),transparent 34%),
+    radial-gradient(circle at 85% 20%,rgba(var(--ui-glow-rgb, 200,168,107),.13),transparent 34%),
     linear-gradient(135deg,var(--card),var(--surface));
   border:1px solid var(--border);
   border-radius:12px;
@@ -219,7 +219,7 @@ body.light .hero-stat{background:rgba(255,255,255,.25)}
 
 .master-toggle input:checked + .toggle-track{
   border-color:var(--gold);
-  background:rgba(200,168,107,.16);
+  background:rgba(var(--ui-glow-rgb, 200,168,107),.16);
 }
 
 .master-toggle input:checked + .toggle-track .toggle-knob{
@@ -518,7 +518,7 @@ body.master-mode .master-preview{display:block}
   margin:4px 0 18px;
   padding:12px 15px;
   border-left:2px solid var(--gold);
-  background:rgba(200,168,107,.06);
+  background:rgba(var(--ui-glow-rgb, 200,168,107),.06);
   color:var(--gold2);
   font-size:16px;
   font-style:italic;
