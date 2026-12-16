@@ -17,6 +17,31 @@ const server=http.createServer((req,res)=>{const name=path.resolve(root,'.'+deco
  await page.locator('input[type=file][accept*=".zip"]').setInputFiles({name:'teste.zip',mimeType:'application/zip',buffer:Buffer.from(bytes)});
  await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1')||'[]').length===2);await page.evaluate(()=>RPGStorage.flush());
  await open('campanha');const after=await page.evaluate(()=>{const c=JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[1],s=JSON.parse(RPGStorage.getItem('rpg_fichas_v1'));return {campaign:c.nome,links:[c.sessoes[0].monstrosVinculados[0],c.worldbook.quests[0].monstrosVinculados[0],c.worldbook.eventos[0].monstrosVinculados[0]],sheet:s[0].id};});assert.equal(after.campaign,'Campanha de importação');assert.ok(after.links.every(id=>id===after.sheet));
+
+ // Import just one chapter using the actual dialog, reusing an existing monster.
+ const importedCampaign=await page.evaluate(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[1].id);
+ await page.evaluate(id=>abrirCampanha(id),importedCampaign);
+ await page.evaluate(async()=>{const pack={format:'RPG-Systema-chapter',version:1,sessoes:[{id:'partial_2',titulo:'Capítulo II',texto:'<h2>Ato I</h2><p><span data-rpg-ref="npc:merchant">Sephiro</span></p>',monstrosVinculados:['alias_monster']}],fichas:[{id:'alias_monster',name:'Fera de teste',type:'monster',attrs:[],combat:[]}],npcs:[{id:'merchant',nome:'Sephiro',tipo:'NPC',local:'Beliham'}]};await CampaignPartial.open(new File([JSON.stringify(pack)],'chapter.json',{type:'application/json'}));});
+ await page.locator('dialog[open]').getByRole('button',{name:'Importar',exact:true}).click();
+ await page.waitForFunction(id=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1')).find(c=>c.id===id)?.sessoes.length===2,importedCampaign);await page.evaluate(()=>RPGStorage.flush());
+ const partial=await page.evaluate(id=>{const c=JSON.parse(RPGStorage.getItem('rpg_campanhas_v1')).find(c=>c.id===id);return {sessions:c.sessoes.length,npcs:c.worldbook.npcs.length,link:c.sessoes[1].monstrosVinculados[0],sheets:JSON.parse(RPGStorage.getItem('rpg_fichas_v1')).length};},importedCampaign);assert.deepEqual(partial,{sessions:2,npcs:1,link:after.sheet,sheets:1});
+ await open('ficha');
+ await page.evaluate(async()=>{const f=newFichaObj('Mago de sincronização');f.id='sync_hero';f.spellSlots[0]={level:1,total:3,used:0};f.spells=[{name:'Míssil Mágico',level:1,desc:'Teste',cast:'1 ação',range:'36 m',duration:'Instantânea'}];const key='rpg_fichas_v1',all=JSON.parse(RPGStorage.getItem(key));all.push(f);await RPGStorage.setItem(key,JSON.stringify(all));});
+ await open('tracker-advanced');await page.evaluate(()=>{importFicha('sync_hero','player');const hero=combatants.find(x=>x.fichaId==='sync_hero');AdvancedMap.setFogAll(false);AdvancedMap.positions.set(hero.id,{col:1,row:1});AdvancedMap.drawTokens();});
+ const popPromise=page.waitForEvent('popup');await page.locator('#mapTv').click();const tv=await popPromise;tv.on('pageerror',e=>errors.push('TV '+e.stack));
+ await tv.locator('#tvMap #mapTokens .map-token').first().waitFor();
+ const initialTransform=await tv.locator('#tvMap #mapTokens .map-token').first().getAttribute('transform');
+ const editor=await ctx.newPage();editor.on('pageerror',e=>errors.push('Ficha '+e.stack));await editor.goto(url+'/pages/ficha.html?id=sync_hero');await editor.waitForFunction(()=>window.__rpgReady===true);await editor.waitForFunction(()=>getFicha()?.id==='sync_hero');
+ await editor.evaluate(()=>{upd(f=>{f.notes='Alterado em outra aba';});return RPGStorage.flush();});
+ await page.waitForFunction(()=>loadAllFichas().find(f=>f.id==='sync_hero')?.notes==='Alterado em outra aba');
+ const cast=await page.evaluate(async()=>{const hero=combatants.find(c=>c.fichaId==='sync_hero');return AdvancedSpells.consumeResource(hero.id,{nome:'Míssil Mágico',nivel:1},1);});assert.equal(cast,true);
+ await editor.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_fichas_v1')).find(f=>f.id==='sync_hero')?.spellSlots[0].used===1);
+ await page.evaluate(()=>{const hero=combatants.find(c=>c.fichaId==='sync_hero');AdvancedMap.positions.set(hero.id,{col:3,row:2});AdvancedMap.drawTokens();});
+ await tv.waitForFunction(old=>document.querySelector('#tvMap #mapTokens .map-token')?.getAttribute('transform')!==old,initialTransform);
+ assert.equal(await page.evaluate(()=>RPGStorage.blocked),false);assert.equal(await tv.isClosed(),false);assert.equal(await page.locator('#mapTv').getAttribute('aria-pressed'),'true');
+ await page.evaluate(()=>{const hero=combatants.find(c=>c.fichaId==='sync_hero');return AdvancedSpells.openPicker(hero.id);});await page.locator('#spellList').getByText('1º: 2/3',{exact:true}).waitFor();await page.locator('#spellPickerClose').click();
+ await editor.close();await page.locator('#mapTv').click();console.log('Partial import, cross-tab resource sync, spell picker and live TV projection passed.');
+
  for(const p of ['ficha','monstros','gerador','tracker','tracker-advanced','conteudo','itens','magias']){await open(p);console.log('Loaded: '+p);}
  assert.deepEqual(errors,[]);
  // Real browser write over the former 5 MB limit; leave this only in the disposable test context.
