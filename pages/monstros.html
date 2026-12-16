@@ -7,18 +7,18 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Monstropédia — RPG System</title>
     <link rel="icon" type="image/png" href="../favicon-systema.png?v=3">
-  <link rel="stylesheet" href="../css/base.css">
-  <link rel="stylesheet" href="../css/monstros.css">
+  <link rel="stylesheet" href="../css/base.css?v=stability-2">
+  <link rel="stylesheet" href="../css/monstros.css?v=stability-2">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-  <link rel="stylesheet" href="../css/navigation.css">
-  <link rel="stylesheet" href="../css/atmosphere.css?v=shared1">
-<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1a1919"><link rel="stylesheet" href="../css/shell.css?v=home1"></head>
+  <link rel="stylesheet" href="../css/navigation.css?v=stability-2">
+  <link rel="stylesheet" href="../css/atmosphere.css?v=stability-2">
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1a1919"><link rel="stylesheet" href="../css/shell.css?v=stability-2"></head>
 <body class="rpg-atmosphere-app">
 <div id="app">
 
   <div class="header no-print">
     <div class="header-brand">
-      <div><h1>Monstropédia</h1><div class="subtitle">Bestiário e Criador de Ameaças</div></div>
+      <div><h1><i class="ti ti-skull module-heading-icon" aria-hidden="true"></i> Monstropédia</h1><div class="subtitle">Bestiário e Criador de Ameaças</div></div>
     </div> 
     <div class="header-actions">
       <a href="../index.html"   class="nav-link"><i class="ti ti-home"></i> Início</a>
@@ -118,7 +118,7 @@
       <textarea id="actionDesc" placeholder="Descreva os efeitos mecânicos..." rows="4"></textarea>
     </div>
     <div class="modal-actions">
-      <button class="btn" onclick="fecharModalAcao()">Cancelar</button>
+      <button class="btn" onclick="fecharModalAcao()"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button>
       <button class="btn primary" onclick="salvarAcaoCustomizada()"><i class="ti ti-check"></i> Adicionar</button>
     </div>
   </div>
@@ -132,7 +132,7 @@
       <input type="text" id="newFolderName" placeholder="Ex: Mortos-vivos, Chefes, Cavernas...">
     </div>
     <div class="modal-actions">
-      <button class="btn" onclick="fecharModalPasta()">Cancelar</button>
+      <button class="btn" onclick="fecharModalPasta()"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button>
       <button class="btn primary" onclick="confirmarCriarPasta()"><i class="ti ti-check"></i> Criar Pasta</button>
     </div>
   </div>
@@ -141,24 +141,24 @@
 <dialog id="monsterCatalogModal" class="monster-loadout-dialog">
   <h3 id="monsterCatalogTitle"></h3><div class="monster-loadout-head"><input id="monsterCatalogSearch" placeholder="Buscar no glossário..." oninput="MonsterLoadout.renderCatalog()"><select id="monsterCatalogFilter" onchange="MonsterLoadout.renderCatalog()"></select></div>
   <div id="monsterCatalogList" class="monster-catalog-list"></div>
-  <div class="modal-actions"><button class="btn primary" type="button" onclick="this.closest('dialog').close()">Fechar</button></div>
+  <div class="modal-actions"><button class="btn primary" type="button" onclick="this.closest('dialog').close()"><i class="ti ti-x" aria-hidden="true"></i> Fechar</button></div>
 </dialog>
 <dialog id="monsterManualModal" class="monster-loadout-dialog">
   <h3 id="monsterManualTitle"></h3><label>Nome<input id="monsterManualName"></label><div id="monsterManualFields" class="monster-manual-fields"></div><label>Descrição<textarea id="monsterManualDesc" rows="6"></textarea></label>
-  <div class="modal-actions"><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="btn primary" onclick="MonsterLoadout.saveManual()">Adicionar</button></div>
+  <div class="modal-actions"><button type="button" class="btn" onclick="this.closest('dialog').close()"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button><button type="button" class="btn primary" onclick="MonsterLoadout.saveManual()"><i class="ti ti-plus" aria-hidden="true"></i> Adicionar</button></div>
 </dialog>
-<dialog id="monsterInspectModal" class="monster-loadout-dialog"><h3 id="monsterInspectTitle"></h3><p id="monsterInspectMeta" class="loadout-empty"></p><div id="monsterInspectBody" style="white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere"></div><div class="modal-actions"><button type="button" class="btn primary" onclick="this.closest('dialog').close()">Fechar</button></div></dialog>
-<script type="application/x-rpg-script" data-rpg-src="../js/catalogo.js?v=sync1"></script>
-<script type="application/x-rpg-script" data-rpg-src="../js/caster-loadout.js?v=sync1"></script>
-<script type="application/x-rpg-script" data-rpg-src="../js/monster-loadout.js?v=sync1"></script>
-<script type="application/x-rpg-script" data-rpg-src="../js/bestiary-collections.js?v=sync1"></script>
-<script type="application/x-rpg-script" data-rpg-src="../js/security.js?v=sync1"></script>
-<script type="application/x-rpg-script" data-rpg-src="../js/rpg-integrity.js?v=1"></script>
-<script type="application/x-rpg-script" data-rpg-src="../js/monstros.js?v=sync1"></script>
-<script type="application/x-rpg-script" data-rpg-src="../js/navigation.js?v=home1"></script>
-  <script type="application/x-rpg-script" data-rpg-src="../js/atmosphere.js?v=sync1"></script>
-  <script type="application/x-rpg-script" data-rpg-src="../js/shell.js?v=home1"></script>
-<script src="../js/rpg-storage.js?v=3"></script>
-  <script src="../js/rpg-storage-boot.js?v=1"></script>
-<script src="../js/pwa.js?v=home1"></script></body>
+<dialog id="monsterInspectModal" class="monster-loadout-dialog"><h3 id="monsterInspectTitle"></h3><p id="monsterInspectMeta" class="loadout-empty"></p><div id="monsterInspectBody" style="white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere"></div><div class="modal-actions"><button type="button" class="btn primary" onclick="this.closest('dialog').close()"><i class="ti ti-x" aria-hidden="true"></i> Fechar</button></div></dialog>
+<script type="application/x-rpg-script" data-rpg-src="../js/catalogo.js?v=stability-2"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/caster-loadout.js?v=stability-2"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/monster-loadout.js?v=stability-2"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/bestiary-collections.js?v=stability-2"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/security.js?v=stability-2"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/rpg-integrity.js?v=stability-2"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/monstros.js?v=stability-2"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/navigation.js?v=stability-2"></script>
+  <script type="application/x-rpg-script" data-rpg-src="../js/atmosphere.js?v=stability-2"></script>
+  <script type="application/x-rpg-script" data-rpg-src="../js/shell.js?v=stability-2"></script>
+<script src="../js/rpg-storage.js?v=stability-2"></script>
+  <script src="../js/rpg-storage-boot.js?v=stability-2"></script>
+<script src="../js/pwa.js?v=stability-2"></script></body>
 </html>

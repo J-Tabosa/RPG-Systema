@@ -7,20 +7,20 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Fichas — RPG System</title>
     <link rel="icon" type="image/png" href="../favicon-systema.png?v=3">
-  <link rel="stylesheet" href="../css/base.css">
-  <link rel="stylesheet" href="../css/ficha.css">
-  <link rel="stylesheet" href="../css/ficha-mobile-fix.css">
-  <link rel="stylesheet" href="../css/ficha-carga.css">
-  <link rel="stylesheet" href="../css/ficha-moedas.css">
-  <link rel="stylesheet" href="../css/navigation.css">
-  <link rel="stylesheet" href="../css/atmosphere.css?v=shared1">
-<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1a1919"><link rel="stylesheet" href="../css/shell.css?v=home1"></head>
+  <link rel="stylesheet" href="../css/base.css?v=stability-2">
+  <link rel="stylesheet" href="../css/ficha.css?v=stability-2">
+  <link rel="stylesheet" href="../css/ficha-mobile-fix.css?v=stability-2">
+  <link rel="stylesheet" href="../css/ficha-carga.css?v=stability-2">
+  <link rel="stylesheet" href="../css/ficha-moedas.css?v=stability-2">
+  <link rel="stylesheet" href="../css/navigation.css?v=stability-2">
+  <link rel="stylesheet" href="../css/atmosphere.css?v=stability-2">
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1a1919"><link rel="stylesheet" href="../css/shell.css?v=stability-2"></head>
 <body class="rpg-atmosphere-app rpg-ficha-page">
 <div id="app">
 
   <div class="header">
     <div class="header-brand">
-      <div><h1>Fichas de Personagem</h1><div class="subtitle">RPG System — Criador e Gerenciador</div></div>
+      <div><h1><i class="ti ti-scroll module-heading-icon" aria-hidden="true"></i> Fichas de Personagem</h1><div class="subtitle">RPG System — Criador e Gerenciador</div></div>
     </div>
     <div class="header-actions">
       <a href="../index.html" class="nav-link"><i class="ti ti-home"></i> Início</a>
@@ -111,7 +111,7 @@
     <select id="presetModalSelector"></select>
   </div>
   <div class="modal-actions">
-    <button class="btn" onclick="closeM('mPreset')">Cancelar</button>
+    <button class="btn" onclick="closeM('mPreset')"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button>
     <button class="btn primary" onclick="confirmPresetModal()">Confirmar</button>
   </div>
 </div></div>
@@ -122,7 +122,7 @@
   <div class="form-field"><label>Nome</label><input type="text" id="aName" placeholder="Ex: Força, Poder..."></div>
   <div class="form-field"><label>Abreviação</label><input type="text" id="aAbr" maxlength="4" placeholder="FOR"></div>
   <div class="form-field"><label>Valor</label><input type="number" id="aVal" value="10" min="1" max="30"></div>
-  <div class="modal-actions"><button class="btn" onclick="closeM('mAttr')">Cancelar</button><button class="btn primary" onclick="confirmAttr()">Salvar</button></div>
+  <div class="modal-actions"><button class="btn" onclick="closeM('mAttr')"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button><button class="btn primary" onclick="confirmAttr()"><i class="ti ti-device-floppy" aria-hidden="true"></i> Salvar</button></div>
 </div></div>
 
 <!-- MODAL PODERES (ATUALIZADO COM TIPO DE PODER) -->
@@ -144,7 +144,7 @@
     <div class="form-field" style="flex:1"><label>Nível Desbloqueio</label><input type="number" id="hLevel" value="1" min="1" max="20"></div>
   </div>
   <div class="form-field"><label>Descrição</label><textarea id="hDesc" style="min-height:80px"></textarea></div>
-  <div class="modal-actions"><button class="btn" onclick="closeM('mHabil')">Cancelar</button><button class="btn primary" onclick="confirmHabil()">Salvar</button></div>
+  <div class="modal-actions"><button class="btn" onclick="closeM('mHabil')"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button><button class="btn primary" onclick="confirmHabil()"><i class="ti ti-device-floppy" aria-hidden="true"></i> Salvar</button></div>
 </div></div>
 
 <!-- MODAL MAGIA -->
@@ -164,7 +164,7 @@
   </div>
   <div class="form-field"><label>Duração</label><input type="text" id="spDuration" placeholder="Instantâneo..."></div>
   <div class="form-field"><label>Descrição</label><textarea id="spDesc" style="min-height:80px"></textarea></div>
-  <div class="modal-actions"><button class="btn" onclick="closeM('mSpell')">Cancelar</button><button class="btn primary" onclick="confirmSpell()">Salvar</button></div>
+  <div class="modal-actions"><button class="btn" onclick="closeM('mSpell')"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button><button class="btn primary" onclick="confirmSpell()"><i class="ti ti-device-floppy" aria-hidden="true"></i> Salvar</button></div>
 </div></div>
 
 <!-- MODAL EQUIPAMENTO -->
@@ -179,7 +179,7 @@
     <div class="form-field" style="flex:1"><label>Qtd</label><input type="number" id="eqQty" value="1" min="1"></div>
   </div>
   <div class="form-field"><label>Descrição (opcional)</label><textarea id="eqDesc" style="min-height:70px"></textarea></div>
-  <div class="modal-actions"><button class="btn" onclick="closeM('mEquip')">Cancelar</button><button class="btn primary" onclick="confirmEquip()">Salvar</button></div>
+  <div class="modal-actions"><button class="btn" onclick="closeM('mEquip')"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button><button class="btn primary" onclick="confirmEquip()"><i class="ti ti-device-floppy" aria-hidden="true"></i> Salvar</button></div>
 </div></div>
 
 <!-- MODAL SKILL -->
@@ -187,7 +187,7 @@
   <h3>Adicionar Habilidade / Perícia</h3>
   <div class="form-field"><label>Nome</label><input type="text" id="skName"></div>
   <div class="form-field"><label>Atributo Base</label><select id="skAttr"></select></div>
-  <div class="modal-actions"><button class="btn" onclick="closeM('mSkill')">Cancelar</button><button class="btn primary" onclick="confirmSkill()">Adicionar</button></div>
+  <div class="modal-actions"><button class="btn" onclick="closeM('mSkill')"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button><button class="btn primary" onclick="confirmSkill()"><i class="ti ti-plus" aria-hidden="true"></i> Adicionar</button></div>
 </div></div>
 
 <!-- MODAL COMBATE -->
@@ -195,7 +195,7 @@
   <h3>Adicionar Estatística</h3>
   <div class="form-field"><label>Nome</label><input type="text" id="cbName"></div>
   <div class="form-field"><label>Valor Inicial</label><input type="number" id="cbVal" value="0"></div>
-  <div class="modal-actions"><button class="btn" onclick="closeM('mCombat')">Cancelar</button><button class="btn primary" onclick="confirmCombat()">Adicionar</button></div>
+  <div class="modal-actions"><button class="btn" onclick="closeM('mCombat')"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button><button class="btn primary" onclick="confirmCombat()"><i class="ti ti-plus" aria-hidden="true"></i> Adicionar</button></div>
 </div></div>
 
 <!-- MODAL CONFIRMAÇÃO DE DELEÇÃO DE MAGIA -->
@@ -206,7 +206,7 @@
       Tem certeza de que deseja apagar a magia <strong id="confirmSpellName" style="color:var(--gold)"></strong>? Esta ação não poderá ser desfeita.
     </p>
     <div class="modal-actions">
-      <button class="btn" onclick="closeM('mConfirmDeleteSpell')">Cancelar</button>
+      <button class="btn" onclick="closeM('mConfirmDeleteSpell')"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button>
       <button class="btn danger" onclick="confirmDeleteSpell()">Apagar Magia</button>
     </div>
   </div>
@@ -232,18 +232,18 @@
   <p id="spellInspectMeta" style="font-size:13px;color:var(--muted);margin:0 0 14px"></p>
   <div id="spellInspectBody" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:16px"></div>
   <p id="spellInspectNote" role="status" style="color:var(--muted);font-size:12px;margin-top:14px"></p>
-  <div class="modal-actions"><button class="btn primary" type="button" onclick="document.getElementById('spellInspectModal').close()">Fechar</button></div>
+  <div class="modal-actions"><button class="btn primary" type="button" onclick="document.getElementById('spellInspectModal').close()"><i class="ti ti-x" aria-hidden="true"></i> Fechar</button></div>
 </dialog>
 <style>#spellInspectModal::backdrop{background:rgba(0,0,0,.7)}</style>
-<script type="application/x-rpg-script" data-rpg-src="../js/catalogo.js?v=sync1"></script>
-<script type="application/x-rpg-script" data-rpg-src="../js/security.js?v=sync1"></script>
-<script type="application/x-rpg-script" data-rpg-src="../js/rpg-integrity.js?v=1"></script>
-<script type="application/x-rpg-script" data-rpg-src="../js/ficha.js?v=sync1"></script>
-<script type="application/x-rpg-script" data-rpg-src="../js/ficha-catalogos.js?v=sync1"></script>
-<script type="application/x-rpg-script" data-rpg-src="../js/navigation.js?v=home1"></script>
-  <script type="application/x-rpg-script" data-rpg-src="../js/atmosphere.js?v=sync1"></script>
-  <script type="application/x-rpg-script" data-rpg-src="../js/shell.js?v=home1"></script>
-<script src="../js/rpg-storage.js?v=3"></script>
-  <script src="../js/rpg-storage-boot.js?v=1"></script>
-<script src="../js/pwa.js?v=home1"></script></body>
+<script type="application/x-rpg-script" data-rpg-src="../js/catalogo.js?v=stability-2"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/security.js?v=stability-2"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/rpg-integrity.js?v=stability-2"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/ficha.js?v=stability-2"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/ficha-catalogos.js?v=stability-2"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/navigation.js?v=stability-2"></script>
+  <script type="application/x-rpg-script" data-rpg-src="../js/atmosphere.js?v=stability-2"></script>
+  <script type="application/x-rpg-script" data-rpg-src="../js/shell.js?v=stability-2"></script>
+<script src="../js/rpg-storage.js?v=stability-2"></script>
+  <script src="../js/rpg-storage-boot.js?v=stability-2"></script>
+<script src="../js/pwa.js?v=stability-2"></script></body>
 </html>
