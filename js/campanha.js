@@ -772,7 +772,7 @@ async function salvarCampanha() {
     await saveImageToDB(campId, tempCampanhaImgBase64);
   }
 
-  saveCampanhas();
+  try{await saveCampanhas();}catch(e){toast(e.message);return;}
   fecharModal("mCampanha");
   toast(id ? "Campanha atualizada!" : "Campanha criada!");
 
@@ -792,7 +792,7 @@ async function excluirCampanha(id) {
     return;
   const removedCampaign=campanhas.find(x=>x.id===id);
   campanhas = campanhas.filter((x) => x.id !== id);
-  saveCampanhas();
+  try{await saveCampanhas();}catch(e){campanhas=loadCampanhas();campanhasBase=RPGStorage.getItem(SK_CAMPO_CAMPANHAS);toast(e.message);return;}
   for(const n of window.CampaignAtlas.graphFor(removedCampaign).nodes){
     await deleteImageFromDB(window.CampaignAtlas.imageKey(id,n.id));
     for(const p of window.CampaignAtlas.pointsOf(n))await deleteImageFromDB(window.CampaignAtlas.poiImageKey(id,n.id,p.id));
@@ -1078,7 +1078,7 @@ function selecionarSessao(id) {
   if (c) abrirCampanha(c.id);
 }
 
-function adicionarSessao() {
+async function adicionarSessao() {
   const c = campanhas.find((x) => x.id === campanhaAtivaId);
   if (!c) return;
 
@@ -1092,19 +1092,19 @@ function adicionarSessao() {
 
   c.sessoes.push(nova);
   sessaoAtivaId = nova.id;
-  saveCampanhas();
+  try{await saveCampanhas();}catch(e){toast(e.message);return;}
   abrirCampanha(c.id);
   toast("Nova sessão adicionada!");
 }
 
-function excluirSessao(id) {
+async function excluirSessao(id) {
   const c = campanhas.find((x) => x.id === campanhaAtivaId);
   if (!c || c.sessoes.length <= 1) return;
 
   if (confirm("Excluir esta sessão?")) {
     c.sessoes = c.sessoes.filter((x) => x.id !== id);
     sessaoAtivaId = c.sessoes[0].id;
-    saveCampanhas();
+    try{await saveCampanhas();}catch(e){toast(e.message);return;}
     abrirCampanha(c.id);
     toast("Sessão removida.");
   }

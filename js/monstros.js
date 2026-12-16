@@ -88,7 +88,7 @@ let mudouSemSalvar = false;
 let editandoMonstroId = null;
 let equipamentosTemporarios = [], magiasTemporarias = [];
 
-// Inicializa pastas e monstros do Local Storage
+// Inicializa pastas e monstros do banco local IndexedDB
 // ── INICIALIZAÇÃO ─────────────────────────────────────────────────────────────
 async function inicializar(){
   carregarPastas();
@@ -160,7 +160,7 @@ function fecharModalPasta(){
   document.getElementById('mPasta').style.display = 'none';
 }
 
-function confirmarCriarPasta(){
+async function confirmarCriarPasta(){
   const input = document.getElementById('newFolderName');
   const nome = input ? input.value.trim() : '';
   
@@ -176,7 +176,7 @@ function confirmarCriarPasta(){
   }
   
   pastas.push({ id, nome });
-  saveMonsterFolders();
+  try{await saveMonsterFolders();}catch(e){toast(e.message);return;}
   
   pastaAtiva = id; 
   fecharModalPasta();
@@ -210,7 +210,7 @@ async function carregarMonstros(){
   try {
     let todasFichas = JSON.parse(RPGStorage.getItem(SK_FICHAS)) || [];
     
-    if (todasFichas.length === 0) {
+    if (!todasFichas.some(f=>f.type==="monster"||f.folder==="monster") && !localStorage.getItem("rpg_bestiary_initialized_v1")) {
       try {
         const response = await fetch('../data/inimigos.json');
         if (response.ok) {
@@ -221,7 +221,7 @@ async function carregarMonstros(){
               m.folder = m.folder || 'base';
               todasFichas.push(m);
             });
-            RPGStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
+            await RPGStorage.mutate([SK_FICHAS],current=>{const all=JSON.parse(current.get(SK_FICHAS)||"[]");if(all.some(f=>f.type==="monster"||f.folder==="monster"))return [];const ids=new Set(all.map(f=>f.id));return [[SK_FICHAS,JSON.stringify([...all,...dados.monstros.filter(f=>!ids.has(f.id))])]];});localStorage.setItem("rpg_bestiary_initialized_v1","1");todasFichas=JSON.parse(RPGStorage.getItem(SK_FICHAS)||"[]");
           }
         }
       } catch (err) {
@@ -230,6 +230,7 @@ async function carregarMonstros(){
     }
     
     monstros = todasFichas.filter(f => f.type === 'monster' || f.folder === 'monster');
+    if(monstros.length)try{localStorage.setItem('rpg_bestiary_initialized_v1','1');}catch(_){}
     monstros.forEach(m => {
       m.type = 'monster';
       if(!m.folder) m.folder = 'base';
@@ -239,7 +240,7 @@ async function carregarMonstros(){
   }
 }
 
-function salvarListaCompletaNoStorage(novaFicha, silencioso = false){
+async function salvarListaCompletaNoStorage(novaFicha, silencioso = false){
   try {
     const todasFichas = JSON.parse(RPGStorage.getItem(SK_FICHAS)) || [];
     const idx = todasFichas.findIndex(f => f.id === novaFicha.id);
@@ -249,22 +250,18 @@ function salvarListaCompletaNoStorage(novaFicha, silencioso = false){
     } else {
       todasFichas.push(novaFicha);
     }
-    RPGStorage.setItemFrom(SK_FICHAS,JSON.stringify(todasFichas),previous).then(()=>{monsterEditBase=JSON.parse(JSON.stringify(novaFicha));}).catch(()=>{});
-    carregarMonstros().then(() => {
-      renderizarListaMonstros();
-    });
+    await RPGStorage.setItemFrom(SK_FICHAS,JSON.stringify(todasFichas),previous);monsterEditBase=JSON.parse(JSON.stringify(novaFicha));
+    await carregarMonstros();filtrarMonstros();
     if (!silencioso) toast("Monstro salvo!");
   } catch(e) {
-    toast("Erro ao salvar monstro.");
+    toast("Erro ao salvar monstro: "+e.message);throw e;
   }
 }
 
 async function excluirMonstro(id){
   if(!confirm("Tem certeza que deseja apagar este monstro do bestiário?")) return;
   try {
-    let todasFichas = JSON.parse(RPGStorage.getItem(SK_FICHAS)) || [];
-    todasFichas = todasFichas.filter(f => f.id !== id);
-    RPGStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
+    await RPGStorage.flush();await RPGIntegrity.deleteSheet(id);
     
     await deleteImageFromDB(id);
     await deleteImageFromDB(id + '_full');
@@ -333,7 +330,9 @@ function configurarFechamentoPopup() {
 }
 
 // ── LISTAGEM FILTRADA E ORDENADA ───────────────────────────────────────────────
+let monsterListVersion=0,monsterViewVersion=0,monsterPortraitObserver=null;
 async function renderizarListaMonstros(filtrados = monstros){
+  const version=++monsterListVersion;
   const container = document.getElementById('monsterList');
   if(!container) return;
 
@@ -360,13 +359,10 @@ async function renderizarListaMonstros(filtrados = monstros){
     return nomeA.localeCompare(nomeB, 'pt');
   });
 
-  const itemsHtml = await Promise.all(monstrosParaExibir.map(async m => {
+  const itemsHtml = monstrosParaExibir.map(m => {
     const nd = m.level ? `ND ${m.level}` : 'ND -';
     const activeClass = m.id === monsterSelecionadoId ? 'active' : '';
-    const avatarImg = await loadImageFromDB(m.id);
-    const avContent = avatarImg 
-      ? `<img src="${avatarImg}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px;">`
-      : `<div style="width:32px;height:32px;border-radius:50%;background:var(--border);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:bold;margin-right:8px;font-size:12px;">${(m.name[0]||'M').toUpperCase()}</div>`;
+    const avContent = `<div class="lazy-monster-portrait" data-portrait="${RPGMonsterCollections.esc(m.id)}" style="width:32px;height:32px;border-radius:50%;background:var(--border);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:bold;margin-right:8px;font-size:12px;"><i class="ti ti-skull"></i></div>`;
 
     return `
       <div class="monster-card-item ${activeClass}" onclick="visualizarMonstro('${m.id}')" style="display:flex;align-items:center;">
@@ -381,9 +377,11 @@ async function renderizarListaMonstros(filtrados = monstros){
         </div>
       </div>
     `;
-  }));
+  });
 
-  container.innerHTML = itemsHtml.join('');
+  if(version!==monsterListVersion)return;container.innerHTML = itemsHtml.join('');
+  monsterPortraitObserver?.disconnect();const load=async el=>{try{const src=await loadImageFromDB(el.dataset.portrait);if(version!==monsterListVersion||!el.isConnected||!RPGSecurity.image(src))return;const img=document.createElement('img');img.src=src;img.alt='';img.decoding='async';img.style.cssText='width:100%;height:100%;border-radius:50%;object-fit:cover';el.replaceChildren(img);}catch(_){}};
+  monsterPortraitObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){monsterPortraitObserver.unobserve(e.target);void load(e.target);}},{rootMargin:'150px'}):null;for(const el of container.querySelectorAll('.lazy-monster-portrait'))if(monsterPortraitObserver)monsterPortraitObserver.observe(el);else void load(el);
 }
 
 function filtrarMonstros(){
@@ -398,7 +396,8 @@ function filtrarMonstros(){
 
 // ── LEITOR DE FICHA (VISUALIZADOR EM DUAS COLUNAS) ───────────────────────────
 async function visualizarMonstro(id){
-  desativarAutoSalvamento();
+  if(!await finishMonsterDraft())return;
+  const version=++monsterViewVersion;desativarAutoSalvamento();
   monsterSelecionadoId = id;
   renderizarListaMonstros();
   const m = monstros.find(x => x.id === id);
@@ -406,6 +405,7 @@ async function visualizarMonstro(id){
 
   const avatarImg = await loadImageFromDB(m.id);
   const fullBodyImg = await loadImageFromDB(m.id + '_full');
+  if(version!==monsterViewVersion)return;
 
   const container = document.getElementById('bestiaryMain');
 
@@ -606,7 +606,7 @@ function importarMonstroJSON(event) {
           importadosContador++;
         }
 
-        RPGStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
+        await RPGStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
         
         await carregarMonstros();
         renderizarPastas();
@@ -630,7 +630,7 @@ function importarMonstroJSON(event) {
         dados.type = 'monster';
         dados.folder = pastaAtiva;
         
-        salvarListaCompletaNoStorage(dados);
+        await salvarListaCompletaNoStorage(dados);
         toast(`Ficha de "${dados.name}" importada com sucesso!`);
         visualizarMonstro(dados.id);
       } else {
@@ -646,7 +646,8 @@ function importarMonstroJSON(event) {
 }
 
 // ── CRIADOR / EDITOR ─────────────────────────────────────────────────────────
-function abrirCriadorNovo(){
+async function abrirCriadorNovo(){
+  if(!await finishMonsterDraft())return;
   editandoMonstroId = uid();
   equipamentosTemporarios=[];magiasTemporarias=[];
   acoesTemporarias = [];
@@ -661,7 +662,8 @@ function abrirCriadorNovo(){
   mostrarFormulario();
 }
 
-function editarMonstro(id){
+async function editarMonstro(id){
+  if(!await finishMonsterDraft())return;
   const m = monstros.find(x => x.id === id);
   if(!m) return;
   editandoMonstroId = id;monsterEditBase=JSON.parse(JSON.stringify(m));
@@ -689,12 +691,14 @@ function normalizarTamanhoMonstro(value){
   return ({miudo:'Miúdo',tiny:'Miúdo',pequeno:'Pequeno',small:'Pequeno',medio:'Médio',medium:'Médio',grande:'Grande',large:'Grande',enorme:'Enorme',huge:'Enorme',imenso:'Imenso',colossal:'Imenso',gargantuan:'Imenso',gigantesco:'Imenso'})[k]||'Médio';
 }
 async function mostrarFormulario(mon = null){
+  const version=++monsterViewVersion;
   const container = document.getElementById('bestiaryMain');
   const getCombatVal = (lbl, def) => mon ? (mon.combat.find(c => c.label === lbl || c.id === lbl)?.val || def) : def;
 
   const currentId = mon ? mon.id : editandoMonstroId;
   const avatarImg = currentId ? await loadImageFromDB(currentId) : null;
   const fullBodyImg = currentId ? await loadImageFromDB(currentId + '_full') : null;
+  if(version!==monsterViewVersion)return;
 
   container.innerHTML = `
     <form class="monster-creator-form" id="creatorForm" onsubmit="event.preventDefault();">
@@ -878,46 +882,25 @@ function removerAvatarMonstro(){return removerImagemMonstro(false);}
 function removerFullBodyMonstro(){return removerImagemMonstro(true);}
 
 // ── REALTIME AUTOSAVE ────────────────────────────────────────────────
+let monsterDraftRevision=0,monsterDraftTask=null;
 function marcarComoAlterado(){
-  mudouSemSalvar = true;
-  const badge = document.getElementById('saveBadge');
-  if(badge) {
-    badge.style.color = 'var(--gold)';
-    badge.innerHTML = `<span style="color:var(--gold)"><i class="ti ti-loader animate-spin"></i> Alterações pendentes...</span>`;
-  }
+  mudouSemSalvar=true;monsterDraftRevision++;
+  const badge=document.getElementById('saveBadge');if(badge)badge.textContent='Alterações pendentes…';
+  ativarAutoSalvamento();
 }
-
-function ativarAutoSalvamento(){
-  desativarAutoSalvamento();
-  autoSaveInterval = setInterval(() => {
-    if (mudouSemSalvar) {
-      salvarCriaturaSilenciosamente();
-    }
-  }, 2500); 
+function ativarAutoSalvamento(){desativarAutoSalvamento();if(mudouSemSalvar)autoSaveInterval=setTimeout(()=>{autoSaveInterval=null;void salvarCriaturaSilenciosamente();},1200);}
+function desativarAutoSalvamento(){if(autoSaveInterval){clearTimeout(autoSaveInterval);autoSaveInterval=null;}}
+async function salvarCriaturaSilenciosamente(){
+  if(monsterDraftTask)return monsterDraftTask;
+  const nome=document.getElementById('mFormName')?.value.trim();if(!nome)return false;
+  const version=monsterDraftRevision,badge=document.getElementById('saveBadge');if(badge)badge.textContent='Salvando…';
+  monsterDraftTask=(async()=>{try{await comporESalvarObjetoMonstro(true);if(version===monsterDraftRevision){mudouSemSalvar=false;if(badge?.isConnected)badge.textContent='✓ Rascunho salvo no IndexedDB';}return true;}catch(e){if(badge?.isConnected)badge.textContent='Falha ao salvar — rascunho mantido';return false;}finally{monsterDraftTask=null;if(version!==monsterDraftRevision&&mudouSemSalvar)ativarAutoSalvamento();}})();
+  return monsterDraftTask;
 }
-
-function desativarAutoSalvamento(){
-  if(autoSaveInterval) {
-    clearInterval(autoSaveInterval);
-    autoSaveInterval = null;
-  }
-}
-
-function salvarCriaturaSilenciosamente(){
-  const nomeInput = document.getElementById('mFormName');
-  const nome = nomeInput ? nomeInput.value.trim() : '';
-  if(!nome) return; 
-
-  comporESalvarObjetoMonstro(true);
-  mudouSemSalvar = false;
-  const badge = document.getElementById('saveBadge');
-  if(badge) {
-    badge.style.color = 'var(--gold)';
-    badge.innerHTML = `<span><i class="ti ti-check"></i> Rascunho salvo no Local Storage</span>`;
-  }
-}
-
-function cancelarCriador(){
+async function finishMonsterDraft(){if(monsterDraftTask)await monsterDraftTask;if(!mudouSemSalvar)return true;desativarAutoSalvamento();return await salvarCriaturaSilenciosamente()&&!mudouSemSalvar;}
+window.addEventListener('beforeunload',e=>{if(mudouSemSalvar){e.preventDefault();e.returnValue='';}});
+async function cancelarCriador(){
+  if(monsterDraftTask)await monsterDraftTask;monsterViewVersion++;
   if(mudouSemSalvar){
     if(!confirm("Você possui rascunhos não publicados. Deseja mesmo sair e descartar?")) return;
   }
@@ -1002,7 +985,7 @@ function removerAcaoTemp(index){
 }
 
 // ── COMPILADOR DE FICHA DE MONSTRO ───────────────────────────────────────────
-function comporESalvarObjetoMonstro(silencioso = false) {
+async function comporESalvarObjetoMonstro(silencioso = false) {
   const nome = document.getElementById('mFormName').value.trim();
   const tamanho = document.getElementById('mFormSize').value;
   const race = document.getElementById('mFormRace').value.trim() || 'Monstro';
@@ -1070,7 +1053,7 @@ function comporESalvarObjetoMonstro(silencioso = false) {
     backstory: backstory,
   };
 
-  salvarListaCompletaNoStorage(novaFichaMonstro, silencioso);
+  await salvarListaCompletaNoStorage(novaFichaMonstro, silencioso);
   return novaFichaMonstro.id;
 }
 
@@ -1096,7 +1079,7 @@ function renderizarVisualizacaoAcoes(){
   `).join('');
 }
 
-function salvarCriatura(silencioso = false){
+async function salvarCriatura(silencioso = false){
   const nome = document.getElementById('mFormName').value.trim();
   if(!nome){
     toast("O campo Nome é obrigatório!");
@@ -1105,8 +1088,9 @@ function salvarCriatura(silencioso = false){
   }
 
   desativarAutoSalvamento();
-  const idSalvo = comporESalvarObjetoMonstro(silencioso);
-  mudouSemSalvar = false;
+  if(monsterDraftTask)await monsterDraftTask;
+  const version=monsterDraftRevision;let idSalvo;try{idSalvo=await comporESalvarObjetoMonstro(silencioso);}catch(_){mudouSemSalvar=true;return;}
+  if(version!==monsterDraftRevision){ativarAutoSalvamento();return;}mudouSemSalvar=false;
   
   if (!silencioso) {
     toast("Monstro atualizado!");

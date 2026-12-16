@@ -528,7 +528,9 @@ function countFolder(fid) {
 }
 function setFolder(f) { activeFolder = f; renderSidebar(); }
 
+let sidebarRenderVersion=0,editorRenderVersion=0;
 async function renderSidebar() {
+  const version=++sidebarRenderVersion;
   const el = document.getElementById("fichaList");
   if (!el) return;
   const tabsHtml = `<div style="display:flex;flex-direction:column;gap:3px;margin-bottom:10px">
@@ -555,13 +557,13 @@ async function renderSidebar() {
       const customImg = await loadImageFromDB(f.id);
       const avContent = customImg
         ? `<img src="${customImg}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`
-        : f.name[0].toUpperCase();
+        : String(f.name||"?")[0].toUpperCase();
 
       return `<div class="fi${sel ? " sel" : ""}" onclick="selFicha('${f.id}')">
       <div class="fi-av" style="background:var(--border);border-color:var(--gold);color:var(--gold)">${avContent}</div>
       <div class="fi-info">
         <div class="fi-name">${RPGSecurity.escape(f.name)}</div>
-        <div class="fi-sub">${[f.race, f.class, f.level ? "Nv " + f.level : ""].filter(Boolean).join(" · ")}</div>
+        <div class="fi-sub">${RPGSecurity.escape([f.race, f.class, f.level ? "Nv " + f.level : ""].filter(Boolean).join(" · "))}</div>
       </div>
       <div class="fi-actions">
         <button class="btn xs text" title="Alterar Preset de Campanha" onclick="event.stopPropagation();openPresetModalForEdit('${f.id}')"><i class="ti ti-edit"></i></button>
@@ -571,7 +573,7 @@ async function renderSidebar() {
     })
   );
 
-  el.innerHTML = tabsHtml + itemsHtml.join("");
+  if(version===sidebarRenderVersion)el.innerHTML = tabsHtml + itemsHtml.join("");
 }
 
 function selFicha(id) {
@@ -580,12 +582,12 @@ function selFicha(id) {
   renderEditor();
   applyFichaColors();
 }
-function newFicha(presetId) {
+async function newFicha(presetId) {
   const f = newFichaObj("Novo Personagem", presetId);
   f.folder = activeFolder === "all" ? "player" : activeFolder;
   f.type = f.folder === "player" ? "player" : "neutral";
   fichas.push(f);
-  save(fichas);
+  try{await save(fichas);}catch(e){return;}
   activeId = f.id;
   renderSidebar();
   renderEditor();
@@ -595,8 +597,8 @@ function newFicha(presetId) {
 async function delFicha(id) {
   const f = fichas.find((x) => x.id === id);
   if (!f || !confirm(`Excluir "${RPGSecurity.escape(f.name)}"?`)) return;
-  fichas = fichas.filter((x) => x.id !== id);
-  save(fichas);
+  try{await RPGStorage.flush();await RPGIntegrity.deleteSheet(id);}catch(e){alert(e.message);return;}
+  fichas=load();fichasBase=RPGStorage.getItem(SK);
   await deleteImageFromDB(id);
   await deleteImageFromDB(id + "_full");
   if (activeId === id) activeId = firstCharacterId();
@@ -608,6 +610,7 @@ async function delFicha(id) {
 
 // ── EDITOR & RENDERIZAÇÃO DINÂMICA DE SEÇÕES ──────────────────────────────────
 async function renderEditor() {
+  const version=++editorRenderVersion;
   const editor = document.getElementById("editor");
   if (!editor) return;
   const f = getFicha();
@@ -625,6 +628,7 @@ async function renderEditor() {
 
   const characterImg = await loadImageFromDB(f.id);
   const fullBodyImg = await loadImageFromDB(f.id + "_full");
+  if(version!==editorRenderVersion||activeId!==f.id)return;
 
   // 1. CABEÇALHO FIXO DO PERSONAGEM
   const headerHtml = `
@@ -1582,12 +1586,12 @@ function importarFicha(event) {
 
       fichaImportada.id = novoId;
       fichas.push(fichaImportada);
-      save(fichas);
+      await save(fichas);
       activeId = fichaImportada.id;
       renderSidebar(); renderEditor(); applyFichaColors();
       toast(`Ficha de "${fichaImportada.name}" importada!`);
     } catch (err) {
-      alert("Erro ao ler o arquivo JSON.");
+      alert("Não foi possível importar a ficha: "+err.message);
     }
     event.target.value = "";
   };

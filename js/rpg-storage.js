@@ -10,7 +10,7 @@ function conflict(path){const e=Error('Conflito no campo '+path+'. A alteração
 function mergeValue(base,local,remote,path='registro'){
  if(equal(base,local))return remote;
  if(equal(base,remote))return local;
- if(equal(local,remote)&&!/(?:\.used|\.usesSpent|\.ouro|\.prata|\.bronze|\.qty|\.quantidade)$/.test(path))return local;
+ if(equal(local,remote)&&!/(?:\.used|\.usesSpent|\.ouro|\.prata|\.bronze|\.qty|\.quantidade)(?:$|[.\[])/.test(path)&&!(obj(local)||Array.isArray(local)))return local;
  if(Array.isArray(local)&&Array.isArray(remote)&&(Array.isArray(base)||base===null||base===undefined)){
   const old=base||[],all=[...old,...local,...remote];
   const key= ['id','level','catalogId'].find(k=>all.every(v=>obj(v)&&v[k]!==undefined&&v[k]!==null&&String(v[k])!=='')&&[old,local,remote].every(list=>new Set(list.map(v=>String(v[k]))).size===list.length));
@@ -33,7 +33,7 @@ function mergeValue(base,local,remote,path='registro'){
 }
 function mergeJSON(base,local,remote,key){if(base===local)return remote;if(base===remote)return local;const parse=v=>v==null?null:JSON.parse(v);const v=mergeValue(parse(base),parse(local),parse(remote),key);return v==null?null:JSON.stringify(v);}
 function create({indexedDB,legacy,notify=()=>{},changed=()=>{},synced=()=>{}}){
- let db,ready=false,blocked=false,pending=0,tail=Promise.resolve(),last=tail,cache=new Map(),durable=new Map(),jobs=[],refreshRequested=false,revision=0;
+ let db,ready=false,blocked=false,pending=0,tail=Promise.resolve(),last=tail,cache=new Map(),durable=new Map(),jobs=[],refreshRequested=false,revision=0;const failed=new Map();
  const managed=k=>KEYS.includes(k);
  function transaction(mode,work){
   return new Promise((resolve,reject)=>{
@@ -73,11 +73,11 @@ function create({indexedDB,legacy,notify=()=>{},changed=()=>{},synced=()=>{}}){
     for(const [k,v] of result){if(!job.keys.includes(k)||!valid(k,v))throw Error('Registro inválido: '+k);if((m.get(k)??null)!==v)store.put(v,k);}set(true);
    }catch(e){abort(e);}},job.keys));
    for(const [k,v] of observed)durable.set(k,v??null);
-   for(const [k,v] of result)durable.set(k,v);
+   for(const [k,v] of result){durable.set(k,v);if(job.next&&failed.get(k)?.value===job.next.get(k))failed.delete(k);}
    changed([...result.keys()]);
   });
   const finish=()=>{jobs=jobs.filter(v=>v!==job);pending--;rebuild();if(!pending&&refreshRequested){refreshRequested=false;void refresh().catch(notify);}};
-  last=task.then(()=>{finish();},e=>{if(observed)for(const [k,v] of observed)durable.set(k,v??null);finish();notify(e);throw e;});
+  last=task.then(()=>{finish();},e=>{if(job.next)for(const [k,v] of job.next)failed.set(k,{value:v,base:job.base.get(k),time:Date.now(),reason:e.message});if(observed)for(const [k,v] of observed)durable.set(k,v??null);finish();notify(e);throw e;});
   last.catch(()=>{});tail=last.catch(()=>{});return last;
  }
  function commit(updates,expected=null,bases=null){
@@ -98,14 +98,14 @@ function create({indexedDB,legacy,notify=()=>{},changed=()=>{},synced=()=>{}}){
   durable=new Map([...actual].map(([k,v])=>[k,v??null]));rebuild();
  }
 
- return {init,getItem,setItem,setItemFrom,removeItem,commit,mutate,flush,refresh,mergeJSON,get pending(){return pending;},get blocked(){return blocked;}};
+ return {init,getItem,setItem,setItemFrom,removeItem,commit,mutate,flush,refresh,mergeJSON,failedDrafts:()=>[...failed.entries()],discardDrafts:()=>failed.clear(),get pending(){return pending;},get blocked(){return blocked;}};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={create,KEYS,mergeValue,mergeJSON};return;}
 let channel;try{channel=new BroadcastChannel('rpg_records_updates');}catch(_){}
-function notify(e){console.error(e);const n=document.createElement('div');n.setAttribute('role','alert');n.style.cssText='position:fixed;bottom:16px;right:16px;max-width:420px;z-index:2147483647;background:#702b2b;color:white;padding:14px;font:14px sans-serif;border-radius:6px';n.textContent='Não foi possível salvar: '+e.message+' ';const b=document.createElement('button');b.textContent='Fechar';b.onclick=()=>n.remove();n.append(b);document.body.append(n);}
+function notify(e){console.error(e);const n=document.createElement('div');n.setAttribute('role','alert');n.style.cssText='position:fixed;bottom:16px;right:16px;max-width:420px;z-index:2147483647;background:#702b2b;color:white;padding:14px;font:14px sans-serif;border-radius:6px';n.textContent='Não foi possível salvar: '+e.message+' ';const b=document.createElement('button');b.textContent='Fechar';b.onclick=()=>n.remove();n.append(b);if(api.failedDrafts().length){const download=document.createElement('button');download.textContent='Baixar rascunho';download.onclick=()=>{const blob=new Blob([JSON.stringify({format:'RPG-Systema-recovery-draft',version:1,records:api.failedDrafts()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='RPG-rascunho-recuperacao.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);};const discard=document.createElement('button');discard.textContent='Descartar rascunhos';discard.onclick=()=>{if(confirm('Descartar todas as alterações não gravadas desta aba?')){api.discardDrafts();n.remove();}};n.append(download,discard);}document.body.append(n);}
 const api=create({indexedDB:root.indexedDB,legacy:root.localStorage,notify,synced:keys=>{root.dispatchEvent(new CustomEvent('rpg-storage-sync',{detail:{keys}}));},changed:keys=>{try{channel?.postMessage(keys);}catch(_){}}});
 root.RPGStorage=api;
 channel?.addEventListener('message',()=>api.refresh().catch(notify));
 root.addEventListener('focus',()=>api.refresh().catch(notify));
-root.addEventListener('beforeunload',e=>{if(api.pending){e.preventDefault();e.returnValue='';}});
+root.addEventListener('beforeunload',e=>{if(api.pending||api.failedDrafts().length){e.preventDefault();e.returnValue='';}});
 })(typeof window==='undefined'?globalThis:window);

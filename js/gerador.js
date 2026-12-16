@@ -24,7 +24,7 @@ const SK_PRESETS = 'rpg_conteudo_presets_v1';
 const SK_ACTIVE_PRESET = 'rpg_active_preset_id_v1';
 
 function loadFichas(){ try{ return JSON.parse(RPGStorage.getItem(SK_FICHAS)) || []; } catch(e){ return []; } }
-function saveFichas(arr){ RPGStorage.setItem(SK_FICHAS, JSON.stringify(arr)); }
+function saveFichas(arr){ return RPGStorage.setItem(SK_FICHAS, JSON.stringify(arr)); }
 function loadCustom(){ try{ return JSON.parse(RPGStorage.getItem(SK_CUSTOM)) || {racas:[],classes:[],profissoes:[],personalidades:[],estilos:[]}; } catch(e){ return {racas:[],classes:[],profissoes:[],personalidades:[],estilos:[]}; } }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2); }
 function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); }
@@ -63,7 +63,7 @@ async function carregarDB(){
 function reconstruirDB(){
   DB = JSON.parse(JSON.stringify(baseDB));
   
-  // Incorpora itens do modo personalizado do localStorage (Padrão)
+  // Incorpora itens do modo personalizado do IndexedDB (Padrão)
   const custom = loadCustom();
   Object.keys(custom).forEach(cat => { 
     if(DB[cat]) {
@@ -463,7 +463,7 @@ function abrirSalvar(){
   document.getElementById('mSave').style.display = 'flex';
   setTimeout(() => document.getElementById('saveName').focus(), 50);
 }
-function confirmarSalvar(){
+async function confirmarSalvar(){
   if(!currentNPC) return;
   if(currentNPC.spellsLoading){toast('Aguarde o carregamento do grimório.');return;}
   const n = currentNPC;
@@ -516,7 +516,7 @@ function confirmarSalvar(){
     notes: `Estilo de jogo: ${n.estilo.nome}. ${n.estilo.dicas}`
   };
   fichas.push(ficha);
-  saveFichas(fichas);
+  try{await saveFichas(fichas);}catch(e){toast(e.message);return;}
   closeM('mSave');
   toast(`"${nome}" salvo em ${saveFolder === 'player' ? 'Jogadores' : saveFolder === 'npc' ? 'NPCs' : 'Monstros'}!`);
 }
