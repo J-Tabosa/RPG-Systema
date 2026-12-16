@@ -455,6 +455,11 @@ function toast(msg) {
 }
 
 // ── EXPORTAR E IMPORTAR CAMPANHA JSON ─────────────────────────────────────────
+function exportarCampanhaCompleta(id) {
+  const c=campanhas.find(x=>x.id===id);
+  if(c) void window.CampaignBackup.exportComplete(c);
+}
+
 async function exportarCampanhaJSON(id) {
   const c = campanhas.find((x) => x.id === id);
   if (!c) return;
@@ -498,6 +503,8 @@ async function exportarCampanhaJSON(id) {
 function importarCampanhaJSON(e) {
   const file = e.target.files[0];
   if (!file) return;
+  e.target.value='';
+  if(/\.zip$/i.test(file.name)){void window.CampaignBackup.importComplete(file);return;}
   try { RPGSecurity.file(file); } catch(err) { alert(err.message); return; }
 
   const reader = new FileReader();
@@ -562,9 +569,9 @@ async function renderHubCampanhas() {
 
   const importExportActions = `
     <div style="display:flex; gap:8px; align-items:center;">
-      <label class="btn sm" style="cursor:pointer; margin:0;" title="Importar arquivo JSON de Campanha">
-        <i class="ti ti-upload"></i> Importar JSON
-        <input type="file" accept=".json" style="display:none;" onchange="importarCampanhaJSON(event)">
+      <label class="btn sm" style="cursor:pointer; margin:0;" title="Importar backup ZIP completo ou JSON antigo">
+        <i class="ti ti-upload"></i> Importar campanha
+        <input type="file" accept=".zip,.json,application/zip,application/json" style="display:none;" onchange="importarCampanhaJSON(event)">
       </label>
       <button class="btn primary" onclick="abrirModalNovaCampanha()"><i class="ti ti-plus"></i> Nova Campanha</button>
     </div>
@@ -607,9 +614,9 @@ async function renderHubCampanhas() {
               (c.participantes || []).length
             } Participante(s)</span>
             <div onclick="event.stopPropagation();" style="display:flex; gap:2px;">
-              <button class="btn xs link" onclick="exportarCampanhaJSON('${
+              <button class="btn xs link" onclick="exportarCampanhaCompleta('${
                 c.id
-              }')" title="Fazer Download da Campanha"><i class="ti ti-download"></i></button>
+              }')" title="Backup completo ZIP"><i class="ti ti-download"></i></button>
               <button class="btn xs link" onclick="editarCampanhaModal('${
                 c.id
               }')" title="Editar"><i class="ti ti-edit"></i></button>
@@ -813,9 +820,10 @@ async function abrirCampanha(id) {
       <button class="btn sm" onclick="renderHubCampanhas()"><i class="ti ti-arrow-left"></i> Voltar para Campanhas</button>
       <h2 style="font-family:'Cinzel', serif; margin:0; color:var(--gold); font-size: 22px;">${RPGSecurity.escape(c.nome)}</h2>
       <div style="display:flex; gap:6px;">
-        <button class="btn xs" onclick="exportarCampanhaJSON('${
+        <button class="btn xs" onclick="exportarCampanhaCompleta('${
           c.id
-        }')"><i class="ti ti-download"></i> EXPORTAR</button>
+        }')" title="Exportar campanha completa com fichas, imagens e cenários"><i class="ti ti-download"></i> BACKUP ZIP</button>
+        <button class="btn xs" onclick="exportarCampanhaJSON('${c.id}')" title="Exportação simples, sem fichas e estados dos cenários"><i class="ti ti-file-export"></i> JSON</button>
         <button class="btn xs" onclick="editarCampanhaModal('${
           c.id
         }')"><i class="ti ti-settings"></i> Configurações</button>
