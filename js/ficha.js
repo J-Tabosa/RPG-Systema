@@ -298,7 +298,7 @@ function applyFichaColors() {
   }
 
   const bgVars = bg ? `--bg:${bg};--surface:${surface};--card:${card};--card2:${card2};--border:${border};` : "";
-  injectStyle(`:root{--gold:${gold};--gold2:${gold2};--accent:${accent};${bgVars}} ${customFieldStyle}`);
+  injectStyle(`:root{--gold:${gold};--gold2:${gold2};--accent:${accent};${bgVars}--ficha-gold:${gold};--ficha-gold2:${gold2};--ficha-accent:${accent};${bgVars.replaceAll("--", "--ficha-")}} ${customFieldStyle}`);
 
   if (document.getElementById("customAccent")) document.getElementById("customAccent").value = gold.slice(0, 7);
   if (document.getElementById("customBg")) {
