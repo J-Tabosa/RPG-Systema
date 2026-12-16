@@ -281,7 +281,7 @@
     for(const key of fog){const [col,row]=key.split(',').map(Number);if(inside(col,row))paths.push(shape(col,row));}
     const d=paths.join(' ');if(layer.getAttribute('d')!==d)layer.setAttribute('d',d);
     fogDirty=false;fogGeometry=geometry;}
-    for(const token of el('mapTokens').children){const id=token.getAttribute('data-id');if(id){const own=combatants.some(c=>c.id===id&&livingPlayer(c)),p=tokenCenter(id),inSight=!dungeon.enabled||own||!!p&&sightPolys.some(poly=>dungeonGeometry.contains(poly,dungeonPoint(p)));const hidden=String(!inSight||footprint(id).some(p=>fogAll!==fog.has(cellKey(p))));if(token.getAttribute('data-fog-hidden')!==hidden)token.setAttribute('data-fog-hidden',hidden);}}
+    for(const token of el('mapTokens').children){const id=token.getAttribute('data-id');if(id){const own=combatants.some(c=>c.id===id&&livingPlayer(c)),p=tokenCenter(id),inSight=!dungeon.enabled||own||!!p&&sightPolys.some(poly=>dungeonGeometry.contains(poly,dungeonPoint(p)));const hidden=String(!inSight||footprint(id).some(p=>fogAll!==fog.has(cellKey(p))));if(token.getAttribute('data-fog-hidden')!==hidden)token.setAttribute('data-fog-hidden',hidden);}else if(token.localName==='text'){token.setAttribute('data-fog-hidden',String(dungeon.enabled));}}
   }
   function drawGrid() {
     ensureGridFits();
