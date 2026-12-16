@@ -275,7 +275,17 @@
   function doorAvailable(door){return preparingScene||combatants.some(c=>livingPlayer(c)&&positions.has(c.id)&&footprint(c.id).some(cell=>dungeonGeometry.doorNear(dungeonPoint(center(cell.col,cell.row)),door,dungeon.segments,1.5/settings.meters)));}
   function toggleDungeonDoor(door){if(!doorAvailable(door)){toastDungeon('Aproxime um jogador a até 1,5 m da porta.');return false;}if(!confirm(door.open?'Fechar esta porta?':'Abrir esta porta?'))return false;door.open=!door.open;refreshDungeon();return true;}
   function nearestSegment(p,doorsOnly=false){const tolerance=Math.min(.5,Math.max(.025,10/settings.zoom/settings.size));let hit=null,dist=tolerance;for(const s of dungeon.segments){if(doorsOnly&&s.kind!=='door')continue;const d=dungeonGeometry.distanceToSegment(p,s);if(d<=dist){hit=s;dist=d;}}return hit;}
-  function snapDungeon(p){const b=bounds(),q=dungeonPoint({x:clamp(p.x,0,b.w),y:clamp(p.y,0,b.h)}),t=Math.min(.35,9/settings.zoom/settings.size);let best=q,d=t;for(const s of dungeon.segments)for(const v of [s.a,s.b]){const n=Math.hypot(v.x-q.x,v.y-q.y);if(n<d){best=v;d=n;}}return {...best};}
+  function snapDungeon(p){
+    const b=bounds(),w=b.w/settings.size,h=b.h/settings.size,q=dungeonPoint({x:clamp(p.x,0,b.w),y:clamp(p.y,0,b.h)}),t=Math.min(.35,9/settings.zoom/settings.size);
+    // Board edges and existing endpoints close rooms, even when a hand-drawn line is slightly short.
+    const edge={x:q.x<t?0:w-q.x<t?w:q.x,y:q.y<t?0:h-q.y<t?h:q.y};
+    let best=edge,d=t;
+    for(const s of dungeon.segments)for(const v of [s.a,s.b]){const n=Math.hypot(v.x-q.x,v.y-q.y);if(n<d){best=v;d=n;}}
+    if(best===edge&&edge.x===q.x&&edge.y===q.y&&tool==='wall'){
+      for(const s of dungeon.segments){const dx=s.b.x-s.a.x,dy=s.b.y-s.a.y,u=clamp(((q.x-s.a.x)*dx+(q.y-s.a.y)*dy)/(dx*dx+dy*dy),0,1),v={x:s.a.x+u*dx,y:s.a.y+u*dy},n=Math.hypot(v.x-q.x,v.y-q.y);if(n<d){best=v;d=n;}}
+    }
+    return {...best};
+  }
   function syncDungeonControls(){el('dungeonEnabled').checked=dungeon.enabled;el('dungeonRange').value=dungeon.range;el('dungeonCount').textContent=dungeon.segments.length+' segmentos';}
   function drawFog(){
     refreshDungeonSight();
