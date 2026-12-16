@@ -1,0 +1,40 @@
+/* Campaign-local mini navigation, theme-aware and responsive. */
+#campaignWorldbook{margin-bottom:16px;min-width:0}
+.worldbook-nav{display:flex;gap:6px;flex-wrap:wrap;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:7px}
+.worldbook-tab{flex:1 0 auto;min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 12px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--muted);font:600 12px 'Cinzel',serif;cursor:pointer}
+.worldbook-tab i{font-size:18px}
+.worldbook-tab:hover{background:var(--card2);color:var(--text)}
+.worldbook-tab[aria-pressed=true]{background:var(--card2);color:var(--gold2);border-color:var(--gold)}
+.worldbook-tab:focus-visible,.worldbook-pin:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#campaignSessionWorkspace[hidden],.worldbook-content[hidden]{display:none!important}
+.worldbook-content{margin-top:12px;border:1px solid var(--border);border-radius:8px;padding:18px;background:var(--card);min-width:0;min-height:260px}
+.worldbook-content h3,.worldbook-dialog h3{font-size:18px;color:var(--gold2);margin:0}
+.worldbook-head,.worldbook-card-head,.worldbook-actions,.worldbook-controls,.worldbook-picker-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.worldbook-head,.worldbook-card-head,.worldbook-picker-row{justify-content:space-between}
+.worldbook-muted{font-size:13px;color:var(--muted);margin:4px 0}
+.worldbook-controls{margin:14px 0}
+.worldbook-controls input{flex:1;min-width:120px}
+.worldbook-content input:not([type=file]),.worldbook-content select,.worldbook-content textarea,.worldbook-dialog input,.worldbook-dialog select,.worldbook-dialog textarea{font:15px 'Crimson Text',serif;background:var(--bg);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:8px 10px;min-width:0}
+.worldbook-summary{width:100%;min-height:200px;resize:vertical;margin-top:12px}
+.worldbook-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;align-items:start}
+.worldbook-card{padding:14px;border:1px solid var(--border);border-radius:6px;background:var(--surface);min-width:0;overflow-wrap:anywhere;display:grid;gap:8px}
+.worldbook-card h4{font-size:15px;color:var(--text);margin:0}
+.worldbook-tag{font-size:11px;border:1px solid var(--border);padding:3px 7px;border-radius:4px;color:var(--gold2);background:var(--card)}
+.worldbook-detail{white-space:pre-wrap;font-size:14px;color:var(--text);margin:0;overflow-wrap:anywhere}
+.worldbook-empty{padding:28px 12px;text-align:center;color:var(--muted);font-style:italic;grid-column:1/-1}
+.worldbook-dialog{color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:9px;width:min(560px,94vw);max-height:88dvh;padding:20px;margin:auto;overflow:auto}
+.worldbook-dialog::backdrop{background:#0009}
+.worldbook-form{display:grid;gap:12px;margin-top:14px}
+.worldbook-form label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.worldbook-form textarea{min-height:100px;resize:vertical}
+.worldbook-form .worldbook-actions{justify-content:flex-end}
+.worldbook-picker{display:grid;gap:6px;max-height:48vh;overflow:auto;margin:12px 0}
+.worldbook-dialog>input{width:100%;margin-top:12px}
+.worldbook-picker-row{padding:8px;border:1px solid var(--border);border-radius:5px}
+.worldbook-atlas{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
+.worldbook-map-stage{margin-top:10px;display:grid;place-items:center}
+.worldbook-map{position:relative;width:fit-content;max-width:100%;line-height:0}
+.worldbook-map img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;cursor:crosshair}
+.worldbook-pin{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #fff;color:#fff;background:#9b2323;cursor:pointer;line-height:1;font-size:12px;box-shadow:0 2px 5px #0008}
+@media(max-width:640px){.worldbook-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.worldbook-tab{flex:0 0 auto;font-size:11px;min-height:42px}.worldbook-content{padding:12px}.worldbook-head{align-items:flex-start}.worldbook-map img{max-height:55vh}}
+@media print{.worldbook-nav,.worldbook-actions,.worldbook-controls{display:none}}
