@@ -429,8 +429,9 @@ function upd(fn) {
   const f = getFicha();
   if (!f) return;
   fn(f);
-  save(fichas);
+  return save(fichas);
 }
+async function confirmedUpdate(fn){const before=JSON.stringify(fichas);const task=upd(fn),attempt=JSON.stringify(fichas);try{await task;return true;}catch(e){if(JSON.stringify(fichas)===attempt)fichas=JSON.parse(before);toast(e.message);return false;}}
 function toast(msg) {
   const t = document.createElement("div");
   t.className = "toast";
@@ -1261,10 +1262,10 @@ function openAddSkill() {
   document.getElementById("mSkill").style.display = "flex";
   setTimeout(() => document.getElementById("skName").focus(), 50);
 }
-function confirmSkill() {
+async function confirmSkill() {
   const name = document.getElementById("skName").value.trim(), attr = document.getElementById("skAttr").value;
   if (!name) return;
-  upd((f) => { f.skills.push({ id: uid(), name, attr, prof: 0 }); });
+  if(!await confirmedUpdate((f) => { f.skills.push({ id: uid(), name, attr, prof: 0 }); }))return;
   closeM("mSkill"); renderEditor(); toast("Habilidade adicionada!");
 }
 function setCombat(id, v) {
@@ -1304,10 +1305,10 @@ function openAddCombat() {
   document.getElementById("mCombat").style.display = "flex";
   setTimeout(() => document.getElementById("cbName").focus(), 50);
 }
-function confirmCombat() {
+async function confirmCombat() {
   const label = document.getElementById("cbName").value.trim(), val = parseInt(document.getElementById("cbVal").value) || 0;
   if (!label) return;
-  upd((f) => { f.combat.push({ id: uid(), label, val }); });
+  if(!await confirmedUpdate((f) => { f.combat.push({ id: uid(), label, val }); }))return;
   closeM("mCombat"); renderEditor(); toast("Campo adicionado!");
 }
 function setSlotTotal(idx, v) {
@@ -1393,7 +1394,7 @@ function editSpell(i) {
   document.getElementById("mSpell").style.display = "flex";
 }
 
-function confirmSpell() {
+async function confirmSpell() {
   const name = document.getElementById("spName").value.trim();
   if (!name) return;
   const spLevel = parseInt(document.getElementById("spLevel").value);
@@ -1407,7 +1408,7 @@ function confirmSpell() {
     duration: document.getElementById("spDuration").value.trim(),
     desc: document.getElementById("spDesc").value.trim(),
   };
-  upd((f) => {
+  if(!await confirmedUpdate((f) => {
     if (!f.spells) f.spells = [];
     if (editingSpell !== null) {
       const previous=f.spells[editingSpell];
@@ -1417,7 +1418,7 @@ function confirmSpell() {
     }
     else f.spells.push({...sp,manualDescription:true});
     f.spells.sort((a, b) => a.level - b.level);
-  });
+  }))return;
   closeM("mSpell"); renderEditor(); toast(editingSpell !== null ? "Magia atualizada!" : "Magia adicionada!"); editingSpell = null;
 }
 
@@ -1460,7 +1461,7 @@ function editHabil(i) {
   document.getElementById("hDesc").value = h.desc || "";
   document.getElementById("mHabil").style.display = "flex";
 }
-function confirmHabil() {
+async function confirmHabil() {
   const name = document.getElementById("hName").value.trim();
   if (!name) return;
   const h = {
@@ -1471,13 +1472,13 @@ function confirmHabil() {
     desc: document.getElementById("hDesc").value.trim(),
     usesSpent: 0,
   };
-  upd((f) => {
+  if(!await confirmedUpdate((f) => {
     if (!f.habilidades) f.habilidades = [];
     if (editingHabil !== null) {
       h.usesSpent = f.habilidades[editingHabil].usesSpent || 0;
       f.habilidades[editingHabil] = h;
     } else f.habilidades.push(h);
-  });
+  }))return;
   closeM("mHabil"); renderEditor(); toast(editingHabil !== null ? "Atualizado!" : "Poder adicionado!"); editingHabil = null;
 }
 function removeHabil(i) {
@@ -1517,7 +1518,7 @@ function editEquip(i) {
   document.getElementById("eqDesc").value = e.desc || "";
   document.getElementById("mEquip").style.display = "flex";
 }
-function confirmEquip() {
+async function confirmEquip() {
   const name = document.getElementById("eqName").value.trim();
   if (!name) return;
   const e = {
@@ -1527,11 +1528,11 @@ function confirmEquip() {
     qty: parseInt(document.getElementById("eqQty").value) || 1,
     desc: document.getElementById("eqDesc").value.trim(),
   };
-  upd((f) => {
+  if(!await confirmedUpdate((f) => {
     if (!f.equipment) f.equipment = [];
     if (editingEquip !== null) f.equipment[editingEquip] = e;
     else f.equipment.push(e);
-  });
+  }))return;
   closeM("mEquip"); renderEditor(); toast(editingEquip !== null ? "Atualizado!" : "Item adicionado!"); editingEquip = null;
 }
 function removeEquip(i) {

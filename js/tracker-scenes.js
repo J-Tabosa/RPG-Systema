@@ -17,8 +17,8 @@
  el('mapViewport').before(bar);
  const status=make('span','Autosave: preparando…','worldbook-muted');status.setAttribute('role','status');status.style.cssText='font-size:11px;align-self:center;color:var(--muted)';
  const save=button('Salvar cenário',async()=>{
-   if(busy||!id)return;busy=true;save.disabled=true;save.textContent='Salvando…';
-   try{const state=await map.snapshot();await store(id+':template',state);await store(id+':prepare-auto',state);changed=false;save.textContent='Cenário salvo ✓';lastSignature=signature(state);lastBlob=state.image?.blob||null;}
+   if(busy||!id)return;await flushAutosave();if(busy)return;busy=true;save.disabled=true;save.textContent='Salvando…';
+   try{const state=await map.snapshot();await store(id+':template',state);await store(id+':prepare-auto',state);changed=false;dirty=false;save.textContent='Cenário salvo ✓';lastSignature=signature(state);lastBlob=state.image?.blob||null;}
    catch(e){save.textContent='Salvar cenário';alert('Não foi possível salvar: '+(e?.name==='QuotaExceededError'?'Espaço insuficiente no navegador.':e.message));}
    finally{busy=false;save.disabled=false;}
  });
@@ -39,7 +39,7 @@
      }
    }
    if(!count)list.append(make('p','Nenhum cenário encontrado. Crie um cenário no Gestor de Campanhas.'));
-   if(id&&mode==='run')list.prepend(button('Salvar progresso da partida atual',async()=>{if(busy)return;busy=true;try{await store(id+':run',await map.snapshot());alert('Progresso salvo. O cenário original não foi alterado.');}catch(e){alert('Falha ao salvar progresso: '+e.message);}finally{busy=false;}}));
+   if(mode==='run')list.prepend(button('Salvar progresso da partida atual',async()=>{if(busy)return;schedule();await flushAutosave();alert(dirty?'Falha ao salvar. O estado atual foi mantido.':'Progresso salvo. O cenário original não foi alterado.');}));
    picker.showModal();
  }
  async function loadScene(nextId,nextMode,fromPicker=false){
