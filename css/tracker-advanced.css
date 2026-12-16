@@ -310,3 +310,10 @@ body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-s
 /* Temporary camera override, including spell and terrain cursors. */
 .advanced-tracker #battleMap.ctrl-pan-ready,.advanced-tracker #battleMap.ctrl-pan-ready .map-token{cursor:grab!important}
 .advanced-tracker #battleMap.ctrl-panning,.advanced-tracker #battleMap.ctrl-panning .map-token{cursor:grabbing!important}
+
+/* Manual measurement and master-only formation selection. */
+#battleMap .map-token.group-selected .token-ring{stroke:#54b8ff;stroke-width:3;stroke-dasharray:4 2}
+.advanced-tracker #battleMap.group-mode,.advanced-tracker #battleMap.manual-mode,.advanced-tracker #battleMap.manual-mode .map-token{cursor:crosshair}
+.advanced-tracker #battleMap.group-mode .map-token.group-selected{cursor:grab}
+.manual-area-tools input[type=color]{width:36px;padding:2px}
+.manual-area-tools label[hidden]{display:none!important}

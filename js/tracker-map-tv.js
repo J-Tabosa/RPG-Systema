@@ -10,7 +10,7 @@
     for(const a of from.attributes){
       if(!attrs.has(a.name))continue;
       if(a.name==='href'&&(from.localName!=='image'||!safeImage(a.value)))continue;
-      wanted.set(a.name,a.value);
+      wanted.set(a.name,a.name==='class'?a.value.split(/\s+/).filter(v=>v!=='group-selected').join(' '):a.value);
     }
     // At overview zoom, the original hides the grid through an inline display rule.
     if(from.id==='fogLayer'){const tone=Number(from.getAttribute('data-fog-tone')||0),opacity=Number(from.getAttribute('data-fog-opacity')??100);const shade=Math.round(Math.max(0,Math.min(100,tone))*2.55).toString(16).padStart(2,'0');wanted.set('opacity',from.getAttribute('data-fog-baked')==='true'&&opacity<100?'0':String(Math.max(0,Math.min(100,opacity))/100));wanted.set('fill','#'+shade.repeat(3));}
@@ -22,7 +22,7 @@
   const generated=n=>n.id?.startsWith('rpgFog');
   function copyChildren(from,to){
     // No tooltips or accessibility labels from tokens: those contain private HP.
-    const children=Array.from(from.children).filter(n=>n.namespaceURI===NS&&tags.has(n.localName)&&n.getAttribute('data-fog-hidden')!=='true'&&!n.id.startsWith('rpgFog'));
+    const children=Array.from(from.children).filter(n=>n.namespaceURI===NS&&tags.has(n.localName)&&n.getAttribute('data-fog-hidden')!=='true'&&!n.id.startsWith('rpgFog')&&n.id!=='groupMarquee');
     const existing=Array.from(to.children).filter(n=>!generated(n));
     for(let i=0;i<children.length;i++){
       const src=children[i];let dst=existing[i];

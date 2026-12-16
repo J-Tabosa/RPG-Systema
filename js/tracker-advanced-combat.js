@@ -78,8 +78,9 @@
     if(cost>remaining(id)+1e-7)return 'Deslocamento insuficiente: '+fmt(cost)+' m necessários.';
     return '';
   }
-  function consume(id,cost){
-    if(!override&&cost>0)spent.set(key(id),used(id)+cost);
+  function consume(id,cost){consumeBatch([{id,cost}]);}
+  function consumeBatch(moves){
+    if(!override)for(const {id,cost} of moves)if(cost>0)spent.set(key(id),used(id)+cost);
     // Refresh budget labels without replacing cards or clearing input fields.
     [...document.querySelectorAll('#combatantList .move-budget')].forEach((line,i)=>{
       const c=combatants[i];if(c)line.textContent=line.classList.contains('compact-budget')?fmt(remaining(c.id))+'/'+fmt(maxSpeed(c.id))+' m':budgetText(c);
@@ -242,6 +243,6 @@
     if(el('reportModal').open)el('reportModal').close();
     el('freePlacement').checked=false;updateOverride();oldReset();
   };
-  window.AdvancedCombat={speed,maxSpeed,remaining,canMove,consume,fmt,action,chooseAction,recordAction,sizeName,sizeWidth,isFree:()=>override};
+  window.AdvancedCombat={speed,maxSpeed,remaining,canMove,consume,consumeBatch,fmt,action,chooseAction,recordAction,sizeName,sizeWidth,isFree:()=>override};
   sync();
 })();
