@@ -6,7 +6,51 @@ const str=v=>typeof v==='string'?v:'';
 const isGroup=r=>['Grupo','Facção','Organização'].includes(r?.tipo);
 const norm=v=>str(v).trim().toLocaleLowerCase('pt-BR');
 const professions=['Não definido','Mercenário','Vendedor','Curandeiro','Religioso','Mágico','Chefe','Líder','Ferreiro','Artesão','Alquimista','Estalajadeiro','Guarda','Nobre','Erudito','Aventureiro','Camponês','Criminoso','Informante','Outro'];
-function shopItems(value){return arr(value).filter(v=>v&&typeof v.nome==='string'&&v.nome.trim()).map(v=>({nome:v.nome.trim().slice(0,240),preco:str(v.preco).trim().slice(0,120),quantidade:str(v.quantidade).trim().slice(0,120),descricao:str(v.descricao).trim().slice(0,2000)}));}
+const categories=['item','equipamento','consumivel'];
+const currencyKeys={PO:'ouro',PP:'prata',PB:'bronze'};
+function shopItems(value){return arr(value).filter(v=>v&&typeof v.nome==='string'&&v.nome.trim()).map(v=>({...v,nome:v.nome.trim().slice(0,240),preco:String(v.preco??'').trim().slice(0,120),quantidade:String(v.quantidade??'').trim().slice(0,120),descricao:str(v.descricao).trim().slice(0,2000),cat:categories.includes(v.cat)?v.cat:'item',weight:Number.isFinite(Number(v.weight))&&Number(v.weight)>=0?Number(v.weight):0}));}
+function integer(value){
+ const s=String(value??'').trim();if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(s))return null;
+ const n=Number(s.replaceAll('.',''));return Number.isSafeInteger(n)&&n>=0?n:null;
+}
+function priceOf(value){
+ const m=String(value??'').trim().match(/^(\d+(?:\.\d{3})*)\s*(PO|PP|PB)?$/i);if(!m)return null;
+ const amount=integer(m[1]);if(amount===null)return null;const unit=(m[2]||'PO').toUpperCase();return {amount,unit,key:currencyKeys[unit]};
+}
+function stockOf(item){return String(item.quantidade??'').trim()===''?Infinity:integer(item.quantidade);}
+function itemSignature(item){return JSON.stringify([item.nome,item.preco,item.quantidade,item.descricao,item.cat,item.weight]);}
+function planSale(c,fichas,npcId,index,buyerId,qty,expected){
+ if(!arr(c.participantes).includes(buyerId))throw Error('Selecione um jogador desta campanha.');
+ const buyer=arr(fichas).find(f=>f.id===buyerId&&(!f.type||f.type==='player'));if(!buyer)throw Error('Ficha do jogador não encontrada.');
+ const npc=arr(c.worldbook?.npcs).find(v=>v.id===npcId&&!isGroup(v));if(!npc?.loja?.ativa)throw Error('Loja não disponível.');
+ const items=shopItems(npc.loja.itens),item=items[index];if(!item||expected!==undefined&&itemSignature(item)!==expected)throw Error('O item ou estoque mudou. Reabra a compra.');
+ const count=integer(qty),price=priceOf(item.preco),stock=stockOf(item);
+ if(count===null||count<1)throw Error('Informe uma quantidade inteira maior que zero.');
+ if(!price)throw Error('Defina um preço numérico em PO, PP ou PB antes de vender.');
+ if(stock===null)throw Error('Estoque inválido. Corrija o cadastro.');
+ if(count>stock)throw Error('Estoque insuficiente.');
+ const total=price.amount*count;if(!Number.isSafeInteger(total))throw Error('Valor total acima do limite.');
+ const balance=integer(buyer.moedas?.[price.key]??0);if(balance===null)throw Error('Saldo inválido na ficha.');
+ if(balance<total)throw Error('Saldo insuficiente: '+balance+' '+price.unit+' disponíveis.');
+ if(buyer.equipment!==undefined&&!Array.isArray(buyer.equipment))throw Error('Inventário inválido na ficha.');
+ const equipment=arr(buyer.equipment).map(e=>({...e})),entry={name:item.nome,cat:item.cat,weight:item.weight,qty:count,desc:item.descricao};
+ const match=equipment.find(e=>e.name===entry.name&&(e.cat||'item')===entry.cat&&(Number(e.weight)||0)===entry.weight&&(e.desc||'')===entry.desc);
+ if(match){const old=integer(match.qty??1);if(old===null||!Number.isSafeInteger(old+count))throw Error('Quantidade inválida no inventário.');match.qty=old+count;}else equipment.push(entry);
+ const nextBuyer={...buyer,moedas:{bronze:0,prata:0,ouro:0,...buyer.moedas,[price.key]:balance-total},equipment};
+ const nextItems=items.map((v,i)=>i===index&&stock!==Infinity?{...v,quantidade:String(stock-count)}:v);
+ const worldbook={...c.worldbook,npcs:c.worldbook.npcs.map(v=>v.id===npcId?{...v,loja:{...v.loja,itens:nextItems}}:v)};
+ return {worldbook,fichas:fichas.map(f=>f.id===buyerId?nextBuyer:f),total,balance,remaining:balance-total,unit:price.unit,stock:stock===Infinity?Infinity:stock-count,buyer:buyer.name||buyer.nome||'Jogador',item:item.nome,count};
+}
+// A synchronous two-key commit with rollback if the second write fails.
+function commitSaleStorage(storage,campaignKey,sheetKey,oldCampaigns,oldSheets,newCampaigns,newSheets){
+ if(storage.getItem(campaignKey)!==oldCampaigns||storage.getItem(sheetKey)!==oldSheets)throw Error('Os dados mudaram em outra aba. Reabra a compra.');
+ const campaignJSON=JSON.stringify(newCampaigns),sheetJSON=JSON.stringify(newSheets);
+ storage.setItem(sheetKey,sheetJSON);
+ try{storage.setItem(campaignKey,campaignJSON);}catch(e){
+  if(oldSheets===null)storage.removeItem(sheetKey);else storage.setItem(sheetKey,oldSheets);
+  throw Error('Não foi possível salvar a venda. Nenhum item foi comprado.');
+ }
+}
 
 function records(c){
  const raw=arr(c?.worldbook?.npcs).filter(r=>r&&typeof r.id==='string'&&typeof r.nome==='string'),seen=new Set();
@@ -34,7 +78,7 @@ function removeRecord(list,id){
  return list.filter(r=>r.id!==id).map(r=>({...r,...(r.groupId===id?{groupId:'',grupo:''}:{}),...(r.leaderType==='npc'&&r.leaderId===id?{leaderId:'',leaderType:''}:{})}));
 }
 function photoKey(c,id){return 'campaign-atlas:'+c+':people:'+id;}
-if(typeof module!=='undefined'&&module.exports){module.exports={records,isGroup,sheetIds,assignMembers,removeRecord,photoKey,shopItems,professions};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={records,isGroup,sheetIds,assignMembers,removeRecord,photoKey,shopItems,professions,priceOf,stockOf,planSale,commitSaleStorage,itemSignature};return;}
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function btn(text,fn,cls='btn sm',icon){const b=el('button',cls);b.type='button';if(icon)b.append(el('i','ti '+icon),document.createTextNode(' '));b.append(document.createTextNode(text));b.addEventListener('click',fn);return b;}
 function dialog(title){const d=el('dialog','worldbook-dialog people-dialog');d.append(el('h3','',title));document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});return d;}
@@ -51,17 +95,59 @@ async function readPhoto(file){
  const ratio=Math.min(1,768/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
  const data=canvas.toDataURL('image/webp',.82);if(!RPGSecurity.image(data))throw Error('Imagem inválida.');return data;
 }
-function openProfile(c,id){
+function sellItem(c,npcId,index,expected,onSale){
+ const d=dialog('Registrar compra'),form=el('form','worldbook-form'),r=records(c).find(v=>v.id===npcId),item=shopItems(r?.loja?.itens)[index];
+ if(!item){d.remove();return;}
+ const price=priceOf(item.preco),stock=stockOf(item);
+ const players=getFichasGerais().filter(f=>arr(c.participantes).includes(f.id)&&(!f.type||f.type==='player'));
+ form.append(el('p','worldbook-detail',item.nome+' · '+item.preco+' por unidade'),el('p','worldbook-muted','Estoque: '+(stock===Infinity?'Ilimitado':stock===null?'Inválido':stock)));
+ const buyer=field(form,'Jogador','select','',[['','Selecione um jogador'],...players.map(f=>[f.id,f.name||f.nome||'Sem nome'])]);buyer.required=true;
+ const quantity=field(form,'Quantidade','text','1');quantity.type='number';quantity.min='1';quantity.step='1';quantity.required=true;if(Number.isFinite(stock))quantity.max=String(stock);
+ const summary=el('div','npc-sale-summary'),error=el('p','npc-sale-error');error.setAttribute('role','status');
+ const bar=el('div','worldbook-actions'),submit=el('button','btn primary','Confirmar compra');submit.type='submit';bar.append(btn('Cancelar',()=>d.close()),submit);form.append(summary,error,bar);
+ function preview(){
+  summary.replaceChildren();const f=getFichasGerais().find(v=>v.id===buyer.value),n=integer(quantity.value);
+  const total=price&&n!==null&&Number.isSafeInteger(price.amount*n)?price.amount*n:null;
+  const balance=f&&price?integer(f.moedas?.[price.key]??0):null;
+  summary.append(el('p','','Total: '+(total===null?'—':total.toLocaleString('pt-BR')+' '+price.unit)));
+  if(balance!==null&&balance!==undefined){summary.append(el('p','','Saldo atual: '+balance.toLocaleString('pt-BR')+' '+price.unit));if(total!==null&&balance>=total)summary.append(el('p','','Saldo após a compra: '+(balance-total).toLocaleString('pt-BR')+' '+price.unit));}
+  try{planSale(c,getFichasGerais(),npcId,index,buyer.value,quantity.value,expected);error.textContent='';submit.disabled=false;}catch(e){error.textContent=buyer.value?e.message:players.length?'Selecione o comprador.':'Nenhum jogador vinculado à campanha.';submit.disabled=true;}
+ }
+ buyer.addEventListener('change',preview);quantity.addEventListener('input',preview);
+ form.addEventListener('submit',e=>{e.preventDefault();submit.disabled=true;try{
+   if(getCampanhaAtiva()!==c)throw Error('A campanha foi alterada.');
+   const oldCampaigns=localStorage.getItem(SK_CAMPO_CAMPANHAS),oldSheets=localStorage.getItem(SK_FICHAS);
+   const stored=JSON.parse(oldCampaigns||'[]'),fichas=JSON.parse(oldSheets||'[]'),fresh=stored.find(v=>v.id===c.id);
+   if(!fresh||JSON.stringify(fresh)!==JSON.stringify(c))throw Error('A campanha mudou em outra aba. Atualize a página antes de vender.');
+   const sale=planSale(fresh,fichas,npcId,index,buyer.value,quantity.value,expected);
+   const next=stored.map(v=>v.id===c.id?{...v,worldbook:sale.worldbook}:v);
+   commitSaleStorage(localStorage,SK_CAMPO_CAMPANHAS,SK_FICHAS,oldCampaigns,oldSheets,next,sale.fichas);
+   c.worldbook=sale.worldbook;
+   d.close();toast(sale.count+' × '+sale.item+' vendido(s) a '+sale.buyer+' por '+sale.total.toLocaleString('pt-BR')+' '+sale.unit+'.');
+   onSale?.();
+ }catch(e){error.textContent=e.message||'Não foi possível comprar.';submit.disabled=false;}});
+ d.append(form);preview();d.showModal();
+}
+function openProfile(c,id,onChange){
  const list=records(c),r=list.find(v=>v.id===id&&!isGroup(v));if(!r){toast('NPC não encontrado nesta campanha.');return;}
  const d=dialog(r.nome),row=el('div','people-group-detail'),portrait=el('div','people-group-icon'),info=el('div','people-npc-info');
  portrait.append(el('i','ti ti-user'));row.append(portrait,info);
  const loc=root.CampaignAtlas.graphFor(c).nodes.find(v=>v.id===r.localId)?.nome||r.local||'Não definida';
  const group=list.find(v=>v.id===r.groupId&&isGroup(v))?.nome||r.grupo||'Sem grupo';
- info.append(el('p','worldbook-detail','Tipo: '+(r.profissao||'Não definido')),el('p','worldbook-detail','Localização: '+loc),el('p','worldbook-detail','Filiação: '+group),el('p','worldbook-detail','Relação: '+(r.relacao||'Desconhecido')));
+ info.append(el('p','worldbook-detail','Raça: '+(r.raca||'Não definida')),el('p','worldbook-detail','Tipo: '+(r.profissao||'Não definido')),el('p','worldbook-detail','Localização: '+loc),el('p','worldbook-detail','Filiação: '+group),el('p','worldbook-detail','Relação: '+(r.relacao||'Desconhecido')));
  d.append(row);
  if(r.personalidade)d.append(el('h4','','Personalidade'),el('p','worldbook-detail',r.personalidade));
  if(r.notas)d.append(el('h4','','Descrição e anotações'),el('p','worldbook-detail',r.notas));
- if(r.loja?.ativa){d.append(el('h4','',r.loja.nome||'Loja e serviços'));if(r.loja.descricao)d.append(el('p','worldbook-detail',r.loja.descricao));const items=el('div','npc-shop-items');for(const item of shopItems(r.loja.itens)){const line=el('div','npc-shop-line'),body=el('div');body.append(el('strong','',item.nome),el('small','worldbook-muted',[item.quantidade?'Estoque: '+item.quantidade:'',item.descricao].filter(Boolean).join(' · ')));line.append(body,el('span','npc-shop-price',item.preco||'A combinar'));items.append(line);}if(!items.children.length)items.append(el('p','worldbook-muted','Nenhum item ou serviço cadastrado.'));d.append(items);}
+ if(r.loja?.ativa){d.append(el('h4','',r.loja.nome||'Loja e serviços'));if(r.loja.descricao)d.append(el('p','worldbook-detail',r.loja.descricao));const items=el('div','npc-shop-items');
+ for(const [index,item] of shopItems(r.loja.itens).entries()){
+  const line=el('div','npc-shop-line'),body=el('div'),stock=stockOf(item);
+  body.append(el('strong','',item.nome),el('small','worldbook-muted',['Estoque: '+(stock===Infinity?'Ilimitado':stock===null?'Inválido':stock),item.descricao].filter(Boolean).join(' · ')));
+  const actions=el('div','npc-shop-purchase'),buy=btn('+',()=>sellItem(c,id,index,itemSignature(item),()=>{d.close();onChange?.();openProfile(c,id,onChange);}), 'btn sm primary');
+  buy.title='Registrar venda de '+item.nome;buy.setAttribute('aria-label',buy.title);buy.disabled=!priceOf(item.preco)||stock===null||stock===0;
+  if(buy.disabled)buy.title=stock===0?'Sem estoque':'Corrija o preço ou estoque no cadastro';
+  actions.append(el('span','npc-shop-price',item.preco||'A combinar'),buy);line.append(body,actions);items.append(line);
+ }if(!items.children.length)items.append(el('p','worldbook-muted','Nenhum item ou serviço cadastrado.'));d.append(items);}
+
  const actions=el('div','worldbook-actions');if(r.fichaId)actions.append(btn('Abrir ficha vinculada',()=>{const f=getFichasGerais().find(v=>v.id===r.fichaId);if(!f){toast('Ficha não encontrada.');return;}window.open((f.type==='monster'?'monstros.html':'ficha.html')+'?id='+encodeURIComponent(f.id),'_blank','noopener');}));actions.append(btn('Fechar',()=>d.close()));d.append(actions);d.showModal();
  (async()=>{let src=await loadImageFromDB(photoKey(c.id,r.id));if(!RPGSecurity.image(src)&&r.fichaId)src=await loadImageFromDB(r.fichaId);if(d.isConnected&&RPGSecurity.image(src)){const img=el('img');img.alt='';img.src=src;portrait.replaceChildren(img);}})().catch(()=>{});
 }
@@ -84,8 +170,8 @@ function mount(host,c,persist){
  const head=el('div','worldbook-head'),title=el('div'),actions=el('div','worldbook-actions');title.append(el('h3','','NPCs e Grupos'),el('p','worldbook-muted','Organizações, membros e personagens vinculados ao mundo da campanha.'));actions.append(btn('+ Grupo',()=>edit(null,true),'btn primary','ti-folder-plus'),btn('+ NPC',()=>edit(null,false),'btn primary','ti-user-plus'));head.append(title,actions);
  const controls=el('div','worldbook-controls'),search=el('input');search.type='search';search.placeholder='Pesquisar grupos ou NPCs…';search.setAttribute('aria-label','Pesquisar grupos ou NPCs');controls.append(search,btn('Expandir todos',()=>{list.filter(isGroup).forEach(g=>open.add(g.id));open.add('ungrouped');draw();}),btn('Recolher todos',()=>{open.clear();draw();}));
  const area=el('div','people-folders');host.append(head,controls,area);search.addEventListener('input',()=>{query=norm(search.value);draw();});
- function matches(r){return !query||[r.nome,r.tipo,r.profissao,r.personalidade,r.notas,r.relacao,locName(r),groupName(r)].some(v=>norm(v).includes(query));}
- function npcCard(r){const card=el('article','people-npc-card'),info=el('div','people-npc-info'),buttons=el('div','worldbook-actions');info.append(el('h4','',r.nome),el('p','worldbook-muted',[r.profissao,r.loja?.ativa?'Loja':null,r.relacao,locName(r),r.grupo||(!list.some(g=>isGroup(g)&&g.id===r.groupId)&&r.groupId?'Grupo indisponível':'')].filter(Boolean).join(' · ')));if(r.notas){const note=el('p','people-note',r.notas);note.title=r.notas;info.append(note);}buttons.append(btn('Ver NPC',()=>openProfile(c,r.id),'btn sm','ti-eye'));if(r.fichaId)buttons.append(btn('Ver ficha',()=>openSheet(r.fichaId),'btn sm','ti-external-link'));buttons.append(btn('Editar',()=>edit(r,false),'btn sm','ti-pencil'),btn('Excluir',()=>erase(r),'btn sm danger','ti-trash'));info.append(buttons);card.append(photo(r),info);return card;}
+ function matches(r){return !query||[r.nome,r.tipo,r.raca,r.profissao,r.personalidade,r.notas,r.relacao,locName(r),groupName(r)].some(v=>norm(v).includes(query));}
+ function npcCard(r){const card=el('article','people-npc-card'),info=el('div','people-npc-info'),buttons=el('div','worldbook-actions');info.append(el('h4','',r.nome),el('p','worldbook-muted',[r.raca,r.profissao,r.loja?.ativa?'Loja':null,r.relacao,locName(r),r.grupo||(!list.some(g=>isGroup(g)&&g.id===r.groupId)&&r.groupId?'Grupo indisponível':'')].filter(Boolean).join(' · ')));if(r.notas){const note=el('p','people-note',r.notas);note.title=r.notas;info.append(note);}buttons.append(btn('Ver NPC',()=>openProfile(c,r.id,()=>{list=records(c);draw();}),'btn sm','ti-eye'));if(r.fichaId)buttons.append(btn('Ver ficha',()=>openSheet(r.fichaId),'btn sm','ti-external-link'));buttons.append(btn('Editar',()=>edit(r,false),'btn sm','ti-pencil'),btn('Excluir',()=>erase(r),'btn sm danger','ti-trash'));info.append(buttons);card.append(photo(r),info);return card;}
  function folder(g,members,ungrouped=false){
    const id=ungrouped?'ungrouped':g.id,wrap=el('section','people-folder'),top=el('div','people-folder-head'),toggle=btn('',()=>{open.has(id)?open.delete(id):open.add(id);draw();},'people-folder-toggle');
    const expanded=open.has(id)||!!query;toggle.setAttribute('aria-expanded',String(expanded));toggle.append(el('i','ti '+(expanded?'ti-chevron-down':'ti-chevron-right')),el('i','ti '+(expanded?'ti-folder-open':'ti-folder')),el('strong','',ungrouped?'NPCs sem grupo cadastrado':g.nome),el('span','worldbook-muted',members.length+' NPC(s)'));top.append(toggle);
@@ -126,8 +212,9 @@ function mount(host,c,persist){
      manualGroup=field(form,'Nome do outro grupo','text',r?.grupo||'');function groupToggle(){manualGroup.parentElement.hidden=affiliation.value!=='other';}affiliation.addEventListener('change',groupToggle);groupToggle();
      const bar=el('div','worldbook-actions'),label=el('span','worldbook-muted');function refreshSheet(){const f=sheets().find(f=>f.id===fichaId);label.textContent=f?sheetName(f):fichaId?'Ficha indisponível':'Nenhuma ficha vinculada';}bar.append(label,btn('Vincular ficha',()=>sheetPicker(fichaId,id=>{fichaId=id;refreshSheet();})),btn('Desvincular',()=>{fichaId='';refreshSheet();}));form.append(bar);refreshSheet();
    }
-   let profession,otherProfession,personality,shopActive,shopName,shopDescription,shopRows=[];
+   let race,profession,otherProfession,personality,shopActive,shopName,shopDescription,shopRows=[];
    if(!group){
+     race=field(form,'Raça','text',r?.raca||'');race.placeholder='Ex.: Humano, Elfo, Tiefling…';
      const prior=r?.profissao||'Não definido';
      profession=field(form,'Tipo / profissão','select',professions.includes(prior)?prior:'Outro',professions.map(v=>[v,v]));
      otherProfession=field(form,'Outra profissão','text',professions.includes(prior)?'':prior);const syncType=()=>{otherProfession.parentElement.hidden=profession.value!=='Outro';};profession.addEventListener('change',syncType);syncType();
@@ -136,7 +223,11 @@ function mount(host,c,persist){
      const toggle=el('label','people-checkbox');shopActive=el('input');shopActive.type='checkbox';shopActive.checked=!!r?.loja?.ativa;toggle.append(shopActive,document.createTextNode(' Possui loja ou oferece serviços'));shop.append(toggle);
      const body=el('div','worldbook-form');shopName=field(body,'Nome da loja','text',r?.loja?.nome||'');shopDescription=field(body,'Descrição da loja','area',r?.loja?.descricao||'');
      const rows=el('div','npc-shop-items');body.append(rows);
-     function addItem(item={}){const line=el('div','npc-shop-edit-row'),name=field(line,'Item / serviço','text',item.nome||''),price=field(line,'Preço (ex.: 10 PO)','text',item.preco||''),qty=field(line,'Estoque (opcional)','text',item.quantidade||''),desc=field(line,'Detalhes','text',item.descricao||'');const entry={line,name,price,qty,desc};shopRows.push(entry);line.append(btn('Remover',()=>{shopRows=shopRows.filter(v=>v!==entry);line.remove();},'btn sm danger'));rows.append(line);}
+     function addItem(item={}){
+       const line=el('div','npc-shop-edit-row'),name=field(line,'Item / serviço','text',item.nome||''),price=field(line,'Preço unitário (ex.: 500 PO)','text',item.preco||''),qty=field(line,'Estoque (vazio = ilimitado)','text',item.quantidade??''),desc=field(line,'Detalhes','area',item.descricao||''),cat=field(line,'Categoria','select',item.cat||'item',[['item','Item'],['equipamento','Equipamento'],['consumivel','Consumível']]),weight=field(line,'Peso por unidade (kg)','text',String(item.weight||0));
+       qty.type='number';qty.min='0';qty.step='1';weight.type='number';weight.min='0';weight.step='any';
+       const entry={line,name,price,qty,desc,cat,weight};shopRows.push(entry);line.append(btn('Remover',()=>{shopRows=shopRows.filter(v=>v!==entry);line.remove();},'btn sm danger'));rows.append(line);
+     }
      for(const item of shopItems(r?.loja?.itens))addItem(item);
      body.append(btn('+ Item ou serviço',()=>addItem()));shop.append(body);form.append(shop);
      const syncShop=()=>{body.hidden=!shopActive.checked;};shopActive.addEventListener('change',syncShop);syncShop();
@@ -146,7 +237,7 @@ function mount(host,c,persist){
    form.addEventListener('submit',async e=>{e.preventDefault();if(!alive()||!name.value.trim())return;if(group&&leader.value==='sheet'&&!leaderSheetId){toast('Selecione uma ficha para o líder ou escolha Nenhum.');return;}save.disabled=true;const id=r?.id||uid();let old,changed=false;try{
      if(file.files[0]||remove.checked){old=await loadImageFromDB(photoKey(c.id,id));const src=file.files[0]?await readPhoto(file.files[0]):null;if(!alive())return;await writePhoto(c.id,id,src);changed=true;}
      const next={...r,id,nome:name.value.trim(),tipo:group?type.value:'NPC',relacao:relation.value,localId:location.value.startsWith('id:')?location.value.slice(3):'',local:location.value==='other'?manualLoc.value.trim():'',notas:notes.value.trim()};
-     if(group){next.leaderType=leader.value==='sheet'?'sheet':leader.value.startsWith('npc:')?'npc':'';next.leaderId=next.leaderType==='sheet'?leaderSheetId:next.leaderType==='npc'?leader.value.slice(4):'';}else{next.groupId=affiliation.value.startsWith('id:')?affiliation.value.slice(3):'';next.grupo=affiliation.value==='other'?manualGroup.value.trim():'';next.fichaId=fichaId;next.profissao=profession.value==='Outro'?(otherProfession.value.trim()||'Outro'):profession.value;next.personalidade=personality.value.trim();next.loja={ativa:shopActive.checked,nome:shopName.value.trim(),descricao:shopDescription.value.trim(),itens:shopItems(shopRows.map(v=>({nome:v.name.value,preco:v.price.value,quantidade:v.qty.value,descricao:v.desc.value})))};}
+     if(group){next.leaderType=leader.value==='sheet'?'sheet':leader.value.startsWith('npc:')?'npc':'';next.leaderId=next.leaderType==='sheet'?leaderSheetId:next.leaderType==='npc'?leader.value.slice(4):'';}else{next.groupId=affiliation.value.startsWith('id:')?affiliation.value.slice(3):'';next.grupo=affiliation.value==='other'?manualGroup.value.trim():'';next.fichaId=fichaId;next.raca=race.value.trim();next.profissao=profession.value==='Outro'?(otherProfession.value.trim()||'Outro'):profession.value;next.personalidade=personality.value.trim();next.loja={ativa:shopActive.checked,nome:shopName.value.trim(),descricao:shopDescription.value.trim(),itens:shopItems(shopRows.map(v=>({nome:v.name.value,preco:v.price.value,quantidade:v.qty.value,descricao:v.desc.value,cat:v.cat.value,weight:v.weight.value})))};}
      let updated=r?list.map(v=>v.id===id?next:v):[...list,next];if(group)updated=assignMembers(updated,id,memberInputs.filter(([,cb])=>cb.checked).map(([id])=>id));
      if(!commit(updated)){if(changed)await writePhoto(c.id,id,old||null);return;}open.add(group?id:next.groupId||'ungrouped');d.close();draw();
    }catch(err){toast(err.message||'Não foi possível salvar.');}finally{save.disabled=false;}});
