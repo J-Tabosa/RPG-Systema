@@ -461,7 +461,8 @@ async function exportarCampanhaJSON(id) {
 
   const coverImg = await loadImageFromDB(c.id);
   const atlasImage = await loadImageFromDB("campaign-atlas:"+c.id);
-  const atlasNodeImages=[],atlasPoiImages=[];
+  const atlasNodeImages=[],atlasPoiImages=[],peopleImages=[];
+  for(const r of window.CampaignPeople.records(c)){const image=await loadImageFromDB(window.CampaignPeople.photoKey(c.id,r.id));if(RPGSecurity.image(image))peopleImages.push({id:r.id,atlasImageBase64:image});}
   for(const n of window.CampaignAtlas.graphFor(c).nodes){
     const image=await loadImageFromDB(window.CampaignAtlas.imageKey(c.id,n.id));
     if(RPGSecurity.image(image))atlasNodeImages.push({id:n.id,atlasImageBase64:image});
@@ -476,6 +477,7 @@ async function exportarCampanhaJSON(id) {
     ...(atlasImage ? {atlasImageBase64:atlasImage} : {}),
     ...(atlasNodeImages.length ? {atlasNodeImages} : {}),
     ...(atlasPoiImages.length ? {atlasPoiImages} : {}),
+    ...(peopleImages.length ? {peopleImages} : {}),
   };
 
   const jsonStr = JSON.stringify(dataExport, null, 2);
@@ -521,6 +523,9 @@ function importarCampanhaJSON(e) {
       delete data.atlasPoiImages;
       const validPoints=new Map(window.CampaignAtlas.graphFor(data).nodes.map(n=>[n.id,new Set(window.CampaignAtlas.pointsOf(n).map(p=>p.id))]));
       if(Array.isArray(atlasPoiImages))for(const item of atlasPoiImages){if(item&&validPoints.get(item.nodeId)?.has(item.id)&&RPGSecurity.image(item.atlasImageBase64))await window.CampaignAtlas.writePoiImage(data.id,item.nodeId,item.id,item.atlasImageBase64);}
+      const peopleImages=data.peopleImages;delete data.peopleImages;
+      const peopleIds=new Set(window.CampaignPeople.records(data).map(r=>r.id));
+      if(Array.isArray(peopleImages))for(const item of peopleImages){if(item&&peopleIds.has(item.id)&&RPGSecurity.image(item.atlasImageBase64))await window.CampaignPeople.writePhoto(data.id,item.id,item.atlasImageBase64);}
       if(atlasImage) await window.CampaignWorldbook.writeAtlas(data.id,atlasImage);
 
       if (imgData) {
@@ -768,6 +773,7 @@ async function excluirCampanha(id) {
     await deleteImageFromDB(window.CampaignAtlas.imageKey(id,n.id));
     for(const p of window.CampaignAtlas.pointsOf(n))await deleteImageFromDB(window.CampaignAtlas.poiImageKey(id,n.id,p.id));
   }
+  for(const r of window.CampaignPeople.records(removedCampaign))await deleteImageFromDB(window.CampaignPeople.photoKey(id,r.id));
   await deleteImageFromDB(id);
   await deleteImageFromDB("campaign-atlas:"+id);
   toast("Campanha excluída.");
