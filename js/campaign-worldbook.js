@@ -51,6 +51,7 @@ function render(){
  portraitObserver?.disconnect();portraitObserver=null;
  const ticket=++version;workspace.hidden=active!=='sessoes';content.hidden=active==='sessoes';
  for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.worldTab===active));
+ content.classList.toggle('worldbook-atlas-view',active==='atlas');
  content.replaceChildren();
  if(active==='sessoes')return;
  if(active==='atlas'){root.CampaignAtlas.mount(content,current,persist);return;}
