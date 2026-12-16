@@ -3,7 +3,7 @@
   'use strict';
   const NS='http://www.w3.org/2000/svg';
   const tags=new Set('defs clipPath pattern g rect image path circle ellipse text polygon polyline line'.split(' '));
-  const attrs=new Set('id class x y x1 x2 y1 y2 cx cy r rx ry width height d points fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-dasharray stroke-linecap stroke-linejoin opacity transform clip-path clip-rule patternUnits patternContentUnits patternTransform preserveAspectRatio font-size font-weight text-anchor dominant-baseline paint-order pointer-events visibility display href vector-effect data-fog-tone data-fog-opacity data-fog-baked'.split(' '));
+  const attrs=new Set('id class x y x1 x2 y1 y2 cx cy r rx ry width height d points fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-dasharray stroke-linecap stroke-linejoin opacity transform clip-path clip-rule patternUnits patternContentUnits patternTransform preserveAspectRatio font-size font-weight text-anchor dominant-baseline paint-order pointer-events visibility display href vector-effect data-fog-tone data-fog-opacity data-fog-baked data-dungeon-active clipPathUnits'.split(' '));
   const safeImage=v=>/^blob:/.test(v)||/^data:image\/(?:png|jpeg|jpg|webp|gif|bmp|avif|svg\+xml)(?:;[^,]*)?,/i.test(v);
   function copyAttrs(from,to){
     const wanted=new Map();
@@ -116,6 +116,10 @@
     }
     const savedDecor=target.querySelector('#rpgFogDecor');
     copyChildren(source,target);
+    const sight=target.querySelector('#dungeonSightClip'),content=target.querySelector('#dungeonViewContent'),backdrop=target.querySelector('#dungeonBackdrop');
+    const dynamic=sight?.getAttribute('data-dungeon-active')==='true';
+    if(content){if(dynamic)content.setAttribute('clip-path','url(#dungeonSightClip)');else content.removeAttribute('clip-path');}
+    if(backdrop)backdrop.setAttribute('visibility',dynamic?'visible':'hidden');
     if(width>0&&height>0){const clip=target.querySelector('#mapClipShape');if(clip)clip.setAttribute('d','M0 0H'+width+'V'+height+'H0Z');const grid=target.querySelector('#gridPatternLines');if(grid)grid.setAttribute('stroke-width','.7');}
     if(!target.querySelector('#fogLayer')){savedDecor?.remove();return;}
     // Keep a solid mask; animate only decorative clouds above it.
