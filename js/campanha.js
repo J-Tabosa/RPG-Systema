@@ -1883,7 +1883,7 @@ function fecharModal(id) {
 }
 
 // ── INITIALIZATION ────────────────────────────────────────────────────────────
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initCampanhas,{once:true});else window.addEventListener("rpg-storage-loaded",initCampanhas,{once:true});
+window.addEventListener("rpg-storage-loaded",initCampanhas,{once:true});
 
 function sessaoCenariosAtual(){return getCampanhaAtiva()?.sessoes.find(x=>x.id===sessaoAtivaId);}
 async function criarCenarioSessao(){const s=sessaoCenariosAtual();if(!s)return;const nome=prompt("Nome do cenário:");if(!nome?.trim())return;(s.cenarios||=[]).push({id:uid(),nome:nome.trim()});saveCampanhas();await RPGStorage.flush();abrirCenarioSessao(s.cenarios.length-1,"prepare");}
