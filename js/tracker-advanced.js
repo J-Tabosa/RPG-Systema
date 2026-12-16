@@ -464,11 +464,11 @@
     let {n,cost,difficult}=movementCost(id,old,p);
     const reach=reachable(id),units=reach?.costs.get(cellKey(p)),trail=[];
     if(units!==undefined){let count=0,at=p;while(cellKey(at)!==cellKey(old)){trail.push(at);at=reach.parents.get(cellKey(at));if(!at)break;count++;}n=count;cost=units*settings.meters;difficult=units-count;}
-    if(dungeon.enabled&&!preparingScene){let prev=old,blocked=false;const check=next=>{if(blockedStep(id,prev,next)){blocked=true;return false;}prev=next;return true;};if(trail.length){for(const step of [...trail].reverse())if(!check(step))break;}else if(steps(old,p)>2000)blocked=true;else routeCells(old,p,check);if(blocked){lastMove='Parede ou porta fechada bloqueia o trajeto.';drawTokens();return;}dungeonFacing(id,trail.length>1?trail[1]:old,p);}
+    if(dungeon.enabled&&!preparingScene){let prev=old,blocked=false;const check=next=>{if(blockedStep(id,prev,next)){blocked=true;return false;}prev=next;return true;};if(trail.length){for(const step of [...trail].reverse())if(!check(step))break;}else if(steps(old,p)>2000)blocked=true;else routeCells(old,p,check);if(blocked){lastMove='Parede ou porta fechada bloqueia o trajeto.';drawTokens();return;}}
     selected=id;
     const blocked=rules.canMove(id,cost);
     if(blocked){lastMove=blocked;drawTokens();return;}
-    positions.set(id,{col:p.col,row:p.row});
+    dungeonFacing(id,trail.length>1?trail[1]:old,p);positions.set(id,{col:p.col,row:p.row});
     if(trail.length)for(const step of trail)revealNear(id,step);
     else if(steps(old,p)<=2000)routeCells(old,p,step=>revealNear(id,step));
     revealNear(id);
@@ -800,7 +800,7 @@
       return;
     }
     const p=point(event),cell=p&&cellAt(p.x,p.y);
-    if(active.kind==='dungeonLine'){const a=dungeonDraft?.a,b=p&&snapDungeon(p);dungeonDraft=null;if(!cancel&&a&&b&&Math.hypot(a.x-b.x,a.y-b.y)>.015){dungeon.segments.push({id:'wall_'+uid(),kind:active.mode,open:false,a,b});refreshDungeon();}else drawDungeonEditor();return;}
+    if(active.kind==='dungeonLine'){const a=dungeonDraft?.a,b=p&&snapDungeon(p);dungeonDraft=null;if(!cancel&&a&&b&&Math.hypot(a.x-b.x,a.y-b.y)>.015){const segment={id:'wall_'+uid(),kind:active.mode,open:false,a,b},next=active.mode==='door'?dungeonGeometry.insertDoor(dungeon.segments,segment,()=> 'wall_'+uid()):[...dungeon.segments,segment];if(next.length<=dungeonGeometry.MAX){dungeon.segments=next;refreshDungeon();}else{drawDungeonEditor();toastDungeon('Limite de segmentos atingido.');}}else drawDungeonEditor();return;}
     if(active.kind==='dungeonClick'){if(cancel||!p)return;const q=dungeonPoint(p);if(active.mode==='facing'){const mid=selected&&tokenCenter(selected);if(mid&&Math.hypot(p.x-mid.x,p.y-mid.y)>1e-7){dungeon.facing[selected]=Math.atan2(p.y-mid.y,p.x-mid.x);refreshDungeon();}else toastDungeon('Selecione um token primeiro.');}else{const hit=nearestSegment(q,active.mode==='doorToggle');if(hit){if(active.mode==='doorToggle')hit.open=!hit.open;else dungeon.segments=dungeon.segments.filter(s=>s.id!==hit.id);refreshDungeon();}}return;}
     if(active.kind==='box'){
       clearBox();if(!cancel&&p)selectBox(active.start,p,active.add,Math.hypot(event.clientX-active.sx,event.clientY-active.sy)<5?active.clickId:null);return;
