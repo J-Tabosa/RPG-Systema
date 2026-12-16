@@ -11,6 +11,7 @@ function sheetReferences(c,scenes=[]){
  }
  for(const id of arr(c.participantes))add(id,'Participantes da campanha');
  for(const id of arr(c.worldbook?.bestiario))add(id,'Bestiário da campanha');
+ for(const key of ['quests','eventos'])for(const q of arr(c.worldbook?.[key]))for(const id of arr(q.monstrosVinculados))add(id,(key==='quests'?'Quest ':'Evento ')+q.nome);
  for(const s of arr(c.sessoes)){
    const sessionName=s.titulo||s.id;
    for(const id of arr(s.monstrosVinculados))add(id,'Ameaça na sessão “'+sessionName+'”');
@@ -36,7 +37,7 @@ function remap(c,states,ids,newId){
  const campaign=copy(c),map=id=>ids.get(id)||id,sceneIds=new Map();
  campaign.id=newId();campaign.participantes=arr(campaign.participantes).map(map);
  for(const s of arr(campaign.sessoes)){s.id=newId();s.monstrosVinculados=arr(s.monstrosVinculados).map(map);if(typeof s.texto==='string')s.texto=s.texto.replace(/data-rpg-ref="sheet:([A-Za-z0-9_-]{1,160})"/g,(_,id)=>'data-rpg-ref="sheet:'+map(id)+'"');for(const scene of arr(s.cenarios)){const old=scene.id;scene.id=newId();sceneIds.set(old,scene.id);}}
- if(campaign.worldbook){const w=campaign.worldbook;if(Array.isArray(w.bestiario))w.bestiario=w.bestiario.map(map);for(const r of arr(w.npcs)){if(r.fichaId)r.fichaId=map(r.fichaId);if(r.leaderType==='sheet'&&r.leaderId)r.leaderId=map(r.leaderId);}}
+ if(campaign.worldbook){const w=campaign.worldbook;for(const key of ['quests','eventos'])for(const q of arr(w[key]))if(Array.isArray(q.monstrosVinculados))q.monstrosVinculados=q.monstrosVinculados.map(map);if(Array.isArray(w.bestiario))w.bestiario=w.bestiario.map(map);for(const r of arr(w.npcs)){if(r.fichaId)r.fichaId=map(r.fichaId);if(r.leaderType==='sheet'&&r.leaderId)r.leaderId=map(r.leaderId);}}
  for(const s of states)for(const v of arr(s.state.combatants))if(v.fichaId)v.fichaId=map(v.fichaId);
  return {campaign,sceneIds};
 }

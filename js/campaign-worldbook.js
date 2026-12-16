@@ -3,6 +3,7 @@
 'use strict';
 const schema={
  quests:{label:'Quests',icon:'ti-flag',single:'quest',hint:'Organize objetivos, recompensas e o progresso das missões.',fields:[['nome','Título'],['status','Status',['Disponível','Em andamento','Concluída','Fracassada']],['tipo','Tipo',['Principal','Secundária','Pessoal']],['objetivo','Objetivo','area'],['recompensa','Recompensa'],['notas','Anotações','area']]},
+ eventos:{label:'Eventos',icon:'ti-calendar-event',single:'evento',hint:'Rumores e acontecimentos opcionais.'},
  atlas:{label:'Atlas Mundial',icon:'ti-map',single:'local',hint:'Construa seu mundo conectando cidades, regiões e áreas por direção.',fields:[['nome','Nome do local'],['tipo','Tipo',['Cidade','Região','Vila','Masmorra','Ponto de interesse','Outro']],['regiao','Região / território'],['notas','Descrição','area']]},
  diario:{label:'Diário da Campanha',icon:'ti-book',single:'registro',hint:'Registre os acontecimentos da campanha em ordem cronológica.',fields:[['nome','Título'],['data','Data no universo / sessão'],['notas','Acontecimentos','area']]},
  npcs:{label:'NPCs e Grupos',icon:'ti-users',single:'registro',hint:'Organize personagens, organizações, facções e suas relações.',fields:[['nome','Nome'],['tipo','Tipo',['NPC','Grupo','Facção','Organização']],['relacao','Relação',['Aliado','Neutro','Hostil','Desconhecido']],['local','Localização'],['grupo','Afiliação / grupo'],['notas','Descrição e relações','area']]},
@@ -12,12 +13,13 @@ const array=x=>Array.isArray(x)?x:[];
 function dataFor(c){const w=c?.worldbook;return w&&typeof w==='object'&&!Array.isArray(w)?w:{};}
 function collectBestiary(c,fichas){
  const ids=new Set(array(dataFor(c).bestiario).filter(x=>typeof x==='string'));
+ for(const key of ['quests','eventos'])for(const q of array(dataFor(c)[key]))for(const id of array(q.monstrosVinculados))ids.add(id);
  for(const s of array(c?.sessoes))for(const id of array(s?.monstrosVinculados))ids.add(id);
  return array(fichas).filter(f=>f&&f.type==='monster'&&ids.has(f.id));
 }
 function normalize(c){
  const old=dataFor(c),out={};
- for(const key of ['quests','atlas','diario','npcs'])out[key]=array(old[key]).filter(x=>x&&typeof x==='object'&&typeof x.id==='string'&&typeof x.nome==='string');
+ for(const key of ['quests','eventos','atlas','diario','npcs'])out[key]=array(old[key]).filter(x=>x&&typeof x==='object'&&typeof x.id==='string'&&typeof x.nome==='string');
  out.bestiario=[...new Set(array(old.bestiario).filter(x=>typeof x==='string'))];
  return {...old,...out};
 }
@@ -59,7 +61,7 @@ function mount(c){
  current=c;host=document.getElementById('campaignWorldbook');workspace=document.getElementById('campaignSessionWorkspace');
  if(!host||!workspace)return;
  nav=el('nav','worldbook-nav');nav.setAttribute('aria-label','Ferramentas da campanha');
- for(const [key,label,icon] of [['sessoes','Sessões','ti-folders'],['resumo','Resumo','ti-file-description'],...Object.entries(schema).map(([k,v])=>[k,v.label,v.icon])]){
+ for(const [key,label,icon] of [['sessoes','Sessões','ti-folders'],...Object.entries(schema).map(([k,v])=>[k,v.label,v.icon])]){
    const b=button(label,()=>selectTab(key),icon,'worldbook-tab');b.dataset.worldTab=key;nav.append(b);
  }
  content=el('section','worldbook-content');content.setAttribute('aria-label','Conteúdo da campanha');
@@ -77,6 +79,7 @@ function render(){
  if(active==='atlas'){disposeAtlas=root.CampaignAtlas.mount(content,current,persist);return;}
  if(active==='npcs'){peopleView=root.CampaignPeople.mount(content,current,persist);return;}
  if(active==='quests'){disposeQuests=root.CampaignQuests.mount(content,current,persist);return;}
+ if(active==='eventos'){disposeQuests=root.CampaignQuests.mountEvents(content,current,persist);return;}
  if(active==='resumo'){
    content.append(el('h3','','Descrição e resumo da campanha'));
    const t=el('textarea','worldbook-summary');t.value=current.descricao||'';t.placeholder='Premissa, regras da casa e história base da campanha…';
