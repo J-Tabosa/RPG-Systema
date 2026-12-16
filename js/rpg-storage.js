@@ -1,7 +1,8 @@
 /* IndexedDB persistence for RPG records; legacy synchronous read facade. */
 (function(root){
 'use strict';
-const KEYS=['rpg_fichas_v1','rpg_campanhas_v1','rpg_monstros_pastas'];
+const KEYS=['rpg_fichas_v1','rpg_campanhas_v1','rpg_monstros_pastas','rpg_gerador_custom_v1','rpg_conteudo_presets_v1','rpg_catalog_items_custom_v1','rpg_catalog_spells_custom_v1','rpg_catalog_spell_schools_v1','rpg_catalog_item_categories_v1'];
+function valid(k,v){if(v===null)return true;const p=JSON.parse(v);return k==='rpg_gerador_custom_v1'?p!==null&&typeof p==='object'&&!Array.isArray(p):Array.isArray(p);}
 function create({indexedDB,legacy,notify=()=>{},changed=()=>{}}){
  let db,ready=false,blocked=false,pending=0,tail=Promise.resolve(),cache=new Map(),durable=new Map();
  const managed=k=>KEYS.includes(k);
@@ -13,28 +14,28 @@ function create({indexedDB,legacy,notify=()=>{},changed=()=>{}}){
    try{work(s,v=>{result=v;},abort);}catch(e){abort(e);}
   });
  }
- function getAll(s,done){const m=new Map();let left=KEYS.length;for(const k of KEYS){const r=s.get(k);r.onsuccess=()=>{m.set(k,r.result);if(!--left)done(m);};}}
+ function getAll(s,done,keys=KEYS){const m=new Map();let left=keys.length;if(!left){done(m);return;}for(const k of keys){const r=s.get(k);r.onsuccess=()=>{m.set(k,r.result);if(!--left)done(m);};}}
  async function init(){
   if(ready)return;
   db=await new Promise((resolve,reject)=>{const r=indexedDB.open('rpg_records_v1',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('records'))r.result.createObjectStore('records');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||Error('IndexedDB indisponível.'));r.onblocked=()=>reject(Error('Feche as outras abas do RPG-Systema e tente novamente.'));});
   db.onversionchange=()=>{blocked=true;db.close();notify(Error('Banco atualizado em outra aba. Recarregue a página.'));};
   const previous=new Map(KEYS.map(k=>[k,legacy.getItem(k)]));
-  const migrated=await transaction('readwrite',(s,set,abort)=>getAll(s,m=>{try{for(const k of KEYS){if(m.get(k)!==undefined)continue;const v=previous.get(k);if(v!==null&&!Array.isArray(JSON.parse(v)))throw Error('Dados antigos inválidos: '+k);s.put(v,k);m.set(k,v);}set(m);}catch(e){abort(e);}}));
+  const migrated=await transaction('readwrite',(s,set,abort)=>getAll(s,m=>{try{for(const k of KEYS){if(m.get(k)!==undefined)continue;const v=previous.get(k);if(!valid(k,v))throw Error('Dados antigos inválidos: '+k);s.put(v,k);m.set(k,v);}set(m);}catch(e){abort(e);}}));
   durable=new Map(migrated);cache=new Map(migrated);ready=true;
   // Remove only the exact legacy copy after a successful durable transaction.
-  for(const k of KEYS){const old=previous.get(k);if(old!==null&&old===migrated.get(k)&&legacy.getItem(k)===old)try{legacy.removeItem(k);}catch(_){}}
+  for(const k of KEYS){const old=legacy.getItem(k);if(old!==null&&old===migrated.get(k))try{legacy.removeItem(k);}catch(_){}else if(old!==null&&old!==migrated.get(k)){console.warn('Cópia local antiga divergente preservada: '+k);}}
  }
  function check(){if(!ready)throw Error('Armazenamento ainda não inicializado.');if(blocked)throw Error('Armazenamento bloqueado após falha. Recarregue a página antes de continuar.');}
  function getItem(k){if(!managed(k))return legacy.getItem(k);if(!ready)throw Error('Armazenamento ainda não inicializado.');return cache.get(k)??null;}
  function commit(updates,expected=null){
-  check();const next=new Map(updates.map(([k,v])=>{if(!managed(k))throw Error('Chave não gerenciada: '+k);if(v!==null&&(!Array.isArray(JSON.parse(v))))throw Error('Registro inválido: '+k);return [k,v];}));
+  check();const next=new Map(updates.map(([k,v])=>{if(!managed(k))throw Error('Chave não gerenciada: '+k);if(!valid(k,v))throw Error('Registro inválido: '+k);return [k,v];}));
   const before=new Map([...next].map(([k])=>[k,cache.get(k)??null]));
   if(expected)for(const [k,v] of expected)if(getItem(k)!==v)throw Error('Os dados mudaram. Atualize a página.');
   for(const [k,v] of next)cache.set(k,v);
   pending++;
   const task=tail.then(async()=>{
    check();
-   await transaction('readwrite',(s,set,abort)=>getAll(s,m=>{try{for(const [k,v] of before)if((m.get(k)??null)!==v)throw Error('Os dados foram alterados em outra aba. Recarregue para evitar sobrescrever alterações.');for(const [k,v] of next)s.put(v,k);set(true);}catch(e){abort(e);}}));
+   await transaction('readwrite',(s,set,abort)=>getAll(s,m=>{try{for(const [k,v] of before)if((m.get(k)??null)!==v)throw Error('Os dados foram alterados em outra aba. Recarregue para evitar sobrescrever alterações.');for(const [k,v] of next)s.put(v,k);set(true);}catch(e){abort(e);}},[...before.keys()]));
    for(const [k,v] of next)durable.set(k,v);changed([...next.keys()]);
   });
   tail=task.catch(e=>{if(!blocked){blocked=true;cache=new Map(durable);notify(e);}throw e;});

@@ -51,7 +51,7 @@
   function canUse(r){return r.kind==='free'||((r.kind==='slot'||r.kind==='power')&&r.remaining>0);}
   function sheetFor(id,all=loadAllFichas()){return all.find(f=>f.id===get(id)?.fichaId);}
   function slotChoices(f,sp){const base=levelOf(sp);if(sp.habilidade||sp.manualEffect||base===0||resourceInfo(f,sp).kind==='free')return [];return Array.from({length:Math.max(0,10-base)},(_,i)=>base+i).filter(l=>canUse(resourceInfo(f,sp,l)));}
-  function consumeResource(id,sp,level){const all=loadAllFichas(),f=sheetFor(id,all),r=resourceInfo(f,sp,level);if(!canUse(r)){alert('Recurso indisponível: '+r.label);return false;}if(r.kind==='free')return true;if(r.kind==='slot')r.entry.used=r.used+1;else r.entry.usesSpent=r.used+1;try{localStorage.setItem('rpg_fichas_v1',JSON.stringify(all));}catch(e){alert('Não foi possível salvar o consumo. A ação não foi aplicada.');return false;}return true;}
+  async function consumeResource(id,sp,level){const all=loadAllFichas(),f=sheetFor(id,all),r=resourceInfo(f,sp,level);if(!canUse(r)){alert('Recurso indisponível: '+r.label);return false;}if(r.kind==='free')return true;if(r.kind==='slot')r.entry.used=r.used+1;else r.entry.usesSpent=r.used+1;try{await RPGStorage.setItem('rpg_fichas_v1',JSON.stringify(all));}catch(e){alert('Não foi possível salvar o consumo. A ação não foi aplicada.');return false;}return true;}
   async function openPicker(id){
     const c=get(id);if(!c||c.dead||Number(c.hpCur)<=0)return;
     cancelCast();pickerId=id;const version=++request;
@@ -294,9 +294,9 @@
     for(const input of el('spellTargets').querySelectorAll('input[type=number]')){input.disabled=shared;input.value=shared?String(base):(input.dataset.individual??'0');}
     el('spellBaseHint').textContent=shared?'Cada alvo marcado recebe '+base+' pontos.':'Base 0: use os valores individuais.';
   }
-  function resolve(){
+  async function resolve(){
     if(!cast||el('castConfirm').disabled)return;
-    if(cast.spell.trajetoria){if(!consumeResource(cast.id,cast.spell,cast.resourceLevel))return;const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));addLog('➜ '+escape(get(cast.id).name)+' projetou '+escape(cast.spell.nome)+' · trajetória de '+rules.fmt(cast.length)+' m (sem dano automático)');cancelCast();return;}
+    if(cast.spell.trajetoria){el('castConfirm').disabled=true;if(!await consumeResource(cast.id,cast.spell,cast.resourceLevel)){el('castConfirm').disabled=false;return;}const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));addLog('➜ '+escape(get(cast.id).name)+' projetou '+escape(cast.spell.nome)+' · trajetória de '+rules.fmt(cast.length)+' m (sem dano automático)');cancelCast();return;}
     el('spellResolveTitle').textContent=cast.spell.nome+' — '+get(cast.id)?.name;
     el('spellResolveNote').textContent='Confirme os alvos e informe valores finais após testes, resistências e cobertura. Cobertura total vem desmarcada; o mestre pode ajustar exceções (ex.: Bola de Fogo contorna cantos).'+(cast.form==='nenhuma'?'  Para efeitos com múltiplos alvos, selecione os permitidos pelas regras da habilidade ou magia.':'');
     const r=cast.spell.resolucao||{};
@@ -321,14 +321,14 @@
     if(!options.length)root.append(make('p','Nenhum combatente na área. Você ainda pode registrar a conjuração.'));
     syncBaseAmounts();el('spellResolve').showModal();
   }
-  function apply(){
-    if(!cast||!get(cast.id))return;
+  async function apply(){
+    if(!cast||!get(cast.id)||el('spellApply').disabled)return;
     const mode=el('spellEffect').value,name=cast.spell.nome||'Efeito',id=cast.id;
     const chosenRows=[...el('spellTargets').querySelectorAll('.spell-target')].filter(row=>row.querySelector('input[type=checkbox]').checked);
     const base=Number(el('spellAmount').value);
     const amounts=chosenRows.map(row=>({id:row.dataset.id,value:base>0?base:Number(row.querySelector('input[type=number]').value)}));
     if(mode!=='effect'&&(!Number.isFinite(base)||base<0||amounts.some(a=>!Number.isFinite(a.value)||a.value<0))){alert('Informe valores válidos.');return;}
-    if(!consumeResource(id,cast.spell,cast.resourceLevel))return;
+    el('spellApply').disabled=true;const spent=await consumeResource(id,cast.spell,cast.resourceLevel);el('spellApply').disabled=false;if(!spent)return;
     for(const a of amounts)if(mode!=='effect')rules.recordAction(id,a.id,a.value,mode==='heal',name);
     const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
     addLog('✦ '+escape(get(id).name)+(cast.spell.habilidade?' usou ':' conjurou ')+escape(name)+' · '+chosenRows.length+' alvo(s) selecionado(s)');

@@ -2,7 +2,7 @@ let MAGIAS = [];
 let ESCOLAS = [];
 let magiaEditandoId = null;
 let magiaEditandoBase = false;
-let dark = localStorage.getItem('rpg_theme') !== 'light';
+let dark = RPGStorage.getItem('rpg_theme') !== 'light';
 const FICHAS_STORAGE_KEY = 'rpg_fichas_v1';
 let magiaParaAdicionarId = null;
 
@@ -18,7 +18,7 @@ function applyTheme() {
 }
 function toggleTheme() {
   dark = !dark;
-  localStorage.setItem('rpg_theme', dark ? 'dark' : 'light');
+  RPGStorage.setItem('rpg_theme', dark ? 'dark' : 'light');
   applyTheme();
 }
 function toggleMobMenu() { document.getElementById('mobNav')?.classList.toggle('open'); }
@@ -59,7 +59,7 @@ function mostrarToast(mensagem) {
 
 function carregarFichasDoGlossario() {
   try {
-    const fichas = JSON.parse(localStorage.getItem(FICHAS_STORAGE_KEY) || '[]');
+    const fichas = JSON.parse(RPGStorage.getItem(FICHAS_STORAGE_KEY) || '[]');
     return Array.isArray(fichas) ? fichas.filter(ficha => ficha && ficha.id) : [];
   } catch (error) {
     console.error('Não foi possível carregar as fichas:', error);
@@ -166,7 +166,7 @@ function adicionarMagiaAFicha(fichaId) {
   ficha.spells.sort((a, b) => (Number(a.level) || 0) - (Number(b.level) || 0) ||
     String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
   try {
-    localStorage.setItem(FICHAS_STORAGE_KEY, JSON.stringify(fichas));
+    RPGStorage.setItem(FICHAS_STORAGE_KEY, JSON.stringify(fichas));
     renderizarSeletorFicha();
     mostrarToast(`${magia.nome} adicionada à ficha ${ficha.name || 'selecionada'}!`);
   } catch (error) {
@@ -654,7 +654,7 @@ document.addEventListener('keydown', event => {
   }
 });
 
-document.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('rpg-storage-loaded', () => {
   applyTheme();
   carregarMagias();
 });

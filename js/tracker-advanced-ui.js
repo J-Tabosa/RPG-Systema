@@ -126,7 +126,7 @@
   const folderOf=f=>f.folder||f.pasta||'base';
   function folderLabels(){
     const labels={base:'Base',manual_monstros_expanded:'Manual dos Monstros — Expanded 5.5e',multiverso_mordenkainen:'Multiverso Mordenkainen',manual_monstros_2014:'Manual dos Monstros — 5e (2014)'};
-    try{for(const p of JSON.parse(localStorage.getItem('rpg_monstros_pastas')||'[]'))labels[p.id]=p.nome||p.id;}catch(e){}
+    try{for(const p of JSON.parse(RPGStorage.getItem('rpg_monstros_pastas')||'[]'))labels[p.id]=p.nome||p.id;}catch(e){}
     return labels;
   }
   function folderButton(folder,count,labels){const b=make('button','btn quick-folder');b.type='button';b.append(glyph('ti-folder'),make('span','',labels[folder]||folder),make('small','',String(count)));b.addEventListener('click',()=>{search.value='';showMonstersInFolder(folder);});return b;}
@@ -178,7 +178,7 @@
   search.addEventListener('input',renderSelector);
   const main=document.querySelector('.advanced-main'),sidebar=document.querySelector('.advanced-sidebar'),split=el('sidebarResizer');
   let resize=null,preferred=365;
-  try{const saved=Number(localStorage.getItem('rpg_tracker_sidebar_width'));if(saved>0)preferred=saved;}catch(e){}
+  try{const saved=Number(RPGStorage.getItem('rpg_tracker_sidebar_width'));if(saved>0)preferred=saved;}catch(e){}
   const desktop=()=>!matchMedia('(max-width:768px)').matches;
   function layoutSidebar(value){
     if(!desktop())return;
@@ -187,7 +187,7 @@
     main.style.setProperty('--sidebar-width',width+'px');
     split.setAttribute('aria-valuemin',min);split.setAttribute('aria-valuemax',max);split.setAttribute('aria-valuenow',width);
   }
-  function saveSidebar(){try{localStorage.setItem('rpg_tracker_sidebar_width',String(preferred));}catch(e){}}
+  function saveSidebar(){try{RPGStorage.setItem('rpg_tracker_sidebar_width',String(preferred));}catch(e){}}
   split.addEventListener('pointerdown',e=>{if(!desktop()||e.button!==0)return;resize={id:e.pointerId,x:e.clientX,width:sidebar.getBoundingClientRect().width};split.setPointerCapture(e.pointerId);document.body.classList.add('resizing-sidebar');e.preventDefault();});
   split.addEventListener('pointermove',e=>{if(resize?.id!==e.pointerId)return;layoutSidebar(resize.width+resize.x-e.clientX);preferred=sidebar.getBoundingClientRect().width;});
   for(const type of ['pointerup','pointercancel','lostpointercapture'])split.addEventListener(type,e=>{if(resize?.id!==e.pointerId)return;resize=null;document.body.classList.remove('resizing-sidebar');saveSidebar();});

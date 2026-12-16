@@ -1,6 +1,6 @@
 (function () {
   const VIEW_KEY = 'rpg_spells_view';
-  let modoVisualizacao = localStorage.getItem(VIEW_KEY) || 'lista';
+  let modoVisualizacao = RPGStorage.getItem(VIEW_KEY) || 'lista';
   const renderCardsOriginal = renderizarMagias;
 
   function sourceLabel(magia) {
@@ -73,7 +73,7 @@
   window.trocarVisualizacaoMagias = function (modo) {
     if (modo !== 'lista' && modo !== 'cards') return;
     modoVisualizacao = modo;
-    localStorage.setItem(VIEW_KEY, modo);
+    RPGStorage.setItem(VIEW_KEY, modo);
     atualizarBotoesVisualizacao();
     filtrarMagias();
   };
@@ -121,5 +121,5 @@
     atualizarBotoesVisualizacao();
   }
 
-  document.addEventListener('DOMContentLoaded', inserirControle);
+  window.addEventListener('rpg-storage-loaded', inserirControle,{once:true});
 })();
