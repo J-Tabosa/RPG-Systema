@@ -621,7 +621,11 @@ async function renderEditor() {
   }
 
   // Garante inicialização da ordem de seções personalizada caso seja uma ficha antiga
-  if (!f.sectionOrder) f.sectionOrder = [...DEFAULT_SECTION_ORDER];
+  if (!Array.isArray(f.sectionOrder)) f.sectionOrder = [...DEFAULT_SECTION_ORDER];
+  // Fichas antigas ou importadas parcialmente podem não ter os campos opcionais.
+  for (const [key,defaults] of Object.entries({attrs:DEF_ATTRS,skills:DEF_SKILLS,combat:DEF_COMBAT,spellSlots:DEF_SLOTS,spells:[],habilidades:[],equipment:[]})) {
+    if (!Array.isArray(f[key])) f[key] = JSON.parse(JSON.stringify(defaults));
+  }
 
   const racasPermitidas = getFilteredCat("racas", f.presetId);
   const classesPermitidas = getFilteredCat("classes", f.presetId);
