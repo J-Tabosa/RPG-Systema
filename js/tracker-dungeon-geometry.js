@@ -82,6 +82,24 @@ function insertDoor(segments,door,newId,tolerance=.08){
  return [...result,door];
 }
 // All doors (even open ones) divide rooms. The map boundary completes partitions.
+// Close small hand-drawn gaps without changing the saved walls. Only short
+// endpoint-to-endpoint or endpoint-to-wall joins are repaired, never door interiors.
+function sealSegments(width,height,segments,tolerance=.35){
+ const all=segments.map(s=>({...s,a:{...s.a},b:{...s.b}})),joins=[];
+ const boundary=[{a:{x:0,y:0},b:{x:width,y:0}},{a:{x:width,y:0},b:{x:width,y:height}},{a:{x:width,y:height},b:{x:0,y:height}},{a:{x:0,y:height},b:{x:0,y:0}}];
+ const edges=[...all,...boundary];
+ for(let i=0;i<all.length;i++)for(const side of ['a','b']){
+  const a=all[i][side];let best=null,dist=tolerance;
+  for(const e of edges){
+   if(e===all[i])continue;
+   const v=sub(e.b,e.a),len=dot(v,v);if(len<EPS)continue;
+   const t=clamp(dot(sub(a,e.a),v)/len,0,1),q={x:e.a.x+v.x*t,y:e.a.y+v.y*t},d=Math.hypot(q.x-a.x,q.y-a.y);
+   if(d<dist){best=q;dist=d;}
+  }
+  if(best&&dist>EPS)joins.push({id:'join_'+i+'_'+side,kind:'wall',open:false,a,b:best});
+ }
+ return [...all,...joins];
+}
 function roomTopology(width,height,segments){
  if(!(width>0&&height>0))return [];
  const p=(x,y)=>({x,y}),corners=[p(0,0),p(width,0),p(width,height),p(0,height)];
@@ -132,8 +150,10 @@ function doorNear(p,door,segments,range){
 }
 function roomVisibility(rooms,players,segments,range,near){
  const occupied=new Set(),previews=[];
+ const incomplete=rooms.length===1&&segments.some(s=>s.kind==='wall');
  for(const p of players){
-  const room=roomAt(rooms,p);if(room)occupied.add(room);
+  const room=roomAt(rooms,p);if(room&&!incomplete)occupied.add(room);
+  if(incomplete){for(let i=0;i<4;i++){const poly=polygon(p,i*Math.PI/2,range,segments);if(poly.length>2)previews.push(poly);}}
   for(const door of segments)if(door.kind==='door'&&door.open&&doorNear(p,door,segments,near)){
    const mid={x:(door.a.x+door.b.x)/2,y:(door.a.y+door.b.y)/2};
    const poly=polygon(p,Math.atan2(mid.y-p.y,mid.x-p.x),range,segments);
@@ -145,6 +165,6 @@ function roomVisibility(rooms,players,segments,range,near){
 function roomPath(room,size){return path(room.poly,size)+room.holes.map(h=>path([...h].reverse(),size)).join(' ');}
 function visibleIn(view,p){return !!roomAt(view.rooms,p)||view.previews.some(poly=>contains(poly,p));}
 function path(poly,size=1){return poly.length>2?'M'+poly.map(p=>[Number((p.x*size).toFixed(4)),Number((p.y*size).toFixed(4))].join(' ')).join('L')+'Z':'';}
-const api={clean,closed,distanceToSegment,polygon,contains,blocked,path,insertDoor,roomTopology,roomAt,doorNear,roomVisibility,roomPath,visibleIn,MAX,angleDelta};
+const api={clean,closed,distanceToSegment,polygon,contains,blocked,path,insertDoor,sealSegments,roomTopology,roomAt,doorNear,roomVisibility,roomPath,visibleIn,MAX,angleDelta};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RPGDungeon=api;
 })(typeof window==='undefined'?globalThis:window);
