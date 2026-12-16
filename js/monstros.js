@@ -127,20 +127,22 @@ async function inicializar(){
   }
 }
 
-function carregarPastas(){
+let pastasBase=RPGStorage.getItem(SK_PASTAS),monsterEditBase=null;
+function saveMonsterFolders(){const before=pastasBase,next=JSON.stringify(pastas);pastasBase=next;return RPGStorage.setItemFrom(SK_PASTAS,next,before);}
+function carregarPastas(){pastasBase=RPGStorage.getItem(SK_PASTAS);
   try {
     const pastasSalvas = RPGStorage.getItem(SK_PASTAS);
     if(pastasSalvas) {
       pastas = JSON.parse(pastasSalvas);
     } else {
       pastas = [{ id: 'base', nome: 'Base' }];
-      RPGStorage.setItem(SK_PASTAS, JSON.stringify(pastas));
+      saveMonsterFolders();
     }
   } catch(e) {
     pastas = [{ id: 'base', nome: 'Base' }];
   }
   pastas=RPGMonsterCollections.ensureFolders(pastas);
-  try{RPGStorage.setItem(SK_PASTAS,JSON.stringify(pastas));}catch(e){console.warn('Não foi possível persistir as pastas.',e);}
+  try{saveMonsterFolders();}catch(e){console.warn('Não foi possível persistir as pastas.',e);}
   if(!pastas.some(p => p.id === pastaAtiva)) {
     pastaAtiva = pastas[0].id;
   }
@@ -174,7 +176,7 @@ function confirmarCriarPasta(){
   }
   
   pastas.push({ id, nome });
-  RPGStorage.setItem(SK_PASTAS, JSON.stringify(pastas));
+  saveMonsterFolders();
   
   pastaAtiva = id; 
   fecharModalPasta();
@@ -241,12 +243,13 @@ function salvarListaCompletaNoStorage(novaFicha, silencioso = false){
   try {
     const todasFichas = JSON.parse(RPGStorage.getItem(SK_FICHAS)) || [];
     const idx = todasFichas.findIndex(f => f.id === novaFicha.id);
+    const previous=JSON.stringify(todasFichas.map(f=>f.id===novaFicha.id&&monsterEditBase?.id===f.id?monsterEditBase:f));
     if(idx > -1) {
       todasFichas[idx] = novaFicha;
     } else {
       todasFichas.push(novaFicha);
     }
-    RPGStorage.setItem(SK_FICHAS, JSON.stringify(todasFichas));
+    RPGStorage.setItemFrom(SK_FICHAS,JSON.stringify(todasFichas),previous).then(()=>{monsterEditBase=JSON.parse(JSON.stringify(novaFicha));}).catch(()=>{});
     carregarMonstros().then(() => {
       renderizarListaMonstros();
     });
@@ -661,7 +664,7 @@ function abrirCriadorNovo(){
 function editarMonstro(id){
   const m = monstros.find(x => x.id === id);
   if(!m) return;
-  editandoMonstroId = id;
+  editandoMonstroId = id;monsterEditBase=JSON.parse(JSON.stringify(m));
   equipamentosTemporarios=RPGCatalogo.clone(m.equipment||[]);
   magiasTemporarias=RPGCatalogo.clone(m.spells||[]);
   

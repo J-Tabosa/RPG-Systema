@@ -51,13 +51,21 @@
   function canUse(r){return r.kind==='free'||((r.kind==='slot'||r.kind==='power')&&r.remaining>0);}
   function sheetFor(id,all=loadAllFichas()){return all.find(f=>f.id===get(id)?.fichaId);}
   function slotChoices(f,sp){const base=levelOf(sp);if(sp.habilidade||sp.manualEffect||base===0||resourceInfo(f,sp).kind==='free')return [];return Array.from({length:Math.max(0,10-base)},(_,i)=>base+i).filter(l=>canUse(resourceInfo(f,sp,l)));}
-  async function consumeResource(id,sp,level){const all=loadAllFichas(),f=sheetFor(id,all),r=resourceInfo(f,sp,level);if(!canUse(r)){alert('Recurso indisponível: '+r.label);return false;}if(r.kind==='free')return true;if(r.kind==='slot')r.entry.used=r.used+1;else r.entry.usesSpent=r.used+1;try{await RPGStorage.setItem('rpg_fichas_v1',JSON.stringify(all));}catch(e){alert('Não foi possível salvar o consumo. A ação não foi aplicada.');return false;}return true;}
-  async function openPicker(id){
+  async function consumeResource(id,sp,level){
+    const key='rpg_fichas_v1',fichaId=get(id)?.fichaId;
+    try{await RPGStorage.mutate([key],current=>{
+      const all=JSON.parse(current.get(key)||'[]'),f=all.find(v=>v.id===fichaId);
+      if(!sp.habilidade&&!sp.manualEffect&&!f?.spells?.some(v=>norm(v.name||v.nome)===norm(sp.nome)&&Number(v.level??v.nivel??0)===levelOf(sp)))throw Error('A magia não está mais na ficha.');
+      const r=resourceInfo(f,sp,level);if(!canUse(r))throw Error('Recurso indisponível: '+r.label);
+      if(r.kind==='free')return [];if(r.kind==='slot')r.entry.used=r.used+1;else r.entry.usesSpent=r.used+1;return [[key,JSON.stringify(all)]];
+    });return true;}catch(e){return false;}
+  }
+  async function openPicker(id,refresh=false){
     const c=get(id);if(!c||c.dead||Number(c.hpCur)<=0)return;
-    cancelCast();pickerId=id;const version=++request;
+    if(!refresh)cancelCast();pickerId=id;const version=++request;
     el('spellPickerTitle').textContent='Habilidades — '+c.name;
-    el('spellSearch').value='';el('spellList').replaceChildren(make('p','Carregando grimório…'));
-    el('spellPicker').showModal();
+    if(!refresh)el('spellSearch').value='';el('spellList').replaceChildren(make('p','Carregando grimório…'));
+    if(!el('spellPicker').open)el('spellPicker').showModal();
     const ficha=loadAllFichas().find(f=>f.id===c.fichaId);
     const known=Array.isArray(ficha?.spells)?ficha.spells:[];
     const abilities=Array.isArray(ficha?.habilidades)?ficha.habilidades:[];let activeTab=c.type==='monster'||!known.length?'powers':'spells';
@@ -379,6 +387,7 @@
     if(e.key==='Escape'&&(cast||coverMode)&&!el('spellResolve').open){cancelCast();setCover(false);}
     if(e.key.toLowerCase()==='n'&&['spellPicker','spellSetup','spellResolve'].some(id=>el(id).open))e.stopImmediatePropagation();
   },true);
+  window.addEventListener('rpg-storage-sync',e=>{const keys=e.detail.keys;if(keys.includes('rpg_catalog_spells_custom_v1'))library=null;if(el('spellPicker').open&&(keys.includes('rpg_fichas_v1')||keys.includes('rpg_catalog_spells_custom_v1')))void openPicker(pickerId,true);});
   window.addEventListener('advanced-map-pinch-start',()=>{stroke=null;});
   window.addEventListener('advanced-map-ctrl-pan-start',()=>{stroke=null;});
   window.addEventListener('advanced-map-view',()=>{coverDraw();refreshZones();redraw();});

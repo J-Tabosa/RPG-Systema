@@ -420,7 +420,7 @@ function confirmarNavegacao(nomeItem, urlDestino) {
 }
 
 // ── STATE & HELPERS ───────────────────────────────────────────────────────────
-let campanhas = loadCampanhas();
+let campanhas = loadCampanhas(),campanhasBase=RPGStorage.getItem(SK_CAMPO_CAMPANHAS);
 let campanhaAtivaId = null;
 let sessaoAtivaId = null;
 
@@ -437,7 +437,7 @@ function loadCampanhas() {
   }
 }
 function saveCampanhas() {
-  RPGStorage.setItem(SK_CAMPO_CAMPANHAS, JSON.stringify(campanhas));
+  const previous=campanhasBase,next=JSON.stringify(campanhas);campanhasBase=next;const task=RPGStorage.setItemFrom(SK_CAMPO_CAMPANHAS,next,previous);task.catch(()=>{if(campanhasBase===next)campanhasBase=previous;});return task;
 }
 function getFichasGerais() {
   try {
@@ -547,7 +547,7 @@ async function importarCampanhaJSON(e) {
       }
 
       campanhas.push(data);
-      try{saveCampanhas();await RPGStorage.flush();}catch(err){campanhas.pop();throw err;}
+      try{await saveCampanhas();}catch(err){campanhas.pop();throw err;}
       toast("Campanha importada com sucesso!");
       renderHubCampanhas();
     } catch (err) {
@@ -568,6 +568,7 @@ async function initCampanhas() {
 
 // ── TELA 1: HUB DE CAMPANHAS ──────────────────────────────────────────────────
 async function renderHubCampanhas() {
+  if(!RPGStorage.pending&&JSON.stringify(campanhas)===(campanhasBase??'[]')){campanhas=loadCampanhas();campanhasBase=RPGStorage.getItem(SK_CAMPO_CAMPANHAS);}
   clearNPCMentions();
   window.CampaignWorldbook?.reset();
   campanhaAtivaId = null;

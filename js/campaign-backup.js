@@ -161,7 +161,7 @@ async function importComplete(file){
  try{await batch(openImagesDB,STORE_NAME,photos);imagesDone=true;await batch(openScenes,'scenes',sceneRows);scenesDone=true;
  if(globalThis.RPGStorage){await RPGStorage.commit(updates,previous);}else{for(const [k,v] of updates){if((globalThis.RPGStorage||localStorage).getItem(k)===v)continue;(globalThis.RPGStorage||localStorage).setItem(k,v);storageDone.push(k);}}
  }catch(e){for(const [k,v] of previous)if(storageDone.includes(k)){if(v===null)(globalThis.RPGStorage||localStorage).removeItem(k);else (globalThis.RPGStorage||localStorage).setItem(k,v);}if(scenesDone)await batch(openScenes,'scenes',sceneRows,true);if(imagesDone)await batch(openImagesDB,STORE_NAME,photos,true);throw e;}
- campanhas=[...oldCampaigns,campaign];toast('Campanha completa importada com sucesso!');renderHubCampanhas();
+ campanhas=[...oldCampaigns,campaign];if(typeof campanhasBase!=='undefined')campanhasBase=JSON.stringify(campanhas);toast('Campanha completa importada com sucesso!');renderHubCampanhas();
  }catch(e){console.error(e);alert('Falha ao importar backup: '+e.message+((e.name==='QuotaExceededError'||/quota/i.test(e.message))?'\nO navegador está sem espaço no armazenamento local. Tente reutilizar as fichas existentes. Se já fez isso, exporte seus dados antes de remover fichas ou campanhas desnecessárias. Nenhum dado original foi substituído.':''));}finally{busy=false;}
 }
 root.CampaignBackup={exportComplete,importComplete};

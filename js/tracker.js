@@ -128,6 +128,7 @@ function refreshCombatantThemes() {
   if (changed) render();
 }
 window.addEventListener("focus",refreshCombatantThemes);
+window.addEventListener("rpg-storage-sync",e=>{if(e.detail.keys.includes("rpg_fichas_v1"))refreshCombatantThemes();});
 window.addEventListener("storage",e=>{if(e.key==="rpg_fichas_v1" || e.key===null)refreshCombatantThemes();});
 
 // ── LOG ───────────────────────────────────────────────────────────────────────
