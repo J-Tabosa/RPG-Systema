@@ -648,7 +648,7 @@
   function beginPinch(){
     const m=pinchMetrics(),rect=svg.getBoundingClientRect();
     pinch={d:m.d,z:settings.zoom,wx:camera.x+(m.x-rect.left)/settings.zoom,wy:camera.y+(m.y-rect.top)/settings.zoom};
-    pinchLock=true;drag=null;clearBox();window.AdvancedDrawing?.cancel();target(null);svg.classList.remove('panning');
+    pinchLock=true;drag=null;clearBox();window.AdvancedDrawing?.cancelGesture();target(null);svg.classList.remove('panning');
     window.dispatchEvent(new Event('advanced-map-pinch-start'));
   }
   function movePinch(){
@@ -663,7 +663,7 @@
   let ctrlPan=null;
   function ctrlCursor(held){svg.classList.toggle('ctrl-pan-ready',held);}
   function beginCtrlPan(e){
-    drag=null;clearBox();window.AdvancedDrawing?.cancel();
+    drag=null;clearBox();window.AdvancedDrawing?.cancelGesture();
     window.dispatchEvent(new Event('advanced-map-ctrl-pan-start'));
     ctrlPan={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:camera.x,y:camera.y};
     ctrlCursor(true);svg.classList.add('ctrl-panning');
