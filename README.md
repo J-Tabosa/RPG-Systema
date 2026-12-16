@@ -242,7 +242,7 @@ A interface foi construída com foco em uma identidade visual inspirada em RPGs 
 
 O projeto está em desenvolvimento ativo.
 
-O changelog da aplicação registra atualmente a versão **v2.1 (16/12/2026)**, com foco na evolução do Gestor de Campanhas:
+O changelog da aplicação registra atualmente a versão **v2.1.1 (16/12/2026)**, com foco na evolução do Gestor de Campanhas:
 
 - Editor de capítulos com referências a NPCs e fichas, Atlas, Diário, Quests, Eventos, NPCs e Grupos, lojas e Bestiário.
 - Importação parcial de capítulos e registros com reaproveitamento de IDs e preservação dos cenários.
@@ -250,6 +250,8 @@ O changelog da aplicação registra atualmente a versão **v2.1 (16/12/2026)**, 
 - Migração automática do armazenamento legado para IndexedDB; preferências visuais continuam no localStorage.
 - Sincronização entre abas com conciliação de edições compatíveis e consumo transacional de recursos de combate.
 - Testes de regressão e integração no Chromium, incluindo transmissão local do mapa.
+
+A página inicial agora oferece pesquisa geral e favoritos. A engrenagem reúne aparência, desempenho, instalação PWA, backups e histórico pesquisável. O cache offline não sincroniza dados entre dispositivos. Restaure o backup geral somente em um perfil vazio.
 
 Consulte o [changelog](CHANGELOG.md) e a [documentação da importação parcial](docs/campaign-partial-import.md).
 

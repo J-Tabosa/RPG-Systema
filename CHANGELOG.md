@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.1 — 2026-12-16
+
+- Pesquisa geral local com links para registros, favoritos na página inicial e alternância rápida entre perfis.
+- Página Configurações: tema, névoa ambiente, modo desempenho, armazenamento, backups e changelog pesquisável.
+- PWA instalável com cache versionado dos recursos locais; atualizações aguardam o fechamento das abas antigas.
+- Backup geral ZIP, incluindo registros, imagens, cenários e preferências selecionadas. Restauração apenas em perfil sem dados; não sobrescreve campanhas em uso.
+- O funcionamento offline requer uma preparação online inicial. Salas remotas e serviços externos ainda precisam de internet.
+
 ## 2.1 — 2026-12-16
 
 ### Adições
