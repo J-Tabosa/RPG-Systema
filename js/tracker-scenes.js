@@ -22,7 +22,7 @@
    bar.replaceChildren();bar.hidden=!(id&&mode==='prepare');bar.style.display=bar.hidden?'none':'flex';
    if(!bar.hidden)bar.append(make('strong','Preparação de cenário'),save,button('Voltar à campanha',()=>{if(confirm('Voltar à campanha? Alterações não salvas serão perdidas.'))location.href='campanha.html';}));
  }
- function campaigns(){try{const data=JSON.parse(localStorage.getItem('rpg_campanhas_v1')||'[]');return Array.isArray(data)?data:[];}catch(_){return [];}}
+ function campaigns(){try{const data=JSON.parse(RPGStorage.getItem('rpg_campanhas_v1')||'[]');return Array.isArray(data)?data:[];}catch(_){return [];}}
  function addFolder(parent,label){const folder=make('details');const summary=make('summary',label);summary.style.cssText='cursor:pointer;padding:8px;font-weight:600';folder.append(summary);const children=make('div');children.style.cssText='padding-left:16px;display:grid;gap:6px';folder.append(children);parent.append(folder);return children;}
  function openPicker(){
    if(busy)return;list.replaceChildren();const all=campaigns();let count=0;

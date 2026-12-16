@@ -100,14 +100,14 @@ async function deleteImageFromDB(id) {
 
 // ── STORAGE ───────────────────────────────────────────────────────────────────
 function load() {
-  try { return JSON.parse(localStorage.getItem(SK)) || []; } catch (e) { return []; }
+  try { return JSON.parse(RPGStorage.getItem(SK)) || []; } catch (e) { return []; }
 }
 function save(arr) {
-  localStorage.setItem(SK, JSON.stringify(arr));
+  RPGStorage.setItem(SK, JSON.stringify(arr));
 }
 function loadCustom() {
   try {
-    return JSON.parse(localStorage.getItem(SK_CUSTOM)) || { racas: [], classes: [], profissoes: [], personalidades: [], estilos: [] };
+    return JSON.parse(RPGStorage.getItem(SK_CUSTOM)) || { racas: [], classes: [], profissoes: [], personalidades: [], estilos: [] };
   } catch (e) {
     return { racas: [], classes: [], profissoes: [], personalidades: [], estilos: [] };
   }
@@ -115,7 +115,8 @@ function loadCustom() {
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 let fichas = load();
-let activeId = fichas.length ? fichas[0].id : null;
+function firstCharacterId(){return fichas.find(f=>f.type!=="monster"&&f.folder!=="monster")?.id||null;}
+let activeId = firstCharacterId();
 let editingAttr = null, editingHabil = null, editingSpell = null, editingEquip = null, deletingSpellIndex = null;
 let themeMenuOpen = false;
 let baseDB = null;
@@ -125,7 +126,7 @@ let presetModalTargetFichaId = null;
 let openSpellFolders = { 0: true, 1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: true, 9: true };
 
 // ── THEME (global claro/escuro) ───────────────────────────────────────────────
-let dark = localStorage.getItem("rpg_theme") !== "light";
+let dark = RPGStorage.getItem("rpg_theme") !== "light";
 function applyGlobalTheme() {
   document.body.classList.toggle("light", !dark);
   document.getElementById("optDark").classList.toggle("active", dark);
@@ -133,7 +134,7 @@ function applyGlobalTheme() {
 }
 function setTheme(t) {
   dark = t === "dark";
-  localStorage.setItem("rpg_theme", t);
+  RPGStorage.setItem("rpg_theme", t);
   applyGlobalTheme();
   applyFichaColors();
 }
@@ -168,7 +169,7 @@ async function carregarDB() {
   const urlParams = new URLSearchParams(window.location.search);
   const targetId = urlParams.get("id");
 
-  if (targetId && fichas.some((f) => f.id === targetId)) {
+  if (targetId && fichas.some((f) => f.id === targetId&&f.type!=="monster"&&f.folder!=="monster")) {
     activeId = targetId;
     const fTarget = fichas.find((f) => f.id === targetId);
     if (fTarget) {
@@ -186,7 +187,7 @@ function getFilteredCat(cat, presetId) {
   if (!presetId || presetId === "default") return DB[cat];
 
   let presets = [];
-  try { presets = JSON.parse(localStorage.getItem(SK_PRESETS)) || []; } catch (e) {}
+  try { presets = JSON.parse(RPGStorage.getItem(SK_PRESETS)) || []; } catch (e) {}
 
   const currentPreset = presets.find((p) => p.id === presetId);
   if (currentPreset && currentPreset.blocked && currentPreset.blocked[cat]) {
@@ -213,7 +214,7 @@ function openPresetModalForEdit(fichaId) {
 
 function populatePresetSelect(selectedId) {
   let listaPresets = [];
-  try { listaPresets = JSON.parse(localStorage.getItem(SK_PRESETS)) || []; } catch (e) {}
+  try { listaPresets = JSON.parse(RPGStorage.getItem(SK_PRESETS)) || []; } catch (e) {}
 
   const html =
     `<option value="default">Padrão (Todo Conteúdo)</option>` +
@@ -598,7 +599,7 @@ async function delFicha(id) {
   save(fichas);
   await deleteImageFromDB(id);
   await deleteImageFromDB(id + "_full");
-  if (activeId === id) activeId = fichas.length ? fichas[0].id : null;
+  if (activeId === id) activeId = firstCharacterId();
   renderSidebar();
   renderEditor();
   applyFichaColors();
@@ -1612,6 +1613,6 @@ document.addEventListener("click", (e) => {
   if (nav && nav.classList.contains("open") && !nav.contains(e.target) && !e.target.closest("#mobMenuBtn")) closeMobMenu();
 });
 
-window.addEventListener('storage',e=>{if(e.key!==SK&&e.key!==null)return;fichas=load();if(!fichas.some(f=>f.id===activeId))activeId=fichas[0]?.id||null;renderSidebar();renderEditor();applyFichaColors();});
+window.addEventListener('storage',e=>{if(e.key!==SK&&e.key!==null)return;fichas=load();if(!fichas.some(f=>f.id===activeId))activeId=firstCharacterId();renderSidebar();renderEditor();applyFichaColors();});
 // ── INIT ──────────────────────────────────────────────────────────────────────
 carregarDB();

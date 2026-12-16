@@ -1,5 +1,5 @@
 // ── THEME ─────────────────────────────────────────────────────────────────────
-let dark = localStorage.getItem('rpg_theme') !== 'light';
+let dark = RPGStorage.getItem('rpg_theme') !== 'light';
 function applyTheme(){ 
   document.body.classList.toggle('light', !dark); 
   const themeBtn = document.getElementById('themeBtn');
@@ -7,7 +7,7 @@ function applyTheme(){
 }
 function toggleTheme(){ 
   dark = !dark; 
-  localStorage.setItem('rpg_theme', dark ? 'dark' : 'light'); 
+  RPGStorage.setItem('rpg_theme', dark ? 'dark' : 'light'); 
   applyTheme(); 
 }
 applyTheme();
@@ -23,23 +23,23 @@ const SK_ACTIVE_PRESET = 'rpg_active_preset_id_v1';
 
 function loadCustom(){ 
   try {
-    return JSON.parse(localStorage.getItem(SK_CUSTOM)) || {racas:[], classes:[], profissoes:[], personalidades:[], estilos:[]};
+    return JSON.parse(RPGStorage.getItem(SK_CUSTOM)) || {racas:[], classes:[], profissoes:[], personalidades:[], estilos:[]};
   } catch(e) {
     return {racas:[], classes:[], profissoes:[], personalidades:[], estilos:[]};
   } 
 }
-function saveCustom(obj){ localStorage.setItem(SK_CUSTOM, JSON.stringify(obj)); }
+function saveCustom(obj){ RPGStorage.setItem(SK_CUSTOM, JSON.stringify(obj)); }
 
 function loadPresets(){ 
   try {
-    return JSON.parse(localStorage.getItem(SK_PRESETS)) || [];
+    return JSON.parse(RPGStorage.getItem(SK_PRESETS)) || [];
   } catch(e) {
     return [];
   } 
 }
-function savePresets(arr){ localStorage.setItem(SK_PRESETS, JSON.stringify(arr)); }
-function getActivePresetId(){ return localStorage.getItem(SK_ACTIVE_PRESET) || 'default'; }
-function setActivePresetId(id){ localStorage.setItem(SK_ACTIVE_PRESET, id); }
+function savePresets(arr){ RPGStorage.setItem(SK_PRESETS, JSON.stringify(arr)); }
+function getActivePresetId(){ return RPGStorage.getItem(SK_ACTIVE_PRESET) || 'default'; }
+function setActivePresetId(id){ RPGStorage.setItem(SK_ACTIVE_PRESET, id); }
 
 function uid(){ return 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2); }
 

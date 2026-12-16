@@ -1,8 +1,8 @@
 let ITENS = [];
 let CATEGORIAS = [];
 let itemEditandoId = null;
-let modoMestre = localStorage.getItem('rpg_items_master_mode') === 'true';
-let dark = localStorage.getItem('rpg_theme') !== 'light';
+let modoMestre = RPGStorage.getItem('rpg_items_master_mode') === 'true';
+let dark = RPGStorage.getItem('rpg_theme') !== 'light';
 
 const CATEGORY_LABELS = {
   arma: 'Arma', armadura: 'Armadura', equipamento: 'Equipamento',
@@ -31,7 +31,7 @@ function applyTheme() {
 }
 function toggleTheme() {
   dark = !dark;
-  localStorage.setItem('rpg_theme', dark ? 'dark' : 'light');
+  RPGStorage.setItem('rpg_theme', dark ? 'dark' : 'light');
   applyTheme();
 }
 function toggleMobMenu() { document.getElementById('mobNav')?.classList.toggle('open'); }
@@ -77,7 +77,7 @@ function resumoMecanica(item) {
 
 function alternarModoMestre(ativo) {
   modoMestre = Boolean(ativo);
-  localStorage.setItem('rpg_items_master_mode', String(modoMestre));
+  RPGStorage.setItem('rpg_items_master_mode', String(modoMestre));
   document.body.classList.toggle('master-mode', modoMestre);
   const modal = document.getElementById('itemModal');
   if (modal?.dataset.itemId && modal.style.display !== 'none') abrirDetalhes(modal.dataset.itemId, true);
@@ -428,7 +428,7 @@ document.addEventListener('keydown', event => {
   }
 });
 
-document.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('rpg-storage-loaded', () => {
   applyTheme();
   document.getElementById('masterMode').checked = modoMestre;
   document.body.classList.toggle('master-mode', modoMestre);

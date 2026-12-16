@@ -30,7 +30,7 @@
     return counts;
   }
   // Version 2 also updates descriptions only when their source fingerprint matches.
-  // Avoid duplicating the full English text in localStorage.
+  // Avoid duplicating the full English text in (globalThis.RPGStorage||localStorage).
   function textHash(s){
     let h=2166136261;
     for(const ch of String(s??''))h=Math.imul(h^ch.codePointAt(0),16777619)>>>0;
@@ -76,15 +76,16 @@
     for(const m of pack.monstros){
       if(index.has(m.id)){const i=index.get(m.id),next=localized?applyLocalization(list[i],m):list[i];if(next!==list[i]){list[i]=next;updated++;}else skipped++;continue;}
       const row=cleanLocalization(JSON.parse(JSON.stringify(m)));
-      // Keep the structured mechanics and provenance in localStorage, not duplicate raw source text.
+      // Keep the structured mechanics and provenance in (globalThis.RPGStorage||localStorage), not duplicate raw source text.
       if(row.statblock)delete row.statblock.originalText;
       index.set(row.id,list.length);list.push(row);added++;
     }
     return {list,folders:ensureFolders(oldFolders),added,skipped,updated,counts};
   }
-  function importLocal(pack,storage=localStorage){
+  function importLocal(pack,storage=(globalThis.RPGStorage||localStorage)){
     let original=storage.getItem('rpg_fichas_v1'),originalFolders=storage.getItem('rpg_monstros_pastas');
     const result=merge(pack,JSON.parse(original||'[]'),JSON.parse(originalFolders||'[]'));
+    if(typeof storage.commit==='function')return storage.commit([['rpg_fichas_v1',JSON.stringify(result.list)],['rpg_monstros_pastas',JSON.stringify(result.folders)]],[['rpg_fichas_v1',original],['rpg_monstros_pastas',originalFolders]]).then(()=>result);
     // Write the large collection first; if it exceeds browser quota, no existing data is replaced.
     storage.setItem('rpg_fichas_v1',JSON.stringify(result.list));
     try{storage.setItem('rpg_monstros_pastas',JSON.stringify(result.folders));}

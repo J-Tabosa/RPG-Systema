@@ -39,7 +39,7 @@
 
   function readLocal(key) {
     try {
-      const parsed = JSON.parse(localStorage.getItem(key));
+      const parsed = JSON.parse(RPGStorage.getItem(key));
       return Array.isArray(parsed) ? parsed : [];
     } catch (_) {
       return [];
@@ -47,7 +47,7 @@
   }
 
   function writeLocal(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
+    RPGStorage.setItem(key, JSON.stringify(value));
   }
 
   function unwrapCollection(data, collectionKey = '') {

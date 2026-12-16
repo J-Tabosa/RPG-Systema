@@ -1,12 +1,12 @@
 // ── THEME ─────────────────────────────────────────────────────────────────────
-let dark = localStorage.getItem("rpg_theme") !== "light";
+let dark = RPGStorage.getItem("rpg_theme") !== "light";
 function applyTheme() {
   document.body.classList.toggle("light", !dark);
   document.getElementById("themeBtn").textContent = dark ? "☀" : "🌙";
 }
 function toggleTheme() {
   dark = !dark;
-  localStorage.setItem("rpg_theme", dark ? "dark" : "light");
+  RPGStorage.setItem("rpg_theme", dark ? "dark" : "light");
   applyTheme();
   render();
 }
@@ -15,7 +15,7 @@ applyTheme();
 // ── STORAGE ───────────────────────────────────────────────────────────────────
 function loadAllFichas() {
   try {
-    return JSON.parse(localStorage.getItem("rpg_fichas_v1")) || [];
+    return JSON.parse(RPGStorage.getItem("rpg_fichas_v1")) || [];
   } catch (e) {
     return [];
   }

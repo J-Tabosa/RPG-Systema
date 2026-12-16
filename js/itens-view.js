@@ -1,6 +1,6 @@
 (function () {
   const VIEW_KEY = 'rpg_items_view';
-  let modoVisualizacao = localStorage.getItem(VIEW_KEY) || 'lista';
+  let modoVisualizacao = RPGStorage.getItem(VIEW_KEY) || 'lista';
   const renderCardsOriginal = renderizarItens;
 
   function valorDefesaDano(item) {
@@ -66,7 +66,7 @@
   window.trocarVisualizacao = function (modo) {
     if (modo !== 'lista' && modo !== 'cards') return;
     modoVisualizacao = modo;
-    localStorage.setItem(VIEW_KEY, modo);
+    RPGStorage.setItem(VIEW_KEY, modo);
     atualizarBotoesVisualizacao();
     filtrarItens();
   };
@@ -115,5 +115,5 @@
     atualizarBotoesVisualizacao();
   }
 
-  document.addEventListener('DOMContentLoaded', inserirControleVisualizacao);
+  window.addEventListener('rpg-storage-loaded', inserirControleVisualizacao,{once:true});
 })();

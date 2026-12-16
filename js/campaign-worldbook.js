@@ -161,7 +161,7 @@ function editRecord(key,r=null,pin=null){
 function pickMonster(){
  const d=dialog('Vincular criaturas do sistema'),search=el('input');search.type='search';search.placeholder='Pesquisar criatura em todas as pastas…';search.setAttribute('aria-label','Pesquisar criatura');
  const list=el('div','worldbook-picker monster-folder-picker'),campaign=current,expanded=new Set(),limits=new Map();
- let saved=[];try{const value=JSON.parse(localStorage.getItem('rpg_monstros_pastas')||'[]');saved=array(value).filter(f=>f&&typeof f.id==='string'&&typeof f.nome==='string');}catch(_){}
+ let saved=[];try{const value=JSON.parse(RPGStorage.getItem('rpg_monstros_pastas')||'[]');saved=array(value).filter(f=>f&&typeof f.id==='string'&&typeof f.nome==='string');}catch(_){}
  const folders=root.RPGMonsterCollections.ensureFolders(saved),all=getFichasGerais(),pageSize=100;
  const status=el('p','worldbook-muted'),actions=el('div','worldbook-actions');
  const originalFoldState=new Set();
