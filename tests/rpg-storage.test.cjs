@@ -55,3 +55,7 @@ test('explicit expected snapshots still reject a stale financial transaction ato
  await assert.rejects(b.commit([[sheets,'[{"id":"p","ouro":8}]'],[campaigns,'[{"id":"sold"}]']],[[sheets,before],[campaigns,'[]']]),{name:'RPGConflict'});
  assert.equal(h.data.get(campaigns),'[]');assert.equal(JSON.parse(h.data.get(sheets))[0].ouro,5);
 });
+
+test('a rejected edit is recoverable as a draft while durable data is unchanged',async()=>{
+ const h=harness(),a=h.make();await a.init();await a.setItem(sheets,'[{"id":"p","notes":"antigo"}]');h.fail(true);const draft='[{"id":"p","notes":"novo"}]';await assert.rejects(a.setItem(sheets,draft),/Quota/);assert.equal(a.failedDrafts()[0][1].value,draft);assert.match(a.getItem(sheets),/antigo/);h.fail(false);await a.setItem(sheets,draft);assert.equal(a.failedDrafts().length,0);assert.equal(a.getItem(sheets),draft);
+});
