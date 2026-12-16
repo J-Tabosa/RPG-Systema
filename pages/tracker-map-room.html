@@ -28,8 +28,9 @@ button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus-vis
 #roomControls button{font-size:13px;padding:8px 11px;background:#181818dc}
 :fullscreen #roomControls{opacity:0}:fullscreen #roomControls:hover,:fullscreen #roomControls:focus-within{opacity:1}
 </style>
+  <link rel="stylesheet" href="../css/atmosphere.css?v=shared1">
 </head>
-<body>
+<body class="rpg-atmosphere-viewer">
 <svg id="tvMap" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" aria-label="Mapa de combate, somente visualização"></svg>
 <section id="roomPanel">
 <form id="roomForm">
@@ -46,5 +47,6 @@ button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus-vis
 <script src="../js/tracker-map-tv.js?v=mobileperf1"></script>
 <script src="../js/tracker-map-room-core.js?v=mobileperf1"></script>
 <script src="../js/tracker-map-room-viewer.js?v=mobileperf1"></script>
+  <script src="../js/atmosphere.js?v=shared1"></script>
 </body>
 </html>
