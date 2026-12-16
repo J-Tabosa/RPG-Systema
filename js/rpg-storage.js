@@ -13,13 +13,13 @@ function create({indexedDB,legacy,notify=()=>{},changed=()=>{}}){
    try{work(s,v=>{result=v;},abort);}catch(e){abort(e);}
   });
  }
- function getAll(s,done){const m=new Map();let left=KEYS.length;for(const k of KEYS){const r=s.get(k);r.onsuccess=()=>{m.set(k,r.result===undefined?null:r.result);if(!--left)done(m);};}}
+ function getAll(s,done){const m=new Map();let left=KEYS.length;for(const k of KEYS){const r=s.get(k);r.onsuccess=()=>{m.set(k,r.result);if(!--left)done(m);};}}
  async function init(){
   if(ready)return;
   db=await new Promise((resolve,reject)=>{const r=indexedDB.open('rpg_records_v1',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('records'))r.result.createObjectStore('records');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||Error('IndexedDB indisponível.'));r.onblocked=()=>reject(Error('Feche as outras abas do RPG-Systema e tente novamente.'));});
   db.onversionchange=()=>{blocked=true;db.close();notify(Error('Banco atualizado em outra aba. Recarregue a página.'));};
   const previous=new Map(KEYS.map(k=>[k,legacy.getItem(k)]));
-  const migrated=await transaction('readwrite',(s,set,abort)=>getAll(s,m=>{try{for(const k of KEYS){if(m.get(k)!==null)continue;const v=previous.get(k);if(v!==null&&!Array.isArray(JSON.parse(v)))throw Error('Dados antigos inválidos: '+k);s.put(v,k);m.set(k,v);}set(m);}catch(e){abort(e);}}));
+  const migrated=await transaction('readwrite',(s,set,abort)=>getAll(s,m=>{try{for(const k of KEYS){if(m.get(k)!==undefined)continue;const v=previous.get(k);if(v!==null&&!Array.isArray(JSON.parse(v)))throw Error('Dados antigos inválidos: '+k);s.put(v,k);m.set(k,v);}set(m);}catch(e){abort(e);}}));
   durable=new Map(migrated);cache=new Map(migrated);ready=true;
   // Remove only the exact legacy copy after a successful durable transaction.
   for(const k of KEYS){const old=previous.get(k);if(old!==null&&old===migrated.get(k)&&legacy.getItem(k)===old)try{legacy.removeItem(k);}catch(_){}}
@@ -34,7 +34,7 @@ function create({indexedDB,legacy,notify=()=>{},changed=()=>{}}){
   pending++;
   const task=tail.then(async()=>{
    check();
-   await transaction('readwrite',(s,set,abort)=>getAll(s,m=>{try{for(const [k,v] of before)if(m.get(k)!==v)throw Error('Os dados foram alterados em outra aba. Recarregue para evitar sobrescrever alterações.');for(const [k,v] of next)s.put(v,k);set(true);}catch(e){abort(e);}}));
+   await transaction('readwrite',(s,set,abort)=>getAll(s,m=>{try{for(const [k,v] of before)if((m.get(k)??null)!==v)throw Error('Os dados foram alterados em outra aba. Recarregue para evitar sobrescrever alterações.');for(const [k,v] of next)s.put(v,k);set(true);}catch(e){abort(e);}}));
    for(const [k,v] of next)durable.set(k,v);changed([...next.keys()]);
   });
   tail=task.catch(e=>{if(!blocked){blocked=true;cache=new Map(durable);notify(e);}throw e;});

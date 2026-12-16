@@ -67,3 +67,14 @@ test('reuse mode imports only missing sheets and preserves local character progr
  await h.ctx.CampaignBackup.importComplete(h.exported);assert.deepEqual(h.alerts,[]);
  const all=JSON.parse(h.storage.get('rpg_fichas_v1')),restored=JSON.parse(h.storage.get('rpg_campanhas_v1'))[1];assert.equal(all.length,5);assert.equal(all.find(f=>f.id==='p').hp,99);assert.notEqual(restored.sessoes[0].monstrosVinculados[0],'m');assert.ok(all.find(f=>f.id===restored.sessoes[0].monstrosVinculados[0]));
 });
+
+test('full campaign import uses one database commit for sheets, folders and campaign',async()=>{
+ const h=harness();await h.ctx.CampaignBackup.exportComplete(c);
+ const calls=[];h.ctx.RPGStorage={getItem:k=>h.storage.get(k)??null,commit:async(updates,expected)=>{for(const [k,v] of expected)assert.equal(h.storage.get(k)??null,v);calls.push(updates.map(x=>x[0]));for(const [k,v] of updates)h.storage.set(k,v);}};
+ await h.ctx.CampaignBackup.importComplete(h.exported);assert.deepEqual(h.alerts,[]);assert.equal(calls.length,1);assert.equal(calls[0].length,3);assert.equal(JSON.parse(h.storage.get('rpg_fichas_v1')).length,10);assert.equal(JSON.parse(h.storage.get('rpg_campanhas_v1')).length,2);
+});
+test('failed IndexedDB import rolls back photos and scenes',async()=>{
+ const h=harness();await h.ctx.CampaignBackup.exportComplete(c);const before=[...h.storage],images=h.images.size,scenes=h.scenes.size;
+ h.ctx.RPGStorage={getItem:k=>h.storage.get(k)??null,commit:async()=>{throw Error('IndexedDB transaction failed');}};
+ await h.ctx.CampaignBackup.importComplete(h.exported);assert.match(h.alerts.at(-1),/IndexedDB transaction failed/);assert.deepEqual([...h.storage],before);assert.equal(h.images.size,images);assert.equal(h.scenes.size,scenes);
+});
