@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {graphFor,direction,offset,edgeEnds,removeNode,imageKey,canConnect}=require('../js/campaign-atlas.js');
+const {graphFor,direction,offset,edgeEnds,removeNode,imageKey,canConnect,connectionLabel}=require('../js/campaign-atlas.js');
 const origin={id:'a',nome:'Cidade',x:0,y:0};
 const east={id:'b',nome:'Campo aberto',x:310,y:0};
 test('empty campaign starts without artificial nodes',()=>assert.deepEqual(graphFor({}),{nodes:[],links:[]}));
@@ -38,4 +38,17 @@ test('drag connections reject empty targets, self links and duplicate links in e
  g.links.push({id:'edge',from:'a',to:'b'});
  assert.equal(canConnect(g,'a','b'),false);
  assert.equal(canConnect(g,'b','a'),false);
+});
+
+test('connection name and travel time persist independently, with automatic direction',()=>{
+ const c={worldbook:{atlasNodes:[origin,east],atlasLinks:[{id:'e',from:'a',to:'b',rotulo:'Estrada Real',tempo:'2 dias'}]}};
+ const g=graphFor(c);assert.equal(g.links[0].rotulo,'Estrada Real');assert.equal(g.links[0].tempo,'2 dias');
+ assert.equal(connectionLabel(g.links[0],g.nodes[0],g.nodes[1]),'L · Estrada Real · 2 dias');
+ g.nodes[1].x=0;g.nodes[1].y=-310;
+ assert.equal(connectionLabel(g.links[0],g.nodes[0],g.nodes[1]),'N · Estrada Real · 2 dias');
+});
+test('old labels survive without inventing a travel time',()=>{
+ const g=graphFor({worldbook:{atlasNodes:[origin,east],atlasLinks:[{id:'e',from:'a',to:'b',rotulo:'2 dias'}]}});
+ assert.equal(g.links[0].rotulo,'2 dias');assert.equal(g.links[0].tempo,'');
+ assert.equal(connectionLabel(g.links[0],origin,east),'L · 2 dias');
 });
