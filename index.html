@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
   <link rel="stylesheet" href="css/navigation.css">
   <link rel="stylesheet" href="css/atmosphere.css?v=shared1">
-</head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1a1919"><link rel="stylesheet" href="css/shell.css?v=home1"></head>
 <body class="rpg-atmosphere-app rpg-atmosphere-home">
 
 <header class="header" style="position:relative">
@@ -42,6 +42,7 @@
 </header>
 
 <main>
+  <section class="global-home" aria-label="Pesquisa e favoritos"><h2>Pesquisa geral</h2><form id="homeGlobalSearch"><input type="search" id="homeGlobalQuery" aria-label="Pesquisa geral" placeholder="Buscar campanhas, fichas, NPCs, itens e magias…"><button class="btn primary" type="submit">Pesquisar</button></form><h2>Favoritos</h2><div id="globalFavorites"></div><p class="global-muted">Ctrl + K para pesquisar de qualquer ferramenta.</p></section>
 
   <!-- SEÇÃO DE SELEÇÃO: JOGADOR OU MESTRE -->
   <section class="section home-atmosphere">
@@ -517,7 +518,7 @@
   </div>
 </footer>
 
-<script src="js/index.js?v=shared1"></script> <script src="js/navigation.js"></script>
+<script src="js/index.js?v=shared1"></script> <script src="js/navigation.js?v=home1"></script>
   <script src="js/atmosphere.js?v=shared1"></script>
-</body>
+<script src="js/rpg-storage.js?v=3"></script><script src="js/shell.js?v=home1"></script><script src="js/changelog.js?v=home1"></script><script src="js/pwa.js?v=home1"></script></body>
 </html>

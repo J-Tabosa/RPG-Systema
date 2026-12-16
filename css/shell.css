@@ -27,3 +27,5 @@ body.rpg-performance .reveal{opacity:1!important;transform:none!important;transi
 body.rpg-performance .home-atmosphere,body.rpg-performance .role-card,body.rpg-performance .modal-link-card,body.rpg-performance .app-drawer,body.rpg-performance .changelog-body{animation:none!important;transition:none!important;backdrop-filter:none!important}
 @media(prefers-reduced-motion:reduce){.rpg-ambient-mist{display:none!important}}
 @media(max-width:600px){.global-home{margin:10px 8px;padding:12px}.global-header-btn{min-width:30px}.settings-main{margin:10px auto;padding:10px}.global-dialog{padding:12px}}
+
+.settings-main .updates-grid{grid-template-columns:minmax(155px,230px) minmax(0,1fr)}.settings-main .changelog{max-height:540px}.settings-main .updates-sidebar-card{position:static}.settings-main .changelog-header:focus-visible{outline:2px solid var(--gold)}@media(max-width:700px){.settings-main .updates-grid{grid-template-columns:1fr}}
