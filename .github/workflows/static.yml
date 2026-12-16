@@ -38,6 +38,7 @@ jobs:
         run: |
           node tests/browser-storage.e2e.cjs
           node tests/browser-home.e2e.cjs
+          node tests/browser-qol.e2e.cjs
       - name: Remove test-only dependency directory before publication
         run: rm -rf node_modules
       - name: Generate offline release manifest

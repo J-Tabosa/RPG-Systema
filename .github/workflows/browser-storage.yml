@@ -23,3 +23,6 @@ jobs:
 
       - name: Test global search, settings, backups and offline app
         run: node tests/browser-home.e2e.cjs
+
+      - name: Test QoL campaign and responsive layout
+        run: node tests/browser-qol.e2e.cjs
