@@ -243,6 +243,6 @@
     if(el('reportModal').open)el('reportModal').close();
     el('freePlacement').checked=false;updateOverride();oldReset();
   };
-  window.AdvancedCombat={speed,maxSpeed,remaining,canMove,consume,consumeBatch,fmt,action,chooseAction,recordAction,sizeName,sizeWidth,isFree:()=>override};
+  window.AdvancedCombat={movementSnapshot:()=>[...spent],restoreMovement(entries){spent.clear();for(const [k,v] of entries||[])spent.set(k,v);consumeBatch([]);},speed,maxSpeed,remaining,canMove,consume,consumeBatch,fmt,action,chooseAction,recordAction,sizeName,sizeWidth,isFree:()=>override};
   sync();
 })();
