@@ -73,7 +73,7 @@ h1,h2,h3{font-family:'Cinzel',serif}
 .theme-toggle-row{display:flex;gap:6px}
 .theme-toggle-opt{flex:1;padding:5px 8px;border-radius:4px;border:1px solid var(--border);background:var(--card2);color:var(--muted);font-family:'Cinzel',serif;font-size:10px;cursor:pointer;transition:all 0.15s;text-align:center;letter-spacing:0.5px;text-transform:uppercase}
 .theme-toggle-opt:hover{border-color:var(--gold);color:var(--gold)}
-.theme-toggle-opt.active{border-color:var(--gold);color:var(--gold);background:rgba(200,168,107,0.1)}
+.theme-toggle-opt.active{border-color:var(--gold);color:var(--gold);background:rgba(var(--ui-glow-rgb, 200,168,107),0.1)}
 .color-row{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .color-row-label{font-size:11px;color:var(--muted);font-family:'Crimson Text',serif;min-width:80px}
 .color-input{width:30px;height:24px;border-radius:3px;border:1px solid var(--border);padding:0;cursor:pointer;background:none}
@@ -169,14 +169,14 @@ body.light .sidebar{background:#e0d8c4}
 .attr-val-input:focus,.combat-val-input:focus{color:var(--gold)}
 .attr-mod-display{font-size:12px;color:var(--muted);margin-top:2px;font-family:'Cinzel',serif}
 .rm-btn{position:absolute;top:3px;right:3px;opacity:0;transition:opacity 0.15s;background:none;border:none;color:var(--red2);cursor:pointer;font-size:12px;padding:1px 3px;line-height:1}
-.add-card{background:rgba(200,168,107,0.04);border:1px dashed var(--border);border-radius:6px;padding:8px;text-align:center;cursor:pointer;transition:all 0.15s;color:var(--muted);font-family:'Cinzel',serif;font-size:10px;letter-spacing:1px;display:flex;align-items:center;justify-content:center;gap:4px;min-height:80px}
+.add-card{background:rgba(var(--ui-glow-rgb, 200,168,107),0.04);border:1px dashed var(--border);border-radius:6px;padding:8px;text-align:center;cursor:pointer;transition:all 0.15s;color:var(--muted);font-family:'Cinzel',serif;font-size:10px;letter-spacing:1px;display:flex;align-items:center;justify-content:center;gap:4px;min-height:80px}
 .add-card:hover{border-color:var(--gold);color:var(--gold)}
 
 /* ── FICHA: SKILLS ───────────────────────────────────────────────────────────── */
 .skill-row{display:flex;align-items:center;gap:7px;padding:3px 5px;border-radius:4px;transition:background 0.1s}
 .skill-row:hover{background:var(--card2)}
 .prof-dot{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--border);cursor:pointer;flex-shrink:0;transition:all 0.15s}
-.prof-dot.half{border-color:var(--gold);background:rgba(200,168,107,0.3)}
+.prof-dot.half{border-color:var(--gold);background:rgba(var(--ui-glow-rgb, 200,168,107),0.3)}
 .prof-dot.full{border-color:var(--gold);background:var(--gold)}
 .skill-name{font-size:13px;flex:1;cursor:pointer}
 .skill-attr-lbl{font-size:10px;color:var(--muted);font-family:'Cinzel',serif}
@@ -289,7 +289,7 @@ body.light .hp-bar-bg{background:rgba(0,0,0,0.12)}
 .hp-input:focus{outline:none;border-color:var(--gold)}
 .conditions{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
 .cond-tag{font-size:10px;padding:2px 7px;border-radius:3px;border:1px solid;font-family:'Cinzel',serif;cursor:pointer;letter-spacing:0.5px;transition:all 0.1s}
-.cond-tag.active{background:rgba(200,168,107,0.15);border-color:var(--gold);color:var(--gold)}
+.cond-tag.active{background:rgba(var(--ui-glow-rgb, 200,168,107),0.15);border-color:var(--gold);color:var(--gold)}
 .cond-tag.inactive{border-color:var(--border);color:var(--muted)}
 .badge-sm{font-family:'Cinzel',serif;font-size:9px;letter-spacing:1px;border-radius:3px;padding:1px 6px;margin-left:5px;border:1px solid}
 .dead-banner{color:var(--red2);border-color:var(--red2)}

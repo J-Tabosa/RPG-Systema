@@ -384,7 +384,7 @@ body {
 }
 
 .spell-folder-header:hover {
-  background: rgba(200, 168, 107, 0.08);
+  background: rgba(var(--ui-glow-rgb, 200,168,107),0.08);
 }
 
 .spell-folder-title {

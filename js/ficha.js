@@ -267,7 +267,7 @@ function applyFichaColors() {
     const p = ACCENT_PRESETS[c.accentIdx];
     gold = p.gold; gold2 = p.gold2; accent = p.accent;
   } else {
-    gold = "#c8a86b"; gold2 = "#e8c98a"; accent = "#d4a843";
+    gold = dark ? "#c9c9c9" : "#505050"; gold2 = dark ? "#f0f0f0" : "#252525"; accent = dark ? "#bcbcbc" : "#555555";
   }
 
   let bg, surface, card, card2, border;
@@ -298,7 +298,7 @@ function applyFichaColors() {
   }
 
   const bgVars = bg ? `--bg:${bg};--surface:${surface};--card:${card};--card2:${card2};--border:${border};` : "";
-  injectStyle(`:root{--gold:${gold};--gold2:${gold2};--accent:${accent};${bgVars}} ${customFieldStyle}`);
+  injectStyle(`:root{--gold:${gold};--gold2:${gold2};--accent:${accent};${bgVars}--ficha-gold:${gold};--ficha-gold2:${gold2};--ficha-accent:${accent};${bgVars.replaceAll("--", "--ficha-")}} ${customFieldStyle}`);
 
   if (document.getElementById("customAccent")) document.getElementById("customAccent").value = gold.slice(0, 7);
   if (document.getElementById("customBg")) {

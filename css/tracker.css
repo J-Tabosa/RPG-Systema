@@ -344,7 +344,7 @@ body {
     transition: all 0.1s;
   }
   .cond-tag.active {
-    background: rgba(200, 168, 107, 0.15);
+    background: rgba(var(--ui-glow-rgb, 200,168,107),0.15);
     border-color: var(--gold);
     color: var(--gold);
   }

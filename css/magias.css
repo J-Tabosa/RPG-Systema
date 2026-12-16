@@ -27,7 +27,7 @@
 .spell-no-area{color:var(--muted)}
 .spell-add-shortcut,.spell-list-add{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--gold);border-radius:5px;
-  background:rgba(200,168,107,.08);color:var(--gold);font-family:'Cinzel',serif;font-size:8px;letter-spacing:.45px;
+  background:rgba(var(--ui-glow-rgb, 200,168,107),.08);color:var(--gold);font-family:'Cinzel',serif;font-size:8px;letter-spacing:.45px;
   text-transform:uppercase;cursor:pointer;transition:.15s ease
 }
 .spell-add-shortcut{padding:6px 8px}

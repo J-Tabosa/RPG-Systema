@@ -154,7 +154,7 @@ body.light .modal h3 {
 
 .campaign-rich-editor:focus {
   border-color: var(--gold);
-  box-shadow: 0 0 0 2px rgba(200, 168, 107, .08);
+  box-shadow: 0 0 0 2px rgba(var(--ui-glow-rgb, 200,168,107),.08);
 }
 
 .campaign-rich-editor:empty::before {
@@ -236,7 +236,7 @@ body.light .modal h3 {
 
 .preset-card.selected {
   background: var(--card2) !important;
-  box-shadow: 0 0 10px rgba(200, 168, 107, 0.15);
+  box-shadow: 0 0 10px rgba(var(--ui-glow-rgb, 200,168,107),0.15);
 }
 
 /* ── AJUSTES RESPONSIVOS ────────────────────────────────────────────────────── */
@@ -299,7 +299,7 @@ body.light .modal h3 {
 
 .selection-item.selected {
   border-color: var(--gold);
-  background: rgba(200, 168, 107, 0.15);
+  background: rgba(var(--ui-glow-rgb, 200,168,107),0.15);
 }
 
 .selection-item .item-title {
