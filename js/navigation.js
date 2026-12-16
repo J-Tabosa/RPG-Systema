@@ -122,12 +122,15 @@
             ${menuMarkup()}
           </nav>
           <div class="app-drawer-foot">
-            ${scope ? `Exibindo apenas ferramentas de <strong>${scope === 'master' ? 'Mestre' : 'Jogador'}</strong>. Use o botão de perfil no cabeçalho para trocar.` : 'O menu será definido quando você escolher um papel.'}
+            ${scope ? `Exibindo apenas ferramentas de <strong>${scope === 'master' ? 'Mestre' : 'Jogador'}</strong>. Escolha outro perfil abaixo.` : 'O menu será definido quando você escolher um papel.'}
+            <div class="qol-actions"><button type="button" class="btn sm" id="scopePlayer" aria-pressed="${scope==='player'}">Jogador</button><button type="button" class="btn sm" id="scopeMaster" aria-pressed="${scope==='master'}">Mestre</button></div>
           </div>
         </aside>
       </div>
     `);
 
+    document.getElementById('scopePlayer')?.addEventListener('click',()=>{setScope('player');openMenu();});
+    document.getElementById('scopeMaster')?.addEventListener('click',()=>{setScope('master');openMenu();});
     document.getElementById('appDrawerBackdrop')?.addEventListener('click', closeMenu);
     document.getElementById('appMenuClose')?.addEventListener('click', closeMenu);
     document.querySelectorAll('.app-drawer-link').forEach(link => link.addEventListener('click', closeMenu));
@@ -158,7 +161,7 @@
     button.innerHTML = '<i class="ti ti-menu-2"></i><span>Menu</span>';
     button.addEventListener('click', toggleMenu);
     actions.appendChild(button);
-    document.getElementById('quickScope')?.remove();const role=document.createElement('button');role.id='quickScope';role.type='button';role.className='app-menu-btn';role.textContent=scope==='master'?'Mestre':scope==='player'?'Jogador':'Perfil';role.title='Alternar Mestre/Jogador';role.setAttribute('aria-label','Alternar perfil: '+role.textContent);role.onclick=()=>setScope(scope==='master'?'player':'master');actions.insertBefore(role,button);
+    document.getElementById('quickScope')?.remove();
 
     header.classList.add('app-header-contextual');
   }

@@ -9,10 +9,10 @@ const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new
  await page.goto(url+'/index.html');
  await page.evaluate(()=>{localStorage.setItem('rpg_fichas_v1',JSON.stringify([{id:'m',name:'Dragão Verde',type:'monster',folder:'base',attrs:[],combat:[],habilidades:[],equipment:[],skills:[]}]));localStorage.setItem('rpg_campanhas_v1',JSON.stringify([{id:'c',nome:'Campanha Beliham',descricao:'Teste',participantes:[],sessoes:[{id:'s',titulo:'Capítulo 09',subtitulo:'Beliham',texto:'<p><strong>Original</strong></p>',monstrosVinculados:['m'],cenarios:[]}],worldbook:{npcs:[{id:'n',nome:'Sephiro',tipo:'NPC',local:'Beliham'}],quests:[],eventos:[],bestiario:['m']}}]));});
  await page.locator('#homeGlobalQuery').fill('dragao verde');await page.locator('#homeGlobalSearch button').click();
- const modal=page.locator('#globalSearchDialog');await modal.getByRole('link',{name:/Dragão Verde/}).waitFor();await modal.getByRole('button',{name:'Favoritar: Dragão Verde'}).click();await modal.getByRole('button',{name:'Fechar'}).click();
+ const modal=page.locator('#globalSearchResults');await modal.getByRole('link',{name:/Dragão Verde/}).waitFor();await modal.getByRole('button',{name:'Favoritar: Dragão Verde'}).click();await modal.getByRole('button',{name:'Fechar'}).click();
  await page.locator('#globalFavorites').getByRole('link',{name:/Dragão Verde/}).waitFor();
  await page.locator('#homeGlobalQuery').fill('Sephiro');await page.locator('#homeGlobalSearch button').click();await modal.getByRole('link',{name:/Sephiro/}).waitFor();assert.match(await modal.getByRole('link',{name:/Sephiro/}).getAttribute('href'),/id=c&npc=n/);await modal.getByRole('button',{name:'Fechar'}).click();
- await page.locator('#quickScope').click();assert.equal(await page.evaluate(()=>localStorage.getItem('rpg_scope')),'master');await page.locator('#quickScope').click();assert.equal(await page.evaluate(()=>localStorage.getItem('rpg_scope')),'player');
+ await page.locator('#appMenuBtn').click();await page.locator('#scopeMaster').click();assert.equal(await page.evaluate(()=>localStorage.getItem('rpg_scope')),'master');await page.locator('#scopePlayer').click();assert.equal(await page.evaluate(()=>localStorage.getItem('rpg_scope')),'player');await page.locator('#appMenuClose').click();
  await page.locator('#globalSettingsLink').click();await page.locator('#globalExport').waitFor();await page.waitForFunction(()=>window.RPGGlobalBackup);
  await page.locator('#settingTheme').selectOption('light');await page.locator('#settingPerformance').check();await page.locator('#settingMist').uncheck();assert.ok(await page.evaluate(()=>document.body.classList.contains('light')&&document.body.classList.contains('rpg-performance')));
  await page.locator('#settingsChangelog input[type=search]').fill('IndexedDB');await page.locator('#settingsChangelog .changelog-item:visible').first().waitFor();assert.match(await page.locator('#settingsChangelog .changelog-item:visible').first().innerText(),/2\.1/);
@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new
  await ctx.setOffline(true);
  await page.goto(url+'/pages/campanha.html?id=c&chapter=s');await page.getByRole('heading',{name:'Campanha Beliham'}).waitFor();assert.match(await page.locator('body').innerText(),/Original/);
  await page.goto(url+'/index.html');await page.locator('#globalFavorites').getByRole('link',{name:/Dragão Verde/}).waitFor();
- await page.locator('#homeGlobalQuery').fill('mísseis mágicos');await page.locator('#homeGlobalSearch button').click();await page.locator('#globalSearchDialog').getByRole('link',{name:/Mísseis Mágicos/i}).first().waitFor({timeout:30000});
+ await page.locator('#homeGlobalQuery').fill('mísseis mágicos');await page.locator('#homeGlobalSearch button').click();await page.locator('#globalSearchResults').getByRole('link',{name:/Mísseis Mágicos/i}).first().waitFor({timeout:30000});
  await ctx.setOffline(false);assert.deepEqual(errors,[]);await ctx.close();console.log('Global search, favorites, quick profiles, settings, backup restore and offline navigation passed.');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
