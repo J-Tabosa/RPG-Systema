@@ -87,6 +87,7 @@ function render(){
    t.addEventListener('change',()=>{const old=current.descricao;current.descricao=t.value;try{saveCampanhas();toast('Resumo salvo.');}catch(e){current.descricao=old;t.value=old||'';toast('Não foi possível salvar o resumo.');}});
    content.append(t);return;
  }
+ if(active==='diario')root.CampaignCalendar.mount(content,current,render);
  const key=active,cfg=schema[key],head=el('div','worldbook-head'),titles=el('div');
  titles.append(el('h3','',cfg.label),el('p','worldbook-muted',cfg.hint));head.append(titles);
  head.append(button(key==='bestiario'?'Vincular criatura':'+ Novo '+cfg.single,()=>key==='bestiario'?pickMonster():editRecord(key),key==='bestiario'?'ti-plus':null,'btn primary'));
@@ -195,6 +196,6 @@ async function writeAtlas(id,image){
  const db=await openImagesDB();
  try{await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||Error('Falha ao salvar mapa.'));const store=tx.objectStore(STORE_NAME);if(image)store.put({id:atlasKey(id),image});else store.delete(atlasKey(id));});}finally{db.close();}
 }
-function openRecord(key,id){if(!current||key!=='sessoes'&&!schema[key])return;selectTab(key);if(key==='npcs'&&id){root.CampaignPeople.openProfile(current,id);return;}if(!id)return;const record=records(key).find(v=>v.id===id);if(!record)return;requestAnimationFrame(()=>{const element=[...content.querySelectorAll('[data-record-id]')].find(n=>n.dataset.recordId===id);if(element){const details=element.querySelector('details');if(details)details.open=true;const title=element.querySelector('.quest-title');if(title)title.click();element.scrollIntoView({block:'center'});return;}const input=content.querySelector('input[type=search]');if(input){input.value=record.nome;input.dispatchEvent(new Event('input',{bubbles:true}));}});}
+function openRecord(key,id){if(!current||key!=='sessoes'&&!schema[key])return;selectTab(key);if(key==='npcs'&&id){root.CampaignPeople.openProfile(current,id);return;}if(!id)return;const record=records(key).find(v=>v.id===id);if(!record)return;requestAnimationFrame(()=>{const element=[...content.querySelectorAll('[data-record-id]')].find(n=>n.dataset.recordId===id);if(element){const details=element.querySelector('details');if(details)details.open=true;const title=element.querySelector('.quest-title');if(title)title.click();else if(key==='eventos'){const toggle=element.querySelector('button[aria-expanded=false]');toggle?.click();}element.scrollIntoView({block:'center'});return;}const input=content.querySelector('input[type=search]');if(input){input.value=record.nome;input.dispatchEvent(new Event('input',{bubbles:true}));}});}
 root.CampaignWorldbook={mount,reset,atlasKey,writeAtlas,editNPC,openRecord};
 })(typeof window==='undefined'?globalThis:window);
