@@ -39,6 +39,7 @@
   if (!svg || !viewport) return;
   const NS = 'http://www.w3.org/2000/svg';
   const positions = new Map(), terrain=new Set(), groupSelection=new Set();
+  const dungeonGeometry=window.RPGDungeon;let dungeon=dungeonGeometry.clean(),sightCache='',sightPolys=[],dungeonDraft=null;
   const fog=new Set(); let fogAll=false;
   // Optional fields only: old scenarios retain their original appearance.
   const fogStyle={tone:0,opacity:100,autoReveal:true};
@@ -246,10 +247,32 @@
     if(el('fogAutoReveal'))el('fogAutoReveal').checked=fogStyle.autoReveal;
   }
   function revealNear(id,p=positions.get(id)){
-    if(preparingScene||!fogStyle.autoReveal||!combatants.some(c=>c.id===id&&c.type==='player'&&!c.dead&&Number(c.hpCur)>0))return;
+    if(dungeon.enabled||preparingScene||!fogStyle.autoReveal||!combatants.some(c=>c.id===id&&c.type==='player'&&!c.dead&&Number(c.hpCur)>0))return;
     if(revealFogCells(fog,fogAll,footprint(id,p),settings))fogDirty=true;
   }
+  function dungeonPoint(p){return {x:p.x/settings.size,y:p.y/settings.size};}
+  function worldPoint(p){return {x:p.x*settings.size,y:p.y*settings.size};}
+  function dungeonFacing(id,from,to){if(!dungeon.enabled||!from||!to)return;const a=tokenCenter(id,from),b=tokenCenter(id,to);if(a&&b&&Math.hypot(a.x-b.x,a.y-b.y)>1e-7)dungeon.facing[id]=Math.atan2(b.y-a.y,b.x-a.x);}
+  function blockedStep(id,from,to){if(!dungeon.enabled||preparingScene)return false;const a=footprint(id,from),b=footprint(id,to);return a.some((p,i)=>dungeonGeometry.blocked(dungeonPoint(center(p.col,p.row)),dungeonPoint(center(b[i].col,b[i].row)),dungeon.segments));}
+  function livingPlayer(c){return c.type==='player'&&!c.dead&&Number(c.hpCur)>0&&!(c.conditions||[]).includes('Cego')&&!(c.conditions||[]).includes('Inconsciente');}
+  function refreshDungeonSight(){
+    const clip=el('dungeonSightClip'),mask=el('dungeonGmMask'),shade=el('dungeonShade'),backdrop=el('dungeonBackdrop');if(!clip||!mask||!shade||!backdrop)return;
+    const b=bounds(),players=combatants.filter(c=>livingPlayer(c)&&positions.has(c.id));
+    const key=JSON.stringify([dungeon.enabled,dungeon.range,dungeon.segments,settings.size,settings.meters,b,players.map(c=>[c.id,tokenCenter(c.id),dungeon.facing[c.id]??-Math.PI/2])]);
+    if(key===sightCache)return;sightCache=key;sightPolys=dungeon.enabled?players.map(c=>dungeonGeometry.polygon(dungeonPoint(tokenCenter(c.id)),dungeon.facing[c.id]??-Math.PI/2,dungeon.range/settings.meters,dungeon.segments)):[];
+    clip.setAttribute('data-dungeon-active',String(dungeon.enabled));clip.replaceChildren(...sightPolys.filter(p=>p.length>2).map(p=>node('path',{d:dungeonGeometry.path(p,settings.size)})));
+    set(backdrop,{x:0,y:0,width:b.w,height:b.h});set(shade,{x:0,y:0,width:b.w,height:b.h,visibility:dungeon.enabled?'visible':'hidden'});
+    set(mask,{x:0,y:0,width:b.w,height:b.h});mask.replaceChildren(node('rect',{x:0,y:0,width:b.w,height:b.h,fill:'#fff'}),...sightPolys.filter(p=>p.length>2).map(p=>node('path',{d:dungeonGeometry.path(p,settings.size),fill:'#000'})));
+  }
+  function drawDungeonEditor(){const layer=el('dungeonEditor');if(!layer)return;layer.replaceChildren();if(!dungeon.enabled)return;const editing=['wall','door','doorToggle','wallErase','facing'].includes(tool);if(el('dungeonShow').checked||editing){for(const s of dungeon.segments){const a=worldPoint(s.a),b=worldPoint(s.b);layer.append(node('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:s.kind==='wall'?'#f1b95f':s.open?'#64d99c':'#63b9ff','stroke-width':3,'stroke-dasharray':s.open?'6 4':'none','stroke-linecap':'round','vector-effect':'non-scaling-stroke'}));}if(dungeonDraft){const a=worldPoint(dungeonDraft.a),b=worldPoint(dungeonDraft.b);layer.append(node('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:tool==='door'?'#63b9ff':'#f1b95f','stroke-width':3,'stroke-dasharray':'5 3','vector-effect':'non-scaling-stroke'}));}}
+    if(tool==='facing'||selected){const p=selected&&tokenCenter(selected);if(p){const a=dungeon.facing[selected]??-Math.PI/2,r=settings.size*.8;layer.append(node('line',{x1:p.x,y1:p.y,x2:p.x+r*Math.cos(a),y2:p.y+r*Math.sin(a),stroke:'#74d5ff','stroke-width':3,'vector-effect':'non-scaling-stroke','stroke-linecap':'round'}));}}
+  }
+  function refreshDungeon(){sightCache='';drawFog();drawDungeonEditor();drawMovementRange();el('dungeonCount').textContent=dungeon.segments.length+' segmentos';}
+  function nearestSegment(p,doorsOnly=false){const tolerance=Math.min(.5,Math.max(.025,10/settings.zoom/settings.size));let hit=null,dist=tolerance;for(const s of dungeon.segments){if(doorsOnly&&s.kind!=='door')continue;const d=dungeonGeometry.distanceToSegment(p,s);if(d<=dist){hit=s;dist=d;}}return hit;}
+  function snapDungeon(p){const b=bounds(),q=dungeonPoint({x:clamp(p.x,0,b.w),y:clamp(p.y,0,b.h)}),t=Math.min(.35,9/settings.zoom/settings.size);let best=q,d=t;for(const s of dungeon.segments)for(const v of [s.a,s.b]){const n=Math.hypot(v.x-q.x,v.y-q.y);if(n<d){best=v;d=n;}}return {...best};}
+  function syncDungeonControls(){el('dungeonEnabled').checked=dungeon.enabled;el('dungeonRange').value=dungeon.range;el('dungeonCount').textContent=dungeon.segments.length+' segmentos';}
   function drawFog(){
+    refreshDungeonSight();
     const layer=el('fogLayer'); if(!layer)return;
     const geometry=[settings.type,settings.cols,settings.rows,settings.size].join(':');
     if(fogDirty||geometry!==fogGeometry){
@@ -258,7 +281,7 @@
     for(const key of fog){const [col,row]=key.split(',').map(Number);if(inside(col,row))paths.push(shape(col,row));}
     const d=paths.join(' ');if(layer.getAttribute('d')!==d)layer.setAttribute('d',d);
     fogDirty=false;fogGeometry=geometry;}
-    for(const token of el('mapTokens').children){const id=token.getAttribute('data-id');if(id){const hidden=String(footprint(id).some(p=>fogAll!==fog.has(cellKey(p))));if(token.getAttribute('data-fog-hidden')!==hidden)token.setAttribute('data-fog-hidden',hidden);}}
+    for(const token of el('mapTokens').children){const id=token.getAttribute('data-id');if(id){const own=combatants.some(c=>c.id===id&&livingPlayer(c)),p=tokenCenter(id),inSight=!dungeon.enabled||own||!!p&&sightPolys.some(poly=>dungeonGeometry.contains(poly,dungeonPoint(p)));const hidden=String(!inSight||footprint(id).some(p=>fogAll!==fog.has(cellKey(p))));if(token.getAttribute('data-fog-hidden')!==hidden)token.setAttribute('data-fog-hidden',hidden);}}
   }
   function drawGrid() {
     ensureGridFits();
@@ -321,7 +344,7 @@
   }
   function updateStatus() {
     const c=combatants.find(c=>c.id===selected), p=positions.get(selected);
-    el('mapStatus').textContent=tool==='group'?(groupSelection.size?groupSelection.size+' combatente(s) selecionado(s) · Arraste um selecionado para mover o grupo. '+lastMove:'Arraste uma caixa para selecionar combatentes. Shift adiciona à seleção.'):tool==='manual'?'Arraste no mapa para medir ou desenhar uma área. Esc cancela.':align?'Modo alinhamento: arraste a imagem; as fichas e o grid ficam fixos.':tool==='hand'?'Modo mão: arraste para navegar pelo mapa.':tool==='paint'||tool==='erase'?(tool==='paint'?'Pintar terreno difícil':'Apagar terreno difícil')+' · Clique e arraste sobre as células.':
+    el('mapStatus').textContent=tool==='wall'||tool==='door'?'Arraste uma linha reta sobre a imagem; os extremos próximos se encaixam.':tool==='doorToggle'?'Clique em uma porta para abrir ou fechar.':tool==='wallErase'?'Clique em um segmento para removê-lo.':tool==='facing'?'Selecione um token antes de ativar a ferramenta e clique na direção desejada.':tool==='group'?(groupSelection.size?groupSelection.size+' combatente(s) selecionado(s) · Arraste um selecionado para mover o grupo. '+lastMove:'Arraste uma caixa para selecionar combatentes. Shift adiciona à seleção.'):tool==='manual'?'Arraste no mapa para medir ou desenhar uma área. Esc cancela.':align?'Modo alinhamento: arraste a imagem; as fichas e o grid ficam fixos.':tool==='hand'?'Modo mão: arraste para navegar pelo mapa.':tool==='paint'||tool==='erase'?(tool==='paint'?'Pintar terreno difícil':'Apagar terreno difícil')+' · Clique e arraste sobre as células.':
       c&&p?c.name+' · Coluna '+(p.col+1)+', linha '+(p.row+1)+' · '+rules.fmt(rules.remaining(c.id))+'/'+rules.fmt(rules.maxSpeed(c.id))+' m restantes'+(lastMove?' · '+lastMove:' · Clique em uma célula para mover.'):
       combatants.length?'Selecione uma ficha no mapa ou no painel.':'Nenhum combatente. Use Adicionar combatentes.';
   }
@@ -378,7 +401,7 @@
       const avatar=card.querySelector('.c-avatar');
       if(avatar){avatar.title='Selecionar ficha no mapa';avatar.setAttribute('role','button');avatar.setAttribute('tabindex','0');avatar.setAttribute('aria-label','Selecionar '+c.name+' no mapa');}
     });
-    drawFog();updateStatus();drawMovementRange();
+    drawFog();drawDungeonEditor();updateStatus();drawMovementRange();
     window.dispatchEvent(new Event('advanced-map-tokens'));
   }
   function neighbors(p){
@@ -396,7 +419,7 @@
     for(let cost=0;cost<=budget;cost++)for(const at of buckets[cost]){
       if(costs.get(cellKey(at))!==cost)continue;
       for(const next of neighbors(at)){
-        if(!fitsToken(id,next))continue;
+        if(!fitsToken(id,next)||blockedStep(id,at,next))continue;
         const nc=cost+(stepDifficult(id,at,next)?2:1),k=cellKey(next);
         if(nc>budget||nc>=(costs.get(k)??Infinity))continue;
         costs.set(k,nc);parents.set(k,at);buckets[nc].push(next);
@@ -441,6 +464,7 @@
     let {n,cost,difficult}=movementCost(id,old,p);
     const reach=reachable(id),units=reach?.costs.get(cellKey(p)),trail=[];
     if(units!==undefined){let count=0,at=p;while(cellKey(at)!==cellKey(old)){trail.push(at);at=reach.parents.get(cellKey(at));if(!at)break;count++;}n=count;cost=units*settings.meters;difficult=units-count;}
+    if(dungeon.enabled&&!preparingScene){let prev=old,blocked=false;const check=next=>{if(blockedStep(id,prev,next)){blocked=true;return false;}prev=next;return true;};if(trail.length){for(const step of [...trail].reverse())if(!check(step))break;}else if(steps(old,p)>2000)blocked=true;else routeCells(old,p,check);if(blocked){lastMove='Parede ou porta fechada bloqueia o trajeto.';drawTokens();return;}dungeonFacing(id,trail.length>1?trail[1]:old,p);}
     selected=id;
     const blocked=rules.canMove(id,cost);
     if(blocked){lastMove=blocked;drawTokens();return;}
@@ -460,11 +484,12 @@
     let blocked='';
     routeCells(old,p,next=>{
       if(!fitsToken(state.id,next)){blocked='A criatura não cabe nessa posição.';return false;}
+      if(blockedStep(state.id,positions.get(state.id),next)){blocked='Parede ou porta fechada bloqueia o trajeto.';return false;}
       const difficult=stepDifficult(state.id,positions.get(state.id),next)&&!rules.isFree();
       const cost=settings.meters*(difficult?2:1);
       blocked=rules.canMove(state.id,cost);
       if(blocked)return false;
-      positions.set(state.id,{col:next.col,row:next.row});
+      dungeonFacing(state.id,positions.get(state.id),next);positions.set(state.id,{col:next.col,row:next.row});
       revealNear(state.id);
       rules.consume(state.id,cost);
       state.cells++;state.cost+=rules.isFree()?0:cost;
@@ -504,12 +529,13 @@
       const anchor=positions.get(state.id),members=[...groupSelection].filter(id=>positions.has(id)).map(id=>[id,positions.get(id)]);
       const result=planGroupStep(members,anchor,next,settings.type,(id,from,to)=>{
         if(!fitsToken(id,to))return {blocked:'A formação não cabe no mapa.'};
+        if(blockedStep(id,from,to))return {blocked:'Parede ou porta fechada bloqueia a formação.'};
         const cost=settings.meters*steps(from,to)*(stepDifficult(id,from,to)&&!rules.isFree()?2:1);
         const reason=rules.canMove(id,cost);
         return {cost,blocked:reason?(combatants.find(c=>c.id===id)?.name||'Combatente')+': '+reason:''};
       });
       if(result.blocked){blocked=result.blocked;return false;}
-      for(const m of result.plan)positions.set(m.id,m.next);
+      for(const m of result.plan){dungeonFacing(m.id,positions.get(m.id),m.next);positions.set(m.id,m.next);}
       for(const m of result.plan)revealNear(m.id);
       if(rules.consumeBatch)rules.consumeBatch(result.plan);else for(const m of result.plan)rules.consume(m.id,m.cost);
       state.cells++;changed=true;return true;
@@ -589,7 +615,7 @@
   });
   el('mapAlign').addEventListener('click',()=>setAlign(!align));
   function setTool(next,keepAlign=false){
-    if(tool!==next){clearBox();window.AdvancedDrawing?.cancel();if(next!=='group'&&groupSelection.size){groupSelection.clear();drawTokens();}}
+    if(tool!==next){dungeonDraft=null;clearBox();window.AdvancedDrawing?.cancel();if(next!=='group'&&groupSelection.size){groupSelection.clear();drawTokens();}}
     tool=next;
     if(next!=='move'||align)rangeSelected=false;
     if(!keepAlign&&align)setAlign(false);
@@ -599,6 +625,7 @@
     svg.classList.toggle('group-mode',tool==='group');svg.classList.toggle('manual-mode',tool==='manual');
     svg.classList.toggle('hand-mode',tool==='hand');
     svg.classList.toggle('paint-mode',tool==='paint'||tool==='erase');
+    const dungeonModes=[['dungeonWall','wall'],['dungeonDoor','door'],['dungeonToggleDoor','doorToggle'],['dungeonErase','wallErase'],['dungeonFace','facing']];for(const [id,mode] of dungeonModes)el(id)?.setAttribute('aria-pressed',String(tool===mode));svg.classList.toggle('dungeon-mode',dungeonModes.some(([,mode])=>tool===mode));drawDungeonEditor();
     updateStatus();drawMovementRange();
   }
   for(const [id,mode] of [['mapHand','hand'],['terrainPaint','paint'],['terrainErase','erase']])el(id).addEventListener('click',()=>setTool(tool===mode?'move':mode));
@@ -628,7 +655,7 @@
   });
   el('gridMeters').addEventListener('change',()=>{
     settings.meters=number('gridMeters',settings.meters,.1,1000);
-    el('gridMeters').value=settings.meters;lastMove='';updateStatus();
+    el('gridMeters').value=settings.meters;lastMove='';updateStatus();refreshDungeon();
   });
   el('mapZoom').addEventListener('input',()=>zoomTo(10**Number(el('mapZoom').value)));
   svg.addEventListener('wheel',event=>{event.preventDefault();if(!drag)zoomTo(settings.zoom*Math.exp(-event.deltaY*(event.deltaMode===1?.04:.0015)),event.clientX,event.clientY);},{passive:false});
@@ -637,7 +664,7 @@
   el('mapFit').addEventListener('click',()=>{setTool('move');window.AdvancedSpells?.setCover(false);fit();});
   function target(p,id){
     const path=el('mapTarget'), old=positions.get(id);
-    const blocked=p&&old&&rules.canMove(id,movementCost(id,old,p).cost);
+    const blocked=p&&old&&(rules.canMove(id,movementCost(id,old,p).cost)||blockedStep(id,old,p));
     set(path,{d:p?shape(p.col,p.row):'',fill:blocked?'#c0392b':'#d4a843',stroke:blocked?'#a02828':'#9b6913'});
   }
   // Capture phase precedes spell/cover handlers. Two fingers control only the camera.
@@ -648,7 +675,7 @@
   function beginPinch(){
     const m=pinchMetrics(),rect=svg.getBoundingClientRect();
     pinch={d:m.d,z:settings.zoom,wx:camera.x+(m.x-rect.left)/settings.zoom,wy:camera.y+(m.y-rect.top)/settings.zoom};
-    pinchLock=true;drag=null;clearBox();window.AdvancedDrawing?.cancelGesture();target(null);svg.classList.remove('panning');
+    pinchLock=true;drag=null;dungeonDraft=null;drawDungeonEditor();clearBox();window.AdvancedDrawing?.cancelGesture();target(null);svg.classList.remove('panning');
     window.dispatchEvent(new Event('advanced-map-pinch-start'));
   }
   function movePinch(){
@@ -663,7 +690,7 @@
   let ctrlPan=null;
   function ctrlCursor(held){svg.classList.toggle('ctrl-pan-ready',held);}
   function beginCtrlPan(e){
-    drag=null;clearBox();window.AdvancedDrawing?.cancelGesture();
+    drag=null;dungeonDraft=null;drawDungeonEditor();clearBox();window.AdvancedDrawing?.cancelGesture();
     window.dispatchEvent(new Event('advanced-map-ctrl-pan-start'));
     ctrlPan={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:camera.x,y:camera.y};
     ctrlCursor(true);svg.classList.add('ctrl-panning');
@@ -726,6 +753,9 @@
       if(settings.size*settings.zoom<3){lastMove='Aproxime o zoom para pintar.';el('mapStatus').textContent=lastMove;return;}
       const cell=cellAt(p.x,p.y);
       drag={pointer:event.pointerId,kind:'paint',last:cell,touchPending:event.pointerType==='touch'};if(!drag.touchPending)paintCell(cell,null);
+    }else if(tool==='wall'||tool==='door'){
+      if(dungeon.segments.length>=dungeonGeometry.MAX){toastDungeon('Limite de '+dungeonGeometry.MAX+' segmentos.');return;}const a=snapDungeon(p);dungeonDraft={a,b:a};drag={pointer:event.pointerId,kind:'dungeonLine',mode:tool};drawDungeonEditor();
+    }else if(tool==='doorToggle'||tool==='wallErase'||tool==='facing'){drag={pointer:event.pointerId,kind:'dungeonClick',mode:tool,start:p};
     }else if(tool==='manual'){
       if(window.AdvancedDrawing?.start(p))drag={pointer:event.pointerId,kind:'manual'};
     }else if(tool==='group'){
@@ -749,6 +779,8 @@
       return;
     }
     const p=point(event);if(!p)return;
+    if(drag.kind==='dungeonLine'){if(dungeonDraft){dungeonDraft.b=snapDungeon(p);drawDungeonEditor();}return;}
+    if(drag.kind==='dungeonClick')return;
     if(drag.kind==='box'){drawBox(drag.start,p);return;}
     if(drag.kind==='manual'){window.AdvancedDrawing?.preview(p);return;}
     if(drag.kind==='group'){
@@ -768,6 +800,8 @@
       return;
     }
     const p=point(event),cell=p&&cellAt(p.x,p.y);
+    if(active.kind==='dungeonLine'){const a=dungeonDraft?.a,b=p&&snapDungeon(p);dungeonDraft=null;if(!cancel&&a&&b&&Math.hypot(a.x-b.x,a.y-b.y)>.015){dungeon.segments.push({id:'wall_'+uid(),kind:active.mode,open:false,a,b});refreshDungeon();}else drawDungeonEditor();return;}
+    if(active.kind==='dungeonClick'){if(cancel||!p)return;const q=dungeonPoint(p);if(active.mode==='facing'){const mid=selected&&tokenCenter(selected);if(mid&&Math.hypot(p.x-mid.x,p.y-mid.y)>1e-7){dungeon.facing[selected]=Math.atan2(p.y-mid.y,p.x-mid.x);refreshDungeon();}else toastDungeon('Selecione um token primeiro.');}else{const hit=nearestSegment(q,active.mode==='doorToggle');if(hit){if(active.mode==='doorToggle')hit.open=!hit.open;else dungeon.segments=dungeon.segments.filter(s=>s.id!==hit.id);refreshDungeon();}}return;}
     if(active.kind==='box'){
       clearBox();if(!cancel&&p)selectBox(active.start,p,active.add,Math.hypot(event.clientX-active.sx,event.clientY-active.sy)<5?active.clickId:null);return;
     }
@@ -812,8 +846,14 @@
   window.addEventListener('advanced-movement-change',()=>{lastMove='';updateStatus();drawMovementRange();});
   for(const [id,key] of [['fogTone','tone'],['fogOpacity','opacity']])el(id)?.addEventListener('input',e=>{fogStyle[key]=clamp(Number(e.target.value)||0,0,100);updateFogStyle();});
   el('fogAutoReveal')?.addEventListener('change',e=>{fogStyle.autoReveal=e.target.checked;});
-  updateFogStyle();drawGrid();
-  window.AdvancedMap={settings,positions,fog,drawFog,fogStyle,setPreparation(value){preparingScene=!!value;}, get fogAll(){return fogAll;},setFogAll(value){fogAll=!!value;fog.clear();fogDirty=true;drawFog();},setFogCell(p,hidden,defer=false){if(!p||!inside(p.col,p.row))return;const key=cellKey(p),next=hidden!==fogAll;if(fog.has(key)===next)return;if(next)fog.add(key);else fog.delete(key);fogDirty=true;if(!defer)drawFog();},async snapshot(){let savedImage=null;if(image){const {url,blob,...meta}=image;if(blob instanceof Blob)savedImage={...meta,blob};else if(typeof url==='string'&&url.startsWith('data:image/'))savedImage={...meta,url};else throw Error('Imagem sem arquivo local. Importe o mapa novamente.');}return {manualAreas:window.AdvancedDrawing?.snapshot(),terrainExtras:window.AdvancedSpells?.snapshotTerrain(),gridColor:el('gridColor').value,settings:{...settings},positions:[...positions],terrain:[...terrain],fog:[...fog],fogAll,fogStyle:{...fogStyle},image:savedImage,combatants:JSON.parse(JSON.stringify(combatants)),currentTurn,round};},restore(state){groupSelection.clear();selected=null;rangeSelected=false;clearBox();window.AdvancedDrawing?.cancel();Object.assign(settings,state.settings);if(state.gridColor)el('gridColor').value=state.gridColor;for(const [key,id] of Object.entries({type:'gridType',cols:'gridCols',rows:'gridRows',size:'gridSize',meters:'gridMeters'}))el(id).value=settings[key];combatants=structuredClone(state.combatants);currentTurn=state.currentTurn||0;round=state.round||1;positions.clear();for(const [id,p] of state.positions)positions.set(id,p);terrain.clear();for(const key of state.terrain||[])terrain.add(key);fog.clear();for(const key of state.fog||[])fog.add(key);fogAll=!!state.fogAll;fogDirty=true;const style=state.fogStyle||{};fogStyle.tone=clamp(Number(style.tone)||0,0,100);fogStyle.opacity=style.opacity==null?100:clamp(Number(style.opacity)||0,0,100);fogStyle.autoReveal=style.autoReveal!==false;updateFogStyle();if(image)URL.revokeObjectURL(image.url);image=state.image?{...state.image,url:state.image.blob instanceof Blob?URL.createObjectURL(state.image.blob):state.image.url}:null;imageControls();drawGrid();render();fit();window.AdvancedSpells?.restoreTerrain(state.terrainExtras);window.AdvancedDrawing?.restore(state.manualAreas);drawFog();},center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;},get pinching(){return pinchLock;},zoomTo,setAlign,paintManual,refreshTerrain,drawMovementRange,reachable,neighbors};
+  function toastDungeon(text){lastMove=text;el('mapStatus').textContent=text;}
+  el('dungeonEnabled').addEventListener('change',e=>{dungeon.enabled=e.target.checked;if(!dungeon.enabled)setTool('move');refreshDungeon();});
+  el('dungeonRange').addEventListener('change',e=>{dungeon.range=clamp(Number(e.target.value)||18,1,120);e.target.value=dungeon.range;refreshDungeon();});
+  el('dungeonShow').addEventListener('change',drawDungeonEditor);
+  for(const [id,mode] of [['dungeonWall','wall'],['dungeonDoor','door'],['dungeonToggleDoor','doorToggle'],['dungeonErase','wallErase'],['dungeonFace','facing']])el(id).addEventListener('click',()=>{window.AdvancedSpells?.setCover(false);window.AdvancedSpells?.cancelCast();if(!dungeon.enabled){dungeon.enabled=true;syncDungeonControls();refreshDungeon();}setTool(tool===mode?'move':mode);});
+  el('dungeonClear').addEventListener('click',()=>{if(confirm('Remover todas as paredes e portas deste cenário?')){dungeon.segments=[];refreshDungeon();}});
+  syncDungeonControls();updateFogStyle();drawGrid();
+  window.AdvancedMap={settings,positions,fog,drawFog,fogStyle,setPreparation(value){preparingScene=!!value;}, get fogAll(){return fogAll;},setFogAll(value){fogAll=!!value;fog.clear();fogDirty=true;drawFog();},setFogCell(p,hidden,defer=false){if(!p||!inside(p.col,p.row))return;const key=cellKey(p),next=hidden!==fogAll;if(fog.has(key)===next)return;if(next)fog.add(key);else fog.delete(key);fogDirty=true;if(!defer)drawFog();},async snapshot(){let savedImage=null;if(image){const {url,blob,...meta}=image;if(blob instanceof Blob)savedImage={...meta,blob};else if(typeof url==='string'&&url.startsWith('data:image/'))savedImage={...meta,url};else throw Error('Imagem sem arquivo local. Importe o mapa novamente.');}return {dungeon:dungeonGeometry.clean(dungeon),manualAreas:window.AdvancedDrawing?.snapshot(),terrainExtras:window.AdvancedSpells?.snapshotTerrain(),gridColor:el('gridColor').value,settings:{...settings},positions:[...positions],terrain:[...terrain],fog:[...fog],fogAll,fogStyle:{...fogStyle},image:savedImage,combatants:JSON.parse(JSON.stringify(combatants)),currentTurn,round};},restore(state){dungeon=dungeonGeometry.clean(state.dungeon);dungeonDraft=null;sightCache='';syncDungeonControls();setTool('move');groupSelection.clear();selected=null;rangeSelected=false;clearBox();window.AdvancedDrawing?.cancel();Object.assign(settings,state.settings);if(state.gridColor)el('gridColor').value=state.gridColor;for(const [key,id] of Object.entries({type:'gridType',cols:'gridCols',rows:'gridRows',size:'gridSize',meters:'gridMeters'}))el(id).value=settings[key];combatants=structuredClone(state.combatants);currentTurn=state.currentTurn||0;round=state.round||1;positions.clear();for(const [id,p] of state.positions)positions.set(id,p);terrain.clear();for(const key of state.terrain||[])terrain.add(key);fog.clear();for(const key of state.fog||[])fog.add(key);fogAll=!!state.fogAll;fogDirty=true;const style=state.fogStyle||{};fogStyle.tone=clamp(Number(style.tone)||0,0,100);fogStyle.opacity=style.opacity==null?100:clamp(Number(style.opacity)||0,0,100);fogStyle.autoReveal=style.autoReveal!==false;updateFogStyle();if(image)URL.revokeObjectURL(image.url);image=state.image?{...state.image,url:state.image.blob instanceof Blob?URL.createObjectURL(state.image.blob):state.image.url}:null;imageControls();drawGrid();render();fit();window.AdvancedSpells?.restoreTerrain(state.terrainExtras);window.AdvancedDrawing?.restore(state.manualAreas);drawFog();},center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;},get pinching(){return pinchLock;},zoomTo,setAlign,paintManual,refreshTerrain,drawMovementRange,reachable,neighbors};
   requestAnimationFrame(fit);
 
 })();
