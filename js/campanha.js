@@ -1095,6 +1095,7 @@ function excluirSessao(id) {
 let selecaoEditorSalva = null;
 const sessionFonts=["Crimson Text","Cinzel","Georgia","Times New Roman","Arial","Verdana","Trebuchet MS","Courier New"];
 const sessionHistories=new WeakMap();
+let sessionFormatTransaction=false;
 function createSessionHistory(initial,limit=60){
   let current=initial,undo=[],redo=[];
   return {record(value){if(value===current)return false;undo.push(current);if(undo.length>limit)undo.shift();current=value;redo=[];return true;},step(forward=false){const from=forward?redo:undo,to=forward?undo:redo;if(!from.length)return null;to.push(current);current=from.pop();return current;}};
@@ -1110,7 +1111,6 @@ function sessionBeforeInput(e){
 }
 function sessionKeydown(e){
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();e.stopPropagation();sessionUndo(e.shiftKey||e.key.toLowerCase()==='y');}
-  else if(e.key==='Enter'&&e.target?.closest?.('[data-rpg-ref]')){ /* normal editing remains available */ }
 }
 function sessionUndo(forward){
   const editor=getRichTextEditor(),history=sessionHistory(editor);if(!editor||!history)return;
@@ -1130,13 +1130,16 @@ function sessionContext(e){
   if(!editor||(!existing&&(!range||range.collapsed||!selecaoPertenceAoEditor(range,editor))))return;
   e.preventDefault();sessionHistory(editor);document.querySelector('.session-link-menu')?.remove();
   const saved=range?.cloneRange(),menu=document.createElement('div');menu.className='session-link-menu';
-  const button=(label,fn)=>{const n=document.createElement('button');n.type='button';n.className='btn sm';n.textContent=label;n.onclick=()=>{menu.remove();fn();};menu.append(n);};
+  const dismiss=()=>{menu.remove();document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escapeMenu,true);};
+  const outside=ev=>{if(!menu.contains(ev.target))dismiss();};
+  const escapeMenu=ev=>{if(ev.key==='Escape'){ev.preventDefault();dismiss();}};
+  const button=(label,fn)=>{const n=document.createElement('button');n.type='button';n.className='btn sm';n.textContent=label;n.onclick=()=>{dismiss();fn();};menu.append(n);};
   const linkRange=()=>{if(existing){const r=document.createRange();r.selectNode(existing);return r;}return saved;};
   button(existing?'Alterar vínculo':'Vincular ficha ou NPC',()=>sessionLinkPicker(editor,linkRange(),existing));
   if(existing)button('Remover vínculo',()=>{existing.replaceWith(...existing.childNodes);atualizarDadosSessao();});
   button('Cancelar',()=>{});document.body.append(menu);
   const rect=menu.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-rect.width-4))+'px';menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-rect.height-4))+'px';
-  const close=ev=>{if(!menu.contains(ev.target)){menu.remove();document.removeEventListener('pointerdown',close,true);}};document.addEventListener('pointerdown',close,true);
+  document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escapeMenu,true);
 }
 function sessionLinkPicker(editor,range,existing){
   if(!range||!selecaoPertenceAoEditor(range,editor))return;
@@ -1288,6 +1291,8 @@ function aplicarEstiloInline(cssProperty, value) {
   }
 
   const marcador = `rpg-editor-${Date.now()}`;
+  sessionFormatTransaction=true;
+  try {
   document.execCommand("styleWithCSS", false, false);
   document.execCommand("fontName", false, marcador);
   document.execCommand("styleWithCSS", false, true);
@@ -1299,6 +1304,7 @@ function aplicarEstiloInline(cssProperty, value) {
     while (elemento.firstChild) span.appendChild(elemento.firstChild);
     elemento.replaceWith(span);
   });
+  } finally {sessionFormatTransaction=false;}
 
   salvarSelecaoEditor();
   atualizarDadosSessao();
@@ -1422,6 +1428,7 @@ function tratarColagemEditor(event) {
 }
 
 function atualizarDadosSessao() {
+  if(sessionFormatTransaction)return;
   const c = campanhas.find((x) => x.id === campanhaAtivaId);
   if (!c) return;
   const s = c.sessoes.find((x) => x.id === sessaoAtivaId);
