@@ -115,7 +115,8 @@ function loadCustom() {
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 let fichas = load();
-let activeId = fichas.length ? fichas[0].id : null;
+function firstCharacterId(){return fichas.find(f=>f.type!=="monster"&&f.folder!=="monster")?.id||null;}
+let activeId = firstCharacterId();
 let editingAttr = null, editingHabil = null, editingSpell = null, editingEquip = null, deletingSpellIndex = null;
 let themeMenuOpen = false;
 let baseDB = null;
@@ -168,7 +169,7 @@ async function carregarDB() {
   const urlParams = new URLSearchParams(window.location.search);
   const targetId = urlParams.get("id");
 
-  if (targetId && fichas.some((f) => f.id === targetId)) {
+  if (targetId && fichas.some((f) => f.id === targetId&&f.type!=="monster"&&f.folder!=="monster")) {
     activeId = targetId;
     const fTarget = fichas.find((f) => f.id === targetId);
     if (fTarget) {
@@ -598,7 +599,7 @@ async function delFicha(id) {
   save(fichas);
   await deleteImageFromDB(id);
   await deleteImageFromDB(id + "_full");
-  if (activeId === id) activeId = fichas.length ? fichas[0].id : null;
+  if (activeId === id) activeId = firstCharacterId();
   renderSidebar();
   renderEditor();
   applyFichaColors();
@@ -1612,6 +1613,6 @@ document.addEventListener("click", (e) => {
   if (nav && nav.classList.contains("open") && !nav.contains(e.target) && !e.target.closest("#mobMenuBtn")) closeMobMenu();
 });
 
-window.addEventListener('storage',e=>{if(e.key!==SK&&e.key!==null)return;fichas=load();if(!fichas.some(f=>f.id===activeId))activeId=fichas[0]?.id||null;renderSidebar();renderEditor();applyFichaColors();});
+window.addEventListener('storage',e=>{if(e.key!==SK&&e.key!==null)return;fichas=load();if(!fichas.some(f=>f.id===activeId))activeId=firstCharacterId();renderSidebar();renderEditor();applyFichaColors();});
 // ── INIT ──────────────────────────────────────────────────────────────────────
 carregarDB();
