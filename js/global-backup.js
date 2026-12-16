@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const KEYS=['rpg_fichas_v1','rpg_campanhas_v1','rpg_monstros_pastas','rpg_gerador_custom_v1','rpg_conteudo_presets_v1','rpg_catalog_items_custom_v1','rpg_catalog_spells_custom_v1','rpg_catalog_spell_schools_v1','rpg_catalog_item_categories_v1'];
-const PREF=['rpg_theme','rpg_scope','rpg_home_mist_motion','rpg_performance_mode','rpg_favorites_v1','rpg_active_preset_v1','rpg_items_master_mode'];
+const PREF=['rpg_theme','rpg_scope','rpg_home_mist_motion','rpg_performance_mode','rpg_favorites_v1','rpg_active_preset_v1','rpg_items_master_mode','rpg_bestiary_initialized_v1'];
 const empty=v=>v===null||Array.isArray(v)&&!v.length||v&&typeof v==='object'&&!Array.isArray(v)&&Object.values(v).every(x=>Array.isArray(x)&&!x.length);
 const safeKey=k=>typeof k==='string'&&k.length>0&&k.length<=500&&/^[a-zA-Z0-9_:.\-]+$/.test(k);
 function validateManifest(m){if(m?.format!=='RPG-Systema-profile'||m.version!==1||!Array.isArray(m.records)||!Array.isArray(m.images)||!Array.isArray(m.scenes))throw Error('Use um backup geral RPG-Systema, versão 1.');

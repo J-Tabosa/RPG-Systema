@@ -276,7 +276,7 @@ async function excluirMonstro(id){
         <p>Selecione uma criatura na lista lateral para ler sua ficha.</p>
       </div>`;
   } catch(e){
-    toast("Erro ao excluir.");
+    toast("Erro ao excluir: "+e.message);
   }
 }
 
