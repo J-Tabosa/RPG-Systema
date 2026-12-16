@@ -23,6 +23,7 @@ function normalize(c){
 }
 function atlasKey(id){return 'campaign-atlas:'+id;}
 if(typeof module!=='undefined'&&module.exports){module.exports={normalize,collectBestiary,atlasKey};return;}
+let portraitObserver=null;
 let current=null,active='sessoes',host=null,workspace=null,content=null,nav=null,version=0,query='',filter='Todos';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function button(label,fn,icon,cls='btn sm'){const b=el('button',cls);b.type='button';if(icon){const i=el('i','ti '+icon);i.setAttribute('aria-hidden','true');b.append(i,document.createTextNode(' '));}b.append(document.createTextNode(label));b.addEventListener('click',fn);return b;}
@@ -33,7 +34,7 @@ function persist(next){
 }
 function change(key,items){return persist({...normalize(current),[key]:items});}
 function records(key){return normalize(current)[key];}
-function reset(){current=null;active='sessoes';query='';filter='Todos';version++;}
+function reset(){portraitObserver?.disconnect();portraitObserver=null;current=null;active='sessoes';query='';filter='Todos';version++;}
 function mount(c){
  if(current?.id!==c.id){active='sessoes';query='';filter='Todos';}
  current=c;host=document.getElementById('campaignWorldbook');workspace=document.getElementById('campaignSessionWorkspace');
@@ -47,6 +48,7 @@ function mount(c){
 }
 function render(){
  if(!current||!host?.isConnected)return;
+ portraitObserver?.disconnect();portraitObserver=null;
  const ticket=++version;workspace.hidden=active!=='sessoes';content.hidden=active==='sessoes';
  for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.worldTab===active));
  content.replaceChildren();
@@ -76,10 +78,12 @@ function render(){
 }
 const matches=values=>values.some(x=>String(x??'').toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')));
 function renderList(key,list){
+ portraitObserver?.disconnect();portraitObserver=null;
  list.replaceChildren();
  list.classList.toggle('worldbook-bestiary',key==='bestiario');
  if(key==='bestiario'){
-   const all=collectBestiary(current,getFichasGerais()),manual=new Set(records(key));
+   const all=collectBestiary(current,getFichasGerais()),manual=new Set(records(key)),jobs=new Map();
+   if(typeof IntersectionObserver==='function')portraitObserver=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){portraitObserver?.unobserve(e.target);const job=jobs.get(e.target);jobs.delete(e.target);job?.();}},{rootMargin:'240px'});
    for(const f of all.filter(f=>matches([f.name,f.nome,f.race,f.level]))){
      const card=el('article','worldbook-card creature-card'),info=el('div','creature-info'),top=el('div','creature-title');
      const name=f.name||f.nome||'Criatura';const title=el('h4','',name);title.title=name;top.append(title,el('span','worldbook-tag','ND '+(f.level??'—')));info.append(top);
@@ -93,7 +97,8 @@ function renderList(key,list){
      const thumb=el('div','creature-thumb');thumb.append(el('i','ti ti-skull'));thumb.setAttribute('aria-label','Sem imagem');
      card.append(info,thumb);list.append(card);
      // Reuse the portrait from the creature sheet; full art is a fallback.
-     (async()=>{let src=await loadImageFromDB(f.id);if(!RPGSecurity.image(src))src=await loadImageFromDB(f.id+'_full');if(!RPGSecurity.image(src))src=[f.characterImg,f.fullBodyImg].find(RPGSecurity.image);if(!thumb.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt=name;img.decoding='async';img.addEventListener('load',()=>{if(thumb.isConnected){thumb.replaceChildren(img);thumb.removeAttribute('aria-label');}},{once:true});img.src=src;})().catch(()=>{});
+     const load=()=>{(async()=>{let src=await loadImageFromDB(f.id);if(!RPGSecurity.image(src))src=await loadImageFromDB(f.id+'_full');if(!RPGSecurity.image(src))src=[f.characterImg,f.fullBodyImg].find(RPGSecurity.image);if(!thumb.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt=name;img.decoding='async';img.addEventListener('load',()=>{if(thumb.isConnected){thumb.replaceChildren(img);thumb.removeAttribute('aria-label');}},{once:true});img.src=src;})().catch(()=>{});};
+     if(portraitObserver){jobs.set(thumb,load);portraitObserver.observe(thumb);}else load();
 
    }
  }else{
