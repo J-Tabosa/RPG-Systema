@@ -461,13 +461,20 @@ async function exportarCampanhaJSON(id) {
 
   const coverImg = await loadImageFromDB(c.id);
   const atlasImage = await loadImageFromDB("campaign-atlas:"+c.id);
+  const atlasNodeImages=[];
+  for(const n of window.CampaignAtlas.graphFor(c).nodes){
+    const image=await loadImageFromDB(window.CampaignAtlas.imageKey(c.id,n.id));
+    if(RPGSecurity.image(image))atlasNodeImages.push({id:n.id,atlasImageBase64:image});
+  }
   const dataExport = {
     ...c,
     coverImgBase64: coverImg || null,
     ...(atlasImage ? {atlasImageBase64:atlasImage} : {}),
+    ...(atlasNodeImages.length ? {atlasNodeImages} : {}),
   };
 
   const jsonStr = JSON.stringify(dataExport, null, 2);
+  if(new Blob([jsonStr]).size>RPGSecurity.MAX_JSON){toast("Exportação acima de 32 MB. Reduza o tamanho das imagens antes de exportar.");return;}
   const blob = new Blob([jsonStr], { type: "application/json" });
   const url = URL.createObjectURL(blob);
 
@@ -501,6 +508,10 @@ function importarCampanhaJSON(e) {
       delete data.coverImgBase64;
       const atlasImage = data.atlasImageBase64;
       delete data.atlasImageBase64;
+      const atlasNodeImages = data.atlasNodeImages;
+      delete data.atlasNodeImages;
+      const nodeIds=new Set(window.CampaignAtlas.graphFor(data).nodes.map(n=>n.id));
+      if(Array.isArray(atlasNodeImages))for(const item of atlasNodeImages){if(item&&nodeIds.has(item.id)&&RPGSecurity.image(item.atlasImageBase64))await window.CampaignAtlas.writeImage(data.id,item.id,item.atlasImageBase64);}
       if(atlasImage) await window.CampaignWorldbook.writeAtlas(data.id,atlasImage);
 
       if (imgData) {
@@ -741,8 +752,10 @@ async function excluirCampanha(id) {
     )
   )
     return;
+  const removedCampaign=campanhas.find(x=>x.id===id);
   campanhas = campanhas.filter((x) => x.id !== id);
   saveCampanhas();
+  for(const n of window.CampaignAtlas.graphFor(removedCampaign).nodes)await deleteImageFromDB(window.CampaignAtlas.imageKey(id,n.id));
   await deleteImageFromDB(id);
   await deleteImageFromDB("campaign-atlas:"+id);
   toast("Campanha excluída.");
