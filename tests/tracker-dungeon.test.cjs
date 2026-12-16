@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {clean,polygon,contains,blocked,path,insertDoor,sealSegments,roomTopology,roomAt,doorNear,roomVisibility,visibleIn,roomPath}=require('../js/tracker-dungeon-geometry.js');
+const {clean,polygon,contains,blocked,path,insertDoor,snapDoor,sealSegments,roomTopology,roomAt,doorNear,roomVisibility,visibleIn,roomPath}=require('../js/tracker-dungeon-geometry.js');
 const p=(x,y)=>({x,y}),wall=(id,a,b)=>({id,kind:'wall',open:false,a,b}),door=(id,a,b,open=false)=>({id,kind:'door',open,a,b});
 test('legacy scenario keeps dynamic dungeon disabled with default 18m range',()=>{assert.deepEqual(clean(),{enabled:false,segments:[],facing:{},range:18});});
 test('90 degree directional vision respects range in both directions',()=>{const east=polygon(p(0,0),0,12,[]);assert.equal(contains(east,p(11,0)),true);assert.equal(contains(east,p(13,0)),false);assert.equal(contains(east,p(2,3)),false);assert.equal(contains(east,p(-1,0)),false);const north=polygon(p(0,0),-Math.PI/2,12,[]);assert.equal(contains(north,p(0,-11)),true);assert.equal(contains(north,p(11,0)),false);});
@@ -51,4 +51,12 @@ test('incomplete partition falls back to occluded 360 degree sight rather than r
  const segments=[wall('short',p(5,1),p(5,9))],rooms=roomTopology(10,10,segments);
  const view=roomVisibility(rooms,[p(3,5)],segments,12,1);
  assert.equal(visibleIn(view,p(2,5)),true);assert.equal(visibleIn(view,p(7,5)),false);
+});
+
+test('doors snap to the nearest eligible yellow wall and cannot exist in free space',()=>{
+ const walls=[wall('a',p(3,0),p(3,10)),wall('b',p(5,0),p(5,10))],draft=door('d',p(3.5,3),p(3.65,5));
+ const snapped=snapDoor(walls,draft);assert.deepEqual(snapped.a,p(3,3));assert.deepEqual(snapped.b,p(3,5));
+ const next=insertDoor(walls,draft,()=> 'a2');assert.equal(next.length,4);assert.equal(next.find(s=>s.id==='b'),walls[1]);
+ assert.equal(insertDoor(walls,door('far',p(9,3),p(9,5)),()=> 'x'),walls);
+ assert.equal(snapDoor([],draft),null);
 });
