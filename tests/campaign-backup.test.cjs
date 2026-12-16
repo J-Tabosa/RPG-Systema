@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
 const {pack,unpack,crc}=require('../js/campaign-backup-zip.js');
-const {refs,remap,validateState}=require('../js/campaign-backup.js');
+const {refs,sheetReferences,remap,validateState}=require('../js/campaign-backup.js');
 const sec=require('../js/security.js'),atlas=require('../js/campaign-atlas.js'),people=require('../js/campaign-people.js');
 const enc=new TextEncoder(),dec=new TextDecoder();
 const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
@@ -16,6 +16,17 @@ test('ZIP codec roundtrips binary and UTF-8, verifies CRC and rejects corruption
  assert.throws(()=>pack([['../bad.txt',Uint8Array.of(1)]]));assert.throws(()=>pack([['a.txt',Uint8Array.of(1)],['a.txt',Uint8Array.of(2)]]));
 });
 test('reference collection covers participants, chapter threats, bestiary, NPCs, leaders and combatants',()=>assert.deepEqual(refs(c,[state()]).sort(),['b','m','n','p','x']));
+test('missing sheet details identify linked records and both scenario states',()=>{
+ const campaign=structuredClone(c);
+ campaign.sessoes[0].texto='<p><span data-rpg-ref="sheet:n">Velária</span> e <span data-rpg-ref="sheet:n">a vendedora</span>.</p>';
+ const sources=sheetReferences(campaign,[{id:'scene',mode:'template',state:state()},{id:'scene',mode:'run',state:state(3)}]);
+ const labels=id=>sources.get(id).map(source=>source.label);
+ assert.deepEqual(labels('p'),['Participantes da campanha','Líder do grupo “Culto”']);
+ assert.deepEqual(labels('m'),['Ameaça na sessão “Capítulo”']);
+ assert.deepEqual(labels('b'),['Bestiário da campanha']);
+ assert.deepEqual(labels('n'),['Vínculo no texto da sessão “Capítulo”','NPC “NPC”']);
+ assert.deepEqual(labels('x'),['Combatente “Bandido” no cenário “Batalha” da sessão “Capítulo” (preparação)','Combatente “Bandido” no cenário “Batalha” da sessão “Capítulo” (em jogo)']);
+});
 test('import remaps sheet and scene links while preserving atlas, NPC and group relations',()=>{
  const states=[{id:'scene',state:state()}],ids=new Map(refs(c,[state()]).map(x=>[x,'new_'+x]));let i=0;
  const r=remap(c,states,ids,()=> 'id'+(++i));assert.equal(r.campaign.participantes[0],'new_p');assert.equal(r.campaign.sessoes[0].monstrosVinculados[0],'new_m');assert.equal(r.campaign.worldbook.bestiario[0],'new_b');assert.equal(r.campaign.worldbook.npcs[0].leaderId,'new_p');assert.equal(r.campaign.worldbook.npcs[1].fichaId,'new_n');assert.equal(states[0].state.combatants[0].fichaId,'new_x');assert.equal(r.campaign.worldbook.npcs[1].groupId,'group');assert.deepEqual(r.campaign.worldbook.atlasLinks,c.worldbook.atlasLinks);assert.equal(r.sceneIds.get('scene'),r.campaign.sessoes[0].cenarios[0].id);assert.equal(c.participantes[0],'p');assert.throws(()=>validateState({settings:{}}));

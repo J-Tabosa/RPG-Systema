@@ -2,14 +2,36 @@
 (function(root){
 'use strict';
 const arr=x=>Array.isArray(x)?x:[],copy=x=>JSON.parse(JSON.stringify(x)),safe=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(x);
-function refs(c,states=[]){
- const ids=new Set(),add=id=>{if(safe(id))ids.add(id);};
- arr(c.participantes).forEach(add);arr(c.worldbook?.bestiario).forEach(add);
- for(const s of arr(c.sessoes)){arr(s.monstrosVinculados).forEach(add);for(const m of String(s.texto||'').matchAll(/data-rpg-ref="sheet:([A-Za-z0-9_-]{1,160})"/g))add(m[1]);}
- for(const r of arr(c.worldbook?.npcs)){add(r.fichaId);if(r.leaderType==='sheet')add(r.leaderId);}
- for(const s of states)for(const v of arr(s.combatants))add(v.fichaId);
- return [...ids];
+function sheetReferences(c,scenes=[]){
+ const references=new Map(),sceneNames=new Map();
+ function add(id,label,session){
+   if(!safe(id))return;
+   if(!references.has(id))references.set(id,[]);
+   references.get(id).push({label,session});
+ }
+ for(const id of arr(c.participantes))add(id,'Participantes da campanha');
+ for(const id of arr(c.worldbook?.bestiario))add(id,'Bestiário da campanha');
+ for(const s of arr(c.sessoes)){
+   const sessionName=s.titulo||s.id;
+   for(const id of arr(s.monstrosVinculados))add(id,'Ameaça na sessão “'+sessionName+'”');
+   const storyIds=new Set();
+   for(const m of String(s.texto||'').matchAll(/data-rpg-ref="sheet:([A-Za-z0-9_-]{1,160})"/g))storyIds.add(m[1]);
+   for(const id of storyIds)add(id,'Vínculo no texto da sessão “'+sessionName+'”',s);
+   for(const v of arr(s.cenarios))sceneNames.set(v.id,[sessionName,v.nome||v.id]);
+ }
+ for(const r of arr(c.worldbook?.npcs)){
+   add(r.fichaId,'NPC “'+r.nome+'”');
+   if(r.leaderType==='sheet')add(r.leaderId,'Líder do grupo “'+r.nome+'”');
+ }
+ for(const {id,mode,state} of scenes){
+   const place=sceneNames.get(id);
+   const location=place?' no cenário “'+place[1]+'” da sessão “'+place[0]+'”':' no cenário'+(id?' '+id:'');
+   const phase=mode==='template'?' (preparação)':mode==='run'?' (em jogo)':'';
+   for(const v of arr(state.combatants))add(v.fichaId,'Combatente “'+v.name+'”'+location+phase);
+ }
+ return references;
 }
+function refs(c,states=[]){return [...sheetReferences(c,states.map(state=>({state}))).keys()];}
 function remap(c,states,ids,newId){
  const campaign=copy(c),map=id=>ids.get(id)||id,sceneIds=new Map();
  campaign.id=newId();campaign.participantes=arr(campaign.participantes).map(map);
@@ -26,7 +48,7 @@ function validateState(s){
  if(s.image&&(!Number.isFinite(s.image.w)||!Number.isFinite(s.image.h)||s.image.w<=0||s.image.h<=0||s.image.w>100000||s.image.h>100000||!Number.isFinite(s.image.scale)||s.image.scale<=0||!Number.isFinite(s.image.x)||!Number.isFinite(s.image.y)))throw Error('Dimensões de mapa inválidas.');
  return s;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={refs,remap,sceneIds,validateState};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={refs,sheetReferences,remap,sceneIds,validateState};return;}
 const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true}),ZIP=root.RPGBackupZip,sec=root.RPGSecurity;
 const MIME=/^image\/(png|jpeg|webp|gif|bmp|avif)$/i;
 let busy=false;
@@ -44,6 +66,46 @@ function campaignPhotoKeys(c){
 }
 function download(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 function jsonBytes(v){const text=JSON.stringify(v),b=enc.encode(text);if(b.length>sec.MAX_JSON)throw Error('Um registro do backup excede 32 MB.');return b;}
+function confirmPartialBackup(missing,references){
+ const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
+ const dialog=el('dialog','','worldbook-dialog backup-missing-dialog');
+ const title=el('h3',missing.length===1?'1 ficha vinculada ausente':missing.length+' fichas vinculadas ausentes');
+ title.id='backupMissingTitle';dialog.setAttribute('aria-labelledby',title.id);
+ const message=el('p',missing.length===1?'Esta ficha está ausente neste navegador.':'Estas fichas estão ausentes neste navegador.');
+ const list=el('ul','','backup-missing-list'),linksBySession=new Map();
+ function sourceText(id,source){
+   if(!source.session)return source.label;
+   if(!linksBySession.has(source.session)){
+     const template=el('template'),labels=new Map();
+     template.innerHTML=String(source.session.texto||'');
+     for(const link of template.content.querySelectorAll('[data-rpg-ref^="sheet:"]')){
+       const sheetId=link.dataset.rpgRef.slice(6),label=link.textContent.trim().replace(/\s+/g,' ').slice(0,120);
+       if(!label)continue;
+       if(!labels.has(sheetId))labels.set(sheetId,new Set());
+       labels.get(sheetId).add('“'+label+'”');
+     }
+     linksBySession.set(source.session,labels);
+   }
+   const labels=linksBySession.get(source.session).get(id);
+   return labels?.size?source.label+' · '+[...labels].join(', '):source.label;
+ }
+ for(const id of missing){
+   const row=el('li'),identifier=el('p','ID da ficha '),sources=el('ul');
+   identifier.append(el('code',id));
+   const labels=new Set(references.get(id).map(source=>sourceText(id,source)));
+   for(const label of labels)sources.append(el('li',label));
+   row.append(identifier,sources);list.append(row);
+ }
+ const actions=el('form','','worldbook-actions');
+ actions.method='dialog';
+ const cancel=el('button','Cancelar','btn'),proceed=el('button','Exportar mesmo assim','btn primary');
+ cancel.type=proceed.type='submit';cancel.value='cancel';proceed.value='export';cancel.autofocus=true;
+ actions.append(cancel,proceed);dialog.append(title,message,list,actions);
+ return new Promise(resolve=>{
+   dialog.addEventListener('close',()=>{dialog.remove();resolve(dialog.returnValue==='export');},{once:true});
+   document.body.append(dialog);dialog.showModal();
+ });
+}
 async function exportComplete(c){
  if(busy)return;busy=true;try{
  const entries=[],manifest={format:'RPG-Systema-campaign',version:1,campaign:'campaign.json',sheets:[],scenes:[],photos:[],missing:[],folders:[]};
@@ -54,12 +116,13 @@ async function exportComplete(c){
  const sceneList=sceneIds(c);if(new Set(sceneList).size!==sceneList.length)throw Error('IDs duplicados de cenário.');
  const stateList=[];for(const id of sceneList){if(!safe(id))throw Error('ID de cenário inválido.');for(const mode of ['template','run']){const state=await get(openScenes,'scenes',id+':'+mode);if(!state)continue;validateState(state);const i=manifest.scenes.length,record={id,mode,file:'scenes/'+i+'.json'},s={...state};
  if(s.image){s.image={...s.image};const blob=s.image.blob;if(blob instanceof Blob){if(!MIME.test(blob.type)||blob.size>sec.MAX_IMAGE)throw Error('Mapa inválido ou acima de 24 MB.');await checkMap(blob,s.image);record.map=add('maps/'+i+'.bin',new Uint8Array(await blob.arrayBuffer()));record.mime=blob.type;delete s.image.blob;delete s.image.url;}else if(sec.image(s.image.url)){await checkMap(s.image.url,s.image);record.mapText=add('maps/'+i+'.txt',enc.encode(s.image.url));delete s.image.url;}else throw Error('Mapa sem imagem local.');}
- json(record.file,s);manifest.scenes.push(record);stateList.push(s);}}
- const all=readArray(SK_FICHAS),wanted=refs(c,stateList),folders=readArray('rpg_monstros_pastas');for(const id of wanted){const f=all.find(v=>v.id===id);if(!f){manifest.missing.push(id);continue;}const data=copy(f);if(!data.type)data.type='player';if(typeof data.name!=='string'||!['monster','player','neutral','npc'].includes(data.type))throw Error('Ficha inválida: '+id);delete data.characterImg;delete data.fullBodyImg;manifest.sheets.push({id,file:json('sheets/'+manifest.sheets.length+'.json',data)});await photo(id,f.characterImg);await photo(id+'_full',f.fullBodyImg);if(f.type==='monster'&&f.folder&&!manifest.folders.some(v=>v.key===f.folder)){const folder=folders.find(v=>v.id===f.folder);manifest.folders.push({key:f.folder,nome:folder?.nome||f.folder});}}
+ json(record.file,s);manifest.scenes.push(record);stateList.push({id,mode,state:s});}}
+ const all=readArray(SK_FICHAS),references=sheetReferences(c,stateList),folders=readArray('rpg_monstros_pastas');for(const id of references.keys()){const f=all.find(v=>v.id===id);if(!f){manifest.missing.push(id);continue;}const data=copy(f);if(!data.type)data.type='player';if(typeof data.name!=='string'||!['monster','player','neutral','npc'].includes(data.type))throw Error('Ficha inválida: '+id);delete data.characterImg;delete data.fullBodyImg;manifest.sheets.push({id,file:json('sheets/'+manifest.sheets.length+'.json',data)});await photo(id,f.characterImg);await photo(id+'_full',f.fullBodyImg);if(f.type==='monster'&&f.folder&&!manifest.folders.some(v=>v.key===f.folder)){const folder=folders.find(v=>v.id===f.folder);manifest.folders.push({key:f.folder,nome:folder?.nome||f.folder});}}
  for(const key of campaignPhotoKeys(c))await photo(key);
- if(manifest.missing.length&&!confirm(manifest.missing.length+' ficha(s) vinculada(s) não existem neste navegador. Exportar o restante mesmo assim?'))return;
+ if(manifest.missing.length&&!await confirmPartialBackup(manifest.missing,references))return;
  json(manifest.campaign,c);json('manifest.json',manifest);
- download(ZIP.pack(entries),(c.nome.replace(/[^a-zA-Z0-9_-]/g,'_')||'Campanha')+'_Completa.zip');toast('Backup completo exportado: '+manifest.sheets.length+' fichas, '+manifest.scenes.length+' estados de cenário.');
+ download(ZIP.pack(entries),(c.nome.replace(/[^a-zA-Z0-9_-]/g,'_')||'Campanha')+'_Completa.zip');
+ toast(manifest.missing.length?'Backup exportado sem as fichas ausentes.':'Backup completo exportado: '+manifest.sheets.length+' fichas, '+manifest.scenes.length+' estados de cenário.');
  }catch(e){console.error(e);alert('Não foi possível exportar: '+e.message);}finally{busy=false;}
 }
 async function importComplete(file){

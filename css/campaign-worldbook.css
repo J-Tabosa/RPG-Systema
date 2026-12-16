@@ -24,6 +24,12 @@
 .worldbook-empty{padding:28px 12px;text-align:center;color:var(--muted);font-style:italic;grid-column:1/-1}
 .worldbook-dialog{color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:9px;width:min(560px,94vw);max-height:88dvh;padding:20px;margin:auto;overflow:auto}
 .worldbook-dialog::backdrop{background:#0009}
+.backup-missing-dialog>p{margin:8px 0 12px}
+.backup-missing-list{display:grid;gap:8px;list-style:none;margin-bottom:14px;overflow-wrap:anywhere}
+.backup-missing-list>li{border:1px solid var(--border);border-radius:5px;background:var(--card);padding:8px 10px}
+.backup-missing-list ul{padding-left:20px}
+.backup-missing-list code{color:var(--muted)}
+.backup-missing-dialog .worldbook-actions{justify-content:flex-end}
 .worldbook-form{display:grid;gap:12px;margin-top:14px}
 .worldbook-form label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
 .worldbook-form textarea{min-height:100px;resize:vertical}
