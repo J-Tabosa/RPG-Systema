@@ -36,7 +36,7 @@ async function readPicture(file){
 }
 async function writeImage(c,id,src){return root.CampaignWorldbook.writeAtlas(c+':'+id,src);}
 function mount(host,c,persist){
- let g=graphFor(c),camera={x:0,y:0,z:1},selected=null,selectedEdge=null,gesture=null,frame=0,space=false;
+ let g=graphFor(c),camera={x:0,y:0,z:1},selected=null,selectedEdge=null,edgeAnchor=.5,gesture=null,frame=0,space=false;
  const pointers=new Map(),nodeEls=new Map(),edgeEls=new Map();
  const alive=()=>shell.isConnected&&getCampanhaAtiva()===c;
  function commit(next){if(!alive())return false;const ok=persist({...c.worldbook,atlasNodes:next.nodes,atlasLinks:next.links});if(ok)g=graphFor(c);return ok;}
@@ -70,11 +70,11 @@ function mount(host,c,persist){
  function positionEdgeTools(){
    const l=g.links.find(v=>v.id===selectedEdge);if(!l){edgeTools.hidden=true;return;}
    const a=g.nodes.find(n=>n.id===l.from),b=g.nodes.find(n=>n.id===l.to);if(!a||!b){edgeTools.hidden=true;return;}
-   const [x1,y1,x2,y2]=edgeEnds(a,b),x=(x1+x2)/2*camera.z+camera.x,y=(y1+y2)/2*camera.z+camera.y;
+   const [x1,y1,x2,y2]=edgeEnds(a,b),x=(x1+(x2-x1)*edgeAnchor)*camera.z+camera.x,y=(y1+(y2-y1)*edgeAnchor)*camera.z+camera.y;
    edgeTools.hidden=x<0||y<0||x>stage.clientWidth||y>stage.clientHeight;
    if(!edgeTools.hidden){edgeTools.style.left=Math.max(42,Math.min(stage.clientWidth-42,x))+'px';edgeTools.style.top=Math.max(44,Math.min(stage.clientHeight-8,y-12))+'px';}
  }
- function selectEdge(id){selectedEdge=id;selected=null;for(const [key,e] of edgeEls){e.line.classList.toggle('edge-selected',key===id);e.hit.setAttribute('aria-pressed',String(key===id));}refreshSelection();positionEdgeTools();}
+ function selectEdge(id,anchor=.5){selectedEdge=id;edgeAnchor=anchor;selected=null;for(const [key,e] of edgeEls){e.line.classList.toggle('edge-selected',key===id);e.hit.setAttribute('aria-pressed',String(key===id));}refreshSelection();positionEdgeTools();}
  function deleteLink(l){if(!confirm('Excluir esta conexão? Os locais serão mantidos.'))return false;if(!commit({...g,links:g.links.filter(v=>v.id!==l.id)}))return false;selectedEdge=null;draw();return true;}
  function clearConnection(){preview.setAttribute('visibility','hidden');for(const n of nodeEls.values())n.classList.remove('link-origin','link-target');}
  function targetAt(e){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-node-id]');return hit&&stage.contains(hit)?hit.dataset.nodeId:null;}
@@ -89,7 +89,7 @@ function mount(host,c,persist){
    edges.replaceChildren();nodesLayer.replaceChildren();nodeEls.clear();edgeEls.clear();empty.hidden=!!g.nodes.length;
    for(const l of g.links){const line=svg('line',{class:'atlas-edge'}),arrow=svg('path',{class:'atlas-arrow'}),label=svg('text',{class:'atlas-edge-label','text-anchor':'middle'});const hit=svg('line',{class:'atlas-edge-hit','data-edge-id':l.id,tabindex:0,role:'button','aria-pressed':'false'});hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();selectEdge(l.id);pencil.focus();}});edges.append(line,arrow,hit,label);edgeEls.set(l.id,{line,arrow,label,hit});}
    for(const n of g.nodes){const card=el('button','atlas-node');card.type='button';card.dataset.nodeId=n.id;card.title=n.nome+(n.notas?' — '+n.notas:'');const thumb=el('div','atlas-node-image');thumb.append(el('i','ti ti-map-pin'));const name=el('strong','',n.nome),type=el('small','',n.tipo||'Local');const handle=el('span','atlas-connect-handle');handle.title='Arrastar para conectar a outro local';handle.setAttribute('aria-hidden','true');const arrow=svg('svg',{viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'});arrow.append(svg('path',{d:'M4 12h15 M13 6l6 6-6 6'}));handle.append(arrow);card.append(thumb,name,type,handle);nodesLayer.append(card);nodeEls.set(n.id,card);applyNode(n);card.addEventListener('click',e=>{if(e.detail===0)choose(n.id);});loadImageFromDB(imageKey(c.id,n.id)).then(src=>{if(!thumb.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt='';img.decoding='async';img.onload=()=>{if(thumb.isConnected)thumb.replaceChildren(img);};img.src=src;});}
-   edges.append(preview);clearConnection();drawEdges();if(selectedEdge)selectEdge(selectedEdge);else refreshSelection();
+   edges.append(preview);clearConnection();drawEdges();if(selectedEdge)selectEdge(selectedEdge,edgeAnchor);else refreshSelection();
  }
  function choose(id){selectEdge(null);selected=id;refreshSelection();editNode(g.nodes.find(n=>n.id===id));}
  function newPosition(){
@@ -119,7 +119,7 @@ function mount(host,c,persist){
    form.addEventListener('submit',e=>{e.preventDefault();if(!alive()||(!l&&!canConnect(g,source.id,target.id)))return;
      const move=dir.value!=='auto'&&dir.value!==auto,p=move?offset(source,dir.value,Math.max(310,Math.hypot(target.x-source.x,target.y-source.y))):target;
      const next={id:l?.id||uid(),from:source.id,to:target.id,rotulo:label.value.trim(),tempo:time.value.trim()};
-     if(commit({nodes:move?g.nodes.map(n=>n.id===target.id?{...n,x:p.x,y:p.y}:n):g.nodes,links:l?g.links.map(v=>v.id===l.id?next:v):[...g.links,next]})){d.close();selectedEdge=next.id;draw();if(move)fitAll();}
+     if(commit({nodes:move?g.nodes.map(n=>n.id===target.id?{...n,x:p.x,y:p.y}:n):g.nodes,links:l?g.links.map(v=>v.id===l.id?next:v):[...g.links,next]})){d.close();if(!l){edgeAnchor=.5;selected=null;}selectedEdge=next.id;draw();if(move)fitAll();}
    });d.append(form);d.showModal();
  }
  const local=e=>{const r=stage.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
@@ -132,7 +132,7 @@ function mount(host,c,persist){
  function pinch(){const [a,b]=pointers.values();return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};}
  stage.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;if(e.target.closest('.atlas-compass,.atlas-edge-tools'))return;const p=local(e);pointers.set(e.pointerId,p);stage.setPointerCapture(e.pointerId);if(pointers.size===2){finishNode(true);clearConnection();gesture={kind:'pinch',last:pinch()};return;}if(pointers.size>2)return;const id=e.target.closest('[data-node-id]')?.dataset.nodeId,node=g.nodes.find(n=>n.id===id),edgeId=e.target.closest('[data-edge-id]')?.getAttribute('data-edge-id');if(!node&&edgeId&&!e.ctrlKey&&!space&&e.button===0){gesture={kind:'edge',id:edgeId,start:p,old:{...camera},moved:false};return;}selectEdge(null);if(node&&e.target.closest('.atlas-connect-handle')&&!e.ctrlKey&&!space&&e.button===0){gesture={kind:'connect',node};nodeEls.get(node.id)?.classList.add('link-origin');previewConnection(e);return;}gesture=node&&!e.ctrlKey&&!space&&e.button===0?{kind:'node',node,original:{x:node.x,y:node.y},start:p,moved:false}:{kind:'pan',start:p,old:{...camera}};});
  stage.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId)||!gesture)return;const p=local(e);pointers.set(e.pointerId,p);if(gesture.kind==='pinch'&&pointers.size>=2){const v=pinch(),old=gesture.last;camera.x+=v.x-old.x;camera.y+=v.y-old.y;zoomAt(camera.z*v.d/old.d,v.x,v.y);gesture.last=v;return;}if(pointers.size!==1)return;if(gesture.kind==='connect'){previewConnection(e);return;}const dx=p.x-gesture.start.x,dy=p.y-gesture.start.y;if(gesture.kind==='edge'){if(Math.hypot(dx,dy)>4)gesture.moved=true;if(!gesture.moved)return;selectEdge(null);}if(gesture.kind==='pan'||gesture.kind==='edge'){camera.x=gesture.old.x+dx;camera.y=gesture.old.y+dy;schedule();}else if(gesture.kind==='node'){if(Math.hypot(dx,dy)>4)gesture.moved=true;if(gesture.moved){gesture.node.x=Math.max(-1e7,Math.min(1e7,gesture.original.x+dx/camera.z));gesture.node.y=Math.max(-1e7,Math.min(1e7,gesture.original.y+dy/camera.z));schedule();}}});
- function end(e,cancel){if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);if(gesture?.kind==='pinch'){if(!pointers.size)gesture=null;return;}if(gesture?.kind==='connect'){const from=gesture.node.id,to=cancel?null:targetAt(e);clearConnection();gesture=null;if(to&&canConnect(g,from,to)){editLink(null,from,to);}else if(to&&from!==to&&!cancel)toast('Estes locais já estão conectados.');return;}if(gesture?.kind==='edge'){const {id,moved}=gesture;gesture=null;if(!cancel&&!moved)selectEdge(id);return;}if(gesture?.kind==='node'){const id=gesture.node.id,click=!gesture.moved&&!cancel;finishNode(cancel);gesture=null;if(click)choose(id);}else gesture=null;}
+ function end(e,cancel){if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);if(gesture?.kind==='pinch'){if(!pointers.size)gesture=null;return;}if(gesture?.kind==='connect'){const from=gesture.node.id,to=cancel?null:targetAt(e);clearConnection();gesture=null;if(to&&canConnect(g,from,to)){editLink(null,from,to);}else if(to&&from!==to&&!cancel)toast('Estes locais já estão conectados.');return;}if(gesture?.kind==='edge'){const {id,moved}=gesture;gesture=null;if(!cancel&&!moved){const l=g.links.find(v=>v.id===id);if(l){const a=g.nodes.find(n=>n.id===l.from),b=g.nodes.find(n=>n.id===l.to),[x1,y1,x2,y2]=edgeEnds(a,b),p=local(e),dx=x2-x1,dy=y2-y1,t=(((p.x-camera.x)/camera.z-x1)*dx+((p.y-camera.y)/camera.z-y1)*dy)/(dx*dx+dy*dy||1);selectEdge(id,Math.max(0,Math.min(1,t)));}}return;}if(gesture?.kind==='node'){const id=gesture.node.id,click=!gesture.moved&&!cancel;finishNode(cancel);gesture=null;if(click)choose(id);}else gesture=null;}
  stage.addEventListener('pointerup',e=>end(e,false));stage.addEventListener('pointercancel',e=>end(e,true));stage.addEventListener('lostpointercapture',e=>end(e,true));stage.addEventListener('contextmenu',e=>e.preventDefault());
  draw();fitAll();
  return ()=>{observer.disconnect();if(frame)cancelAnimationFrame(frame);};
