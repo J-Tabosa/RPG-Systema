@@ -6,9 +6,15 @@ const types=['Cidade','Vila','Região','Campo aberto','Floresta','Masmorra','For
 const arr=v=>Array.isArray(v)?v:[];
 const finite=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=10000000;
 const safeId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(v);
+function pointsOf(node){
+ const seen=new Set();
+ return arr(node?.pontosInteresse).filter(p=>p&&safeId(p.id)&&typeof p.nome==='string'&&p.nome.trim()&&!seen.has(p.id)&&seen.add(p.id)).map(p=>({id:p.id,nome:p.nome,descricao:typeof p.descricao==='string'?p.descricao:''}));
+}
+function updatePoints(g,nodeId,points){return {...g,nodes:g.nodes.map(n=>n.id===nodeId?{...n,pontosInteresse:pointsOf({pontosInteresse:points})}:n)};}
+function poiImageKey(c,node,id){return imageKey(c,node+':poi:'+id);}
 function graphFor(c){
  const w=c?.worldbook||{},legacy=!Array.isArray(w.atlasNodes),seen=new Set();
- const nodes=(legacy?arr(w.atlas):w.atlasNodes).filter(n=>n&&safeId(n.id)&&typeof n.nome==='string'&&!seen.has(n.id)&&seen.add(n.id)).map((n,i)=>({...n,x:legacy?(finite(n.x)?(n.x-.5)*1800:(i%5)*260):finite(n.x)?n.x:(i%5)*260,y:legacy?(finite(n.y)?(n.y-.5)*1100:Math.floor(i/5)*220):finite(n.y)?n.y:Math.floor(i/5)*220}));
+ const nodes=(legacy?arr(w.atlas):w.atlasNodes).filter(n=>n&&safeId(n.id)&&typeof n.nome==='string'&&!seen.has(n.id)&&seen.add(n.id)).map((n,i)=>({...n,pontosInteresse:pointsOf(n),x:legacy?(finite(n.x)?(n.x-.5)*1800:(i%5)*260):finite(n.x)?n.x:(i%5)*260,y:legacy?(finite(n.y)?(n.y-.5)*1100:Math.floor(i/5)*220):finite(n.y)?n.y:Math.floor(i/5)*220}));
  const pairs=new Set();
  const links=arr(w.atlasLinks).filter(l=>l&&safeId(l.id)&&seen.has(l.from)&&seen.has(l.to)&&l.from!==l.to).filter(l=>{const k=[l.from,l.to].sort().join(':');if(pairs.has(k))return false;pairs.add(k);return true;}).map(l=>({id:l.id,from:l.from,to:l.to,rotulo:typeof l.rotulo==='string'?l.rotulo:'',tempo:typeof l.tempo==='string'?l.tempo:''}));
  return {nodes,links};
@@ -20,7 +26,7 @@ function removeNode(g,id){return {nodes:g.nodes.filter(n=>n.id!==id),links:g.lin
 function canConnect(g,from,to){return from!==to&&g.nodes.some(n=>n.id===from)&&g.nodes.some(n=>n.id===to)&&!g.links.some(l=>(l.from===from&&l.to===to)||(l.from===to&&l.to===from));}
 function connectionLabel(l,a,b){return [direction(a,b),l.rotulo,l.tempo].filter(Boolean).join(' · ');}
 function imageKey(c,id){return 'campaign-atlas:'+c+':'+id;}
-if(typeof module!=='undefined'&&module.exports){module.exports={graphFor,direction,offset,edgeEnds,removeNode,imageKey,canConnect,connectionLabel};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={graphFor,direction,offset,edgeEnds,removeNode,imageKey,canConnect,connectionLabel,pointsOf,updatePoints,poiImageKey};return;}
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const svg=(tag,attrs={})=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
 function btn(text,fn,cls='btn sm'){const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;}
@@ -35,6 +41,7 @@ async function readPicture(file){
  const result=canvas.toDataURL('image/webp',.83);if(!RPGSecurity.image(result))throw Error('Imagem inválida.');return result;
 }
 async function writeImage(c,id,src){return root.CampaignWorldbook.writeAtlas(c+':'+id,src);}
+async function writePoiImage(c,node,id,src){return writeImage(c,node+':poi:'+id,src);}
 function mount(host,c,persist){
  let g=graphFor(c),camera={x:0,y:0,z:1},selected=null,selectedEdge=null,edgeAnchor=.5,gesture=null,frame=0,space=false;
  const pointers=new Map(),nodeEls=new Map(),edgeEls=new Map();
@@ -88,7 +95,7 @@ function mount(host,c,persist){
  function draw(){
    edges.replaceChildren();nodesLayer.replaceChildren();nodeEls.clear();edgeEls.clear();empty.hidden=!!g.nodes.length;
    for(const l of g.links){const line=svg('line',{class:'atlas-edge'}),arrow=svg('path',{class:'atlas-arrow'}),label=svg('text',{class:'atlas-edge-label','text-anchor':'middle'});const hit=svg('line',{class:'atlas-edge-hit','data-edge-id':l.id,tabindex:0,role:'button','aria-pressed':'false'});hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();selectEdge(l.id);pencil.focus();}});edges.append(line,arrow,hit,label);edgeEls.set(l.id,{line,arrow,label,hit});}
-   for(const n of g.nodes){const card=el('button','atlas-node');card.type='button';card.dataset.nodeId=n.id;card.title=n.nome+(n.notas?' — '+n.notas:'');const thumb=el('div','atlas-node-image');thumb.append(el('i','ti ti-map-pin'));const name=el('strong','',n.nome),type=el('small','',n.tipo||'Local');const handle=el('span','atlas-connect-handle');handle.title='Arrastar para conectar a outro local';handle.setAttribute('aria-hidden','true');const arrow=svg('svg',{viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'});arrow.append(svg('path',{d:'M4 12h15 M13 6l6 6-6 6'}));handle.append(arrow);card.append(thumb,name,type,handle);nodesLayer.append(card);nodeEls.set(n.id,card);applyNode(n);card.addEventListener('click',e=>{if(e.detail===0)choose(n.id);});loadImageFromDB(imageKey(c.id,n.id)).then(src=>{if(!thumb.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt='';img.decoding='async';img.onload=()=>{if(thumb.isConnected)thumb.replaceChildren(img);};img.src=src;});}
+   for(const n of g.nodes){const card=el('div','atlas-node');card.dataset.nodeId=n.id;const main=el('button','atlas-node-main');main.type='button';main.setAttribute('aria-label','Editar '+n.nome);card.title=n.nome+(n.notas?' — '+n.notas:'');const thumb=el('div','atlas-node-image');thumb.append(el('i','ti ti-map-pin'));const name=el('strong','',n.nome),type=el('small','',n.tipo||'Local');const handle=el('span','atlas-connect-handle');handle.title='Arrastar para conectar a outro local';handle.setAttribute('aria-hidden','true');const arrow=svg('svg',{viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'});arrow.append(svg('path',{d:'M4 12h15 M13 6l6 6-6 6'}));handle.append(arrow);main.append(thumb,name,type);card.append(main,handle);const count=pointsOf(n).length;if(count){const info=btn('i',()=>openPoints(n.id),'atlas-poi-toggle');info.title=count+' ponto(s) de interesse';info.setAttribute('aria-label','Ver pontos de interesse de '+n.nome+' ('+count+')');card.append(info);}nodesLayer.append(card);nodeEls.set(n.id,card);applyNode(n);main.addEventListener('click',e=>{if(e.detail===0)choose(n.id);});loadImageFromDB(imageKey(c.id,n.id)).then(src=>{if(!thumb.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt='';img.decoding='async';img.onload=()=>{if(thumb.isConnected)thumb.replaceChildren(img);};img.src=src;});}
    edges.append(preview);clearConnection();drawEdges();if(selectedEdge)selectEdge(selectedEdge,edgeAnchor);else refreshSelection();
  }
  function choose(id){selectEdge(null);selected=id;refreshSelection();editNode(g.nodes.find(n=>n.id===id));}
@@ -99,9 +106,47 @@ function mount(host,c,persist){
  }
  function editNode(n){
    const d=modal(n?'Editar local':'Novo local'),form=el('form','worldbook-form'),name=field(form,'Nome','input',[],n?.nome||''),type=field(form,'Tipo','select',types,n?.tipo||'Cidade'),region=field(form,'Região / território','input',[],n?.regiao||''),notes=field(form,'Descrição','textarea',[],n?.notas||''),file=field(form,'Imagem opcional','file');name.required=true;
-   const remove=el('input');remove.type='checkbox';const removeLabel=el('label','atlas-check');removeLabel.append(remove,document.createTextNode(' Remover imagem existente'));if(n)form.append(removeLabel);
-   const actions=el('div','worldbook-actions'),save=el('button','btn primary','Salvar');save.type='submit';if(n)actions.append(btn('Excluir local',async()=>{if(!confirm('Excluir este local e suas conexões?'))return;if(commit(removeNode(g,n.id))){d.close();draw();try{await writeImage(c.id,n.id,null);}catch(_){toast('Local removido; não foi possível limpar sua imagem.');}}},'btn sm danger'));actions.append(btn('Cancelar',()=>d.close()),save);form.append(actions);
-   form.addEventListener('submit',async e=>{e.preventDefault();if(!name.value.trim()||!alive())return;save.disabled=true;const id=n?.id||uid();let old,changed=false;try{if(file.files[0]||remove.checked){old=await loadImageFromDB(imageKey(c.id,id));const src=file.files[0]?await readPicture(file.files[0]):null;if(!alive())return;await writeImage(c.id,id,src);changed=true;}const p=n||newPosition();const next={...n,id,nome:name.value.trim(),tipo:type.value,regiao:region.value.trim(),notas:notes.value.trim(),x:p.x,y:p.y};if(!commit({...g,nodes:n?g.nodes.map(v=>v.id===id?next:v):[...g.nodes,next]})){if(changed)await writeImage(c.id,id,old||null);return;}d.close();selected=id;draw();if(!n){const rect=stage.getBoundingClientRect();const px=next.x*camera.z+camera.x,py=next.y*camera.z+camera.y;if(px<100||px>rect.width-100||py<90||py>rect.height-90)fitAll();}}catch(err){toast(err.message||'Não foi possível salvar o local.');}finally{save.disabled=false;}});
+   const remove=el('input');remove.type='checkbox';const removeLabel=el('label','atlas-check');removeLabel.append(remove,document.createTextNode(' Remover imagem existente'));if(n){form.append(removeLabel);form.append(btn('Pontos de interesse',()=>openPoints(n.id),'btn sm'));}else form.append(el('p','worldbook-muted','Salve o local para adicionar pontos de interesse internos.'));
+   const actions=el('div','worldbook-actions'),save=el('button','btn primary','Salvar');save.type='submit';if(n)actions.append(btn('Excluir local',async()=>{if(!confirm('Excluir este local, suas conexões e pontos de interesse?'))return;const points=pointsOf(g.nodes.find(v=>v.id===n.id));if(commit(removeNode(g,n.id))){d.close();draw();try{await writeImage(c.id,n.id,null);for(const p of points)await writePoiImage(c.id,n.id,p.id,null);}catch(_){toast('Local removido; não foi possível limpar sua imagem.');}}},'btn sm danger'));actions.append(btn('Cancelar',()=>d.close()),save);form.append(actions);
+   form.addEventListener('submit',async e=>{e.preventDefault();if(!name.value.trim()||!alive())return;save.disabled=true;const id=n?.id||uid();let old,changed=false;try{if(file.files[0]||remove.checked){old=await loadImageFromDB(imageKey(c.id,id));const src=file.files[0]?await readPicture(file.files[0]):null;if(!alive())return;await writeImage(c.id,id,src);changed=true;}const p=n||newPosition();const next={...g.nodes.find(v=>v.id===id),id,nome:name.value.trim(),tipo:type.value,regiao:region.value.trim(),notas:notes.value.trim(),x:p.x,y:p.y};if(!commit({...g,nodes:n?g.nodes.map(v=>v.id===id?next:v):[...g.nodes,next]})){if(changed)await writeImage(c.id,id,old||null);return;}d.close();selected=id;draw();if(!n){const rect=stage.getBoundingClientRect();const px=next.x*camera.z+camera.x,py=next.y*camera.z+camera.y;if(px<100||px>rect.width-100||py<90||py>rect.height-90)fitAll();}}catch(err){toast(err.message||'Não foi possível salvar o local.');}finally{save.disabled=false;}});
+   d.append(form);d.showModal();
+ }
+ function openPoints(nodeId){
+   const n=g.nodes.find(v=>v.id===nodeId);if(!n)return;
+   const d=modal('Pontos de interesse · '+n.nome),list=el('div','atlas-poi-list'),actions=el('div','worldbook-actions');
+   const show=()=>{
+     list.replaceChildren();
+     const points=pointsOf(g.nodes.find(v=>v.id===nodeId));
+     if(!points.length)list.append(el('p','worldbook-empty','Nenhum ponto de interesse neste local.'));
+     for(const p of points){
+       const card=el('article','atlas-poi-card'),thumb=el('div','atlas-poi-photo'),body=el('div','atlas-poi-body'),buttons=el('div','worldbook-actions');
+       thumb.append(el('i','ti ti-photo'));body.append(el('h4','',p.nome),el('p','worldbook-detail',p.descricao||'Sem descrição.'));
+       buttons.append(btn('Editar',()=>editPoint(nodeId,p,show)),btn('Excluir',async()=>{
+         if(!confirm('Excluir este ponto de interesse?'))return;
+         const points=pointsOf(g.nodes.find(v=>v.id===nodeId)).filter(v=>v.id!==p.id);
+         if(commit(updatePoints(g,nodeId,points))){draw();show();try{await writePoiImage(c.id,nodeId,p.id,null);}catch(_){toast('Registro removido; não foi possível limpar a imagem.');}}
+       },'btn sm danger'));body.append(buttons);card.append(thumb,body);list.append(card);
+       loadImageFromDB(poiImageKey(c.id,nodeId,p.id)).then(src=>{if(!thumb.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt=p.nome;img.decoding='async';img.onload=()=>{if(thumb.isConnected)thumb.replaceChildren(img);};img.src=src;}).catch(()=>{});
+     }
+   };
+   actions.append(btn('+ Ponto de interesse',()=>editPoint(nodeId,null,show),'btn primary'),btn('Fechar',()=>d.close()));
+   d.append(el('p','worldbook-muted','Locais internos desta região. Não aparecem como nós separados no mapa.'),list,actions);show();d.showModal();
+ }
+ function editPoint(nodeId,p,onSaved){
+   const d=modal(p?'Editar ponto de interesse':'Novo ponto de interesse'),form=el('form','worldbook-form');
+   const name=field(form,'Nome','input',[],p?.nome||''),notes=field(form,'Descrição','textarea',[],p?.descricao||''),file=field(form,'Foto opcional','file');name.required=true;name.placeholder='Ex.: Cabana de pesca';
+   const remove=el('input');remove.type='checkbox';if(p){const l=el('label','atlas-check');l.append(remove,document.createTextNode(' Remover foto existente'));form.append(l);}
+   const actions=el('div','worldbook-actions'),save=el('button','btn primary','Salvar');save.type='submit';actions.append(btn('Cancelar',()=>d.close()),save);form.append(actions);
+   form.addEventListener('submit',async e=>{
+     e.preventDefault();if(!name.value.trim()||!alive())return;save.disabled=true;
+     const id=p?.id||uid();let old,changed=false;
+     try{
+       if(file.files[0]||remove.checked){old=await loadImageFromDB(poiImageKey(c.id,nodeId,id));const src=file.files[0]?await readPicture(file.files[0]):null;if(!alive())return;await writePoiImage(c.id,nodeId,id,src);changed=true;}
+       const node=g.nodes.find(v=>v.id===nodeId),entry={id,nome:name.value.trim(),descricao:notes.value.trim()},points=pointsOf(node);
+       if(!node||!commit(updatePoints(g,nodeId,p?points.map(v=>v.id===id?entry:v):[...points,entry]))){if(changed)await writePoiImage(c.id,nodeId,id,old||null);return;}
+       d.close();draw();onSaved();
+     }catch(err){toast(err.message||'Não foi possível salvar o ponto de interesse.');}finally{save.disabled=false;}
+   });
    d.append(form);d.showModal();
  }
  function editLink(l=null,from=null,to=null){
@@ -130,12 +175,12 @@ function mount(host,c,persist){
  stage.addEventListener('keyup',e=>{if(e.key===' ')space=false;});stage.addEventListener('blur',()=>space=false);
  function finishNode(cancel=false){if(gesture?.kind!=='node')return;const {node,original,moved}=gesture;if(!moved||cancel){node.x=original.x;node.y=original.y;applyNode(node);drawEdges();return;}const next={...g,nodes:g.nodes.map(n=>({...n}))};node.x=original.x;node.y=original.y;if(!commit(next))draw();else{applyNode(g.nodes.find(n=>n.id===node.id));drawEdges();}}
  function pinch(){const [a,b]=pointers.values();return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};}
- stage.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;if(e.target.closest('.atlas-compass,.atlas-edge-tools'))return;const p=local(e);pointers.set(e.pointerId,p);stage.setPointerCapture(e.pointerId);if(pointers.size===2){finishNode(true);clearConnection();gesture={kind:'pinch',last:pinch()};return;}if(pointers.size>2)return;const id=e.target.closest('[data-node-id]')?.dataset.nodeId,node=g.nodes.find(n=>n.id===id),edgeId=e.target.closest('[data-edge-id]')?.getAttribute('data-edge-id');if(!node&&edgeId&&!e.ctrlKey&&!space&&e.button===0){gesture={kind:'edge',id:edgeId,start:p,old:{...camera},moved:false};return;}selectEdge(null);if(node&&e.target.closest('.atlas-connect-handle')&&!e.ctrlKey&&!space&&e.button===0){gesture={kind:'connect',node};nodeEls.get(node.id)?.classList.add('link-origin');previewConnection(e);return;}gesture=node&&!e.ctrlKey&&!space&&e.button===0?{kind:'node',node,original:{x:node.x,y:node.y},start:p,moved:false}:{kind:'pan',start:p,old:{...camera}};});
+ stage.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;if(e.target.closest('.atlas-compass,.atlas-edge-tools,.atlas-poi-toggle'))return;const p=local(e);pointers.set(e.pointerId,p);stage.setPointerCapture(e.pointerId);if(pointers.size===2){finishNode(true);clearConnection();gesture={kind:'pinch',last:pinch()};return;}if(pointers.size>2)return;const id=e.target.closest('[data-node-id]')?.dataset.nodeId,node=g.nodes.find(n=>n.id===id),edgeId=e.target.closest('[data-edge-id]')?.getAttribute('data-edge-id');if(!node&&edgeId&&!e.ctrlKey&&!space&&e.button===0){gesture={kind:'edge',id:edgeId,start:p,old:{...camera},moved:false};return;}selectEdge(null);if(node&&e.target.closest('.atlas-connect-handle')&&!e.ctrlKey&&!space&&e.button===0){gesture={kind:'connect',node};nodeEls.get(node.id)?.classList.add('link-origin');previewConnection(e);return;}gesture=node&&!e.ctrlKey&&!space&&e.button===0?{kind:'node',node,original:{x:node.x,y:node.y},start:p,moved:false}:{kind:'pan',start:p,old:{...camera}};});
  stage.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId)||!gesture)return;const p=local(e);pointers.set(e.pointerId,p);if(gesture.kind==='pinch'&&pointers.size>=2){const v=pinch(),old=gesture.last;camera.x+=v.x-old.x;camera.y+=v.y-old.y;zoomAt(camera.z*v.d/old.d,v.x,v.y);gesture.last=v;return;}if(pointers.size!==1)return;if(gesture.kind==='connect'){previewConnection(e);return;}const dx=p.x-gesture.start.x,dy=p.y-gesture.start.y;if(gesture.kind==='edge'){if(Math.hypot(dx,dy)>4)gesture.moved=true;if(!gesture.moved)return;selectEdge(null);}if(gesture.kind==='pan'||gesture.kind==='edge'){camera.x=gesture.old.x+dx;camera.y=gesture.old.y+dy;schedule();}else if(gesture.kind==='node'){if(Math.hypot(dx,dy)>4)gesture.moved=true;if(gesture.moved){gesture.node.x=Math.max(-1e7,Math.min(1e7,gesture.original.x+dx/camera.z));gesture.node.y=Math.max(-1e7,Math.min(1e7,gesture.original.y+dy/camera.z));schedule();}}});
  function end(e,cancel){if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);if(gesture?.kind==='pinch'){if(!pointers.size)gesture=null;return;}if(gesture?.kind==='connect'){const from=gesture.node.id,to=cancel?null:targetAt(e);clearConnection();gesture=null;if(to&&canConnect(g,from,to)){editLink(null,from,to);}else if(to&&from!==to&&!cancel)toast('Estes locais já estão conectados.');return;}if(gesture?.kind==='edge'){const {id,moved}=gesture;gesture=null;if(!cancel&&!moved){const l=g.links.find(v=>v.id===id);if(l){const a=g.nodes.find(n=>n.id===l.from),b=g.nodes.find(n=>n.id===l.to),[x1,y1,x2,y2]=edgeEnds(a,b),p=local(e),dx=x2-x1,dy=y2-y1,t=(((p.x-camera.x)/camera.z-x1)*dx+((p.y-camera.y)/camera.z-y1)*dy)/(dx*dx+dy*dy||1);selectEdge(id,Math.max(0,Math.min(1,t)));}}return;}if(gesture?.kind==='node'){const id=gesture.node.id,click=!gesture.moved&&!cancel;finishNode(cancel);gesture=null;if(click)choose(id);}else gesture=null;}
  stage.addEventListener('pointerup',e=>end(e,false));stage.addEventListener('pointercancel',e=>end(e,true));stage.addEventListener('lostpointercapture',e=>end(e,true));stage.addEventListener('contextmenu',e=>e.preventDefault());
  draw();fitAll();
  return ()=>{observer.disconnect();if(frame)cancelAnimationFrame(frame);};
 }
-root.CampaignAtlas={mount,graphFor,imageKey,writeImage};
+root.CampaignAtlas={mount,graphFor,imageKey,writeImage,pointsOf,poiImageKey,writePoiImage};
 })(typeof window==='undefined'?globalThis:window);
