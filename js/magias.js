@@ -656,5 +656,5 @@ document.addEventListener('keydown', event => {
 
 window.addEventListener('rpg-storage-loaded', () => {
   applyTheme();
-  carregarMagias();
+  carregarMagias().then(()=>{const id=new URLSearchParams(location.search).get('id');if(id&&MAGIAS.some(v=>v.id===id))abrirDetalhes(id);});
 });

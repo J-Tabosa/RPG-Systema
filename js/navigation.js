@@ -32,17 +32,16 @@
   }
 
   function scopeForPage() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if(validScope(saved))return saved;
     if (MASTER_ONLY.has(currentFile)) return 'master';
     if (PLAYER_ONLY.has(currentFile)) return 'player';
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return validScope(saved) ? saved : null;
+    return null;
   }
 
   let scope = scopeForPage();
 
-  if (MASTER_ONLY.has(currentFile) || PLAYER_ONLY.has(currentFile)) {
-    localStorage.setItem(STORAGE_KEY, scope);
-  }
+  if(scope&&!validScope(localStorage.getItem(STORAGE_KEY)))localStorage.setItem(STORAGE_KEY,scope);
 
   function hrefFor(file) {
     if (file === 'index.html') return inPages ? '../index.html' : 'index.html';
@@ -123,7 +122,7 @@
             ${menuMarkup()}
           </nav>
           <div class="app-drawer-foot">
-            ${scope ? `Exibindo apenas ferramentas de <strong>${scope === 'master' ? 'Mestre' : 'Jogador'}</strong>. Para trocar, volte ao Início.` : 'O menu será definido quando você escolher um papel.'}
+            ${scope ? `Exibindo apenas ferramentas de <strong>${scope === 'master' ? 'Mestre' : 'Jogador'}</strong>. Use o botão de perfil no cabeçalho para trocar.` : 'O menu será definido quando você escolher um papel.'}
           </div>
         </aside>
       </div>
@@ -159,6 +158,7 @@
     button.innerHTML = '<i class="ti ti-menu-2"></i><span>Menu</span>';
     button.addEventListener('click', toggleMenu);
     actions.appendChild(button);
+    document.getElementById('quickScope')?.remove();const role=document.createElement('button');role.id='quickScope';role.type='button';role.className='app-menu-btn';role.textContent=scope==='master'?'Mestre':scope==='player'?'Jogador':'Perfil';role.title='Alternar Mestre/Jogador';role.setAttribute('aria-label','Alternar perfil: '+role.textContent);role.onclick=()=>setScope(scope==='master'?'player':'master');actions.insertBefore(role,button);
 
     header.classList.add('app-header-contextual');
   }
@@ -176,6 +176,7 @@
     render();
   }
 
+  window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY)render();});
   window.setAppScope = setScope;
   window.getAppScope = () => scope;
   window.RPGNavigation = { render, open: openMenu, close: closeMenu, setScope };

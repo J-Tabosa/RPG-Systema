@@ -195,5 +195,6 @@ async function writeAtlas(id,image){
  const db=await openImagesDB();
  try{await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||Error('Falha ao salvar mapa.'));const store=tx.objectStore(STORE_NAME);if(image)store.put({id:atlasKey(id),image});else store.delete(atlasKey(id));});}finally{db.close();}
 }
-root.CampaignWorldbook={mount,reset,atlasKey,writeAtlas,editNPC};
+function openRecord(key,id){if(!current||!schema[key])return;selectTab(key);if(key==='npcs'&&id){root.CampaignPeople.openProfile(current,id);return;}if(!id)return;const record=records(key).find(v=>v.id===id);if(!record)return;requestAnimationFrame(()=>{const element=[...content.querySelectorAll('[data-record-id]')].find(n=>n.dataset.recordId===id);if(element){const details=element.querySelector('details');if(details)details.open=true;const title=element.querySelector('.quest-title');if(title)title.click();element.scrollIntoView({block:'center'});return;}const input=content.querySelector('input[type=search]');if(input){input.value=record.nome;input.dispatchEvent(new Event('input',{bubbles:true}));}});}
+root.CampaignWorldbook={mount,reset,atlasKey,writeAtlas,editNPC,openRecord};
 })(typeof window==='undefined'?globalThis:window);
