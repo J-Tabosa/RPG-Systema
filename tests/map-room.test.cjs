@@ -13,7 +13,9 @@ test('não oferece o TURN público desativado por padrão', () => {
   const net = room.iceOptions([]);
   assert.equal(net.hasRelay, false);
   assert.equal(net.peerOptions.config.iceServers.length, 1);
-  assert.match(net.peerOptions.config.iceServers[0].urls, /^stun:/);
+  const urls = [net.peerOptions.config.iceServers[0].urls].flat();
+  assert.ok(urls.length > 0);
+  for (const url of urls) assert.match(url, /^stun:/);
 });
 
 test('só oferece TURN com credenciais e URLs de ICE válidas', () => {
