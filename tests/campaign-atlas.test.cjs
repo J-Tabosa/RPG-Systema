@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {graphFor,direction,offset,edgeEnds,removeNode,imageKey,canConnect,connectionLabel}=require('../js/campaign-atlas.js');
+const {graphFor,direction,offset,edgeEnds,removeNode,imageKey,canConnect,connectionLabel,pointsOf,updatePoints,poiImageKey}=require('../js/campaign-atlas.js');
 const origin={id:'a',nome:'Cidade',x:0,y:0};
 const east={id:'b',nome:'Campo aberto',x:310,y:0};
 test('empty campaign starts without artificial nodes',()=>assert.deepEqual(graphFor({}),{nodes:[],links:[]}));
@@ -51,4 +51,25 @@ test('old labels survive without inventing a travel time',()=>{
  const g=graphFor({worldbook:{atlasNodes:[origin,east],atlasLinks:[{id:'e',from:'a',to:'b',rotulo:'2 dias'}]}});
  assert.equal(g.links[0].rotulo,'2 dias');assert.equal(g.links[0].tempo,'');
  assert.equal(connectionLabel(g.links[0],origin,east),'L · 2 dias');
+});
+
+test('old locations have no internal interest points and preserve graph topology',()=>{
+ const c={worldbook:{atlasNodes:[origin,east],atlasLinks:[{id:'e',from:'a',to:'b'}]}};
+ const g=graphFor(c);assert.deepEqual(pointsOf(g.nodes[0]),[]);assert.equal(g.nodes.length,2);assert.equal(g.links.length,1);
+});
+test('points are nested in their location without creating nodes or changing coordinates',()=>{
+ const g={nodes:[origin,east],links:[{id:'e',from:'a',to:'b'}]},p={id:'p1',nome:'Cabana de pesca',descricao:'À margem do rio.'};
+ const next=updatePoints(g,'a',[p]);assert.deepEqual(pointsOf(next.nodes[0]),[p]);assert.deepEqual(pointsOf(next.nodes[1]),[]);assert.equal(next.nodes.length,2);assert.equal(next.nodes[0].x,origin.x);assert.deepEqual(next.links,g.links);assert.deepEqual(pointsOf(origin),[]);
+ const edited=updatePoints(next,'a',[{...p,descricao:'Nova descrição'}]);assert.equal(pointsOf(edited.nodes[0])[0].descricao,'Nova descrição');assert.deepEqual(pointsOf(updatePoints(edited,'a',[]).nodes[0]),[]);
+});
+test('point records survive graph normalization and reject duplicate or invalid entries',()=>{
+ const p={id:'p1',nome:'Cabana',descricao:'Pescadores'};
+ const g=graphFor({worldbook:{atlasNodes:[{...origin,pontosInteresse:[p,p,{id:'bad:id',nome:'Inválido'},{id:'x',nome:''}]}]}});
+ assert.deepEqual(pointsOf(g.nodes[0]),[p]);
+});
+test('point photo keys are isolated by campaign, location and point',()=>{
+ assert.notEqual(poiImageKey('c1','a','p'),poiImageKey('c2','a','p'));
+ assert.notEqual(poiImageKey('c1','a','p'),poiImageKey('c1','b','p'));
+ assert.notEqual(poiImageKey('c1','a','p'),poiImageKey('c1','a','q'));
+ assert.notEqual(poiImageKey('c1','a','p'),imageKey('c1','p'));
 });
