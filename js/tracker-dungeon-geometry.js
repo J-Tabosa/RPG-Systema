@@ -57,17 +57,24 @@ function blocked(a,b,segments){
  // Endpoint contact blocks movement as well. Parallel near-touching paths do not.
  return segments.some(s=>closed(s)&&(intersect({a,b},s)!==null||rayHit(a,dir,s,len+EPS*10)<=len+EPS));
 }
-function insertDoor(segments,door,newId,tolerance=.08){
- const result=[];
- // Align a roughly collinear doorway exactly to the wall, eliminating tiny light leaks.
- const raw=sub(door.b,door.a),rawLen=Math.hypot(raw.x,raw.y);
- if(rawLen<EPS)return segments;
- for(const wall of segments){
-  if(wall.kind!=='wall')continue;const v=sub(wall.b,wall.a),len=Math.hypot(v.x,v.y);if(len<EPS)continue;
+function snapDoor(segments,door,tolerance=1.25){
+ const raw=sub(door.b,door.a),length=Math.hypot(raw.x,raw.y);if(length<EPS)return null;
+ let best=null,score=Infinity;
+ for(const wall of segments){if(wall.kind!=='wall')continue;const v=sub(wall.b,wall.a),len=Math.hypot(v.x,v.y);if(len<EPS)continue;
   const axis={x:v.x/len,y:v.y/len},a=sub(door.a,wall.a),b=sub(door.b,wall.a),t0=dot(a,axis),t1=dot(b,axis);
-  if(Math.abs(cross(raw,axis))/rawLen>.025||Math.abs(cross(a,axis))>tolerance||Math.abs(cross(b,axis))>tolerance||Math.max(t0,t1)<0||Math.min(t0,t1)>len)continue;
-  door={...door,a:{x:wall.a.x+axis.x*t0,y:wall.a.y+axis.y*t0},b:{x:wall.a.x+axis.x*t1,y:wall.a.y+axis.y*t1}};break;
+  const da=distanceToSegment(door.a,wall),db=distanceToSegment(door.b,wall);
+  if(Math.max(da,db)>tolerance||Math.abs(t1-t0)<length*.45)continue;
+  const lo=clamp(Math.min(t0,t1),0,len),hi=clamp(Math.max(t0,t1),0,len);
+  if(hi-lo<.015)continue;
+  const cost=(da+db)/2+length*.25*(1-Math.abs(dot(raw,axis))/length);
+  if(cost>=score)continue;score=cost;best={...door,a:{x:wall.a.x+axis.x*lo,y:wall.a.y+axis.y*lo},b:{x:wall.a.x+axis.x*hi,y:wall.a.y+axis.y*hi}};
  }
+ return best;
+}
+function insertDoor(segments,door,newId,tolerance=1.25){
+ const result=[];door=snapDoor(segments,door,tolerance);if(!door)return segments;
+ // Only cut exactly collinear walls, not another parallel wall nearby.
+ tolerance=1e-6;
  const d=sub(door.b,door.a),length=Math.hypot(d.x,d.y),unit={x:d.x/length,y:d.y/length};
  for(const s of segments){
   if(s.kind!=='wall'){result.push(s);continue;}
@@ -165,6 +172,6 @@ function roomVisibility(rooms,players,segments,range,near){
 function roomPath(room,size){return path(room.poly,size)+room.holes.map(h=>path([...h].reverse(),size)).join(' ');}
 function visibleIn(view,p){return !!roomAt(view.rooms,p)||view.previews.some(poly=>contains(poly,p));}
 function path(poly,size=1){return poly.length>2?'M'+poly.map(p=>[Number((p.x*size).toFixed(4)),Number((p.y*size).toFixed(4))].join(' ')).join('L')+'Z':'';}
-const api={clean,closed,distanceToSegment,polygon,contains,blocked,path,insertDoor,sealSegments,roomTopology,roomAt,doorNear,roomVisibility,roomPath,visibleIn,MAX,angleDelta};
+const api={clean,closed,distanceToSegment,polygon,contains,blocked,path,insertDoor,snapDoor,sealSegments,roomTopology,roomAt,doorNear,roomVisibility,roomPath,visibleIn,MAX,angleDelta};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RPGDungeon=api;
 })(typeof window==='undefined'?globalThis:window);
