@@ -1,0 +1,38 @@
+name: Archive superseded tracker branch
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/archive-tracker-once.yml']
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Preserve old code and remove completed branches
+        shell: bash
+        run: |
+          set -euo pipefail
+          old=3d8681853cc7934994f4ebffd3434ef27b196534
+          ref=refs/heads/codex/tracker-tela-combates-encontros
+          tag=refs/tags/archive/tracker-encontros-legacy
+          actual=$(git ls-remote --heads origin "$ref" | cut -f1)
+          if [[ "$actual" == "$old" ]]; then
+            git fetch origin "$ref"
+            git push --atomic --force-with-lease="$ref:$old" origin "$old:$tag" ":$ref"
+          elif [[ -n "$actual" ]]; then
+            echo "::error::Old branch changed; leaving it untouched."
+            exit 1
+          fi
+          ref=refs/heads/stability-2-1-2
+          expected=3f6f6528a0f828a487f51072b8cfa9ea665c54d8
+          actual=$(git ls-remote --heads origin "$ref" | cut -f1)
+          if [[ "$actual" == "$expected" ]] && git merge-base --is-ancestor "$expected" HEAD; then
+            git push --force-with-lease="$ref:$expected" origin ":$ref"
+          elif [[ -n "$actual" ]]; then
+            echo "::error::Maintenance branch changed or not merged; leaving it untouched."
+            exit 1
+          fi
