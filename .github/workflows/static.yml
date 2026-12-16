@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Generate offline release manifest
+        run: node scripts/build-offline.cjs
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Choose unique artifact name

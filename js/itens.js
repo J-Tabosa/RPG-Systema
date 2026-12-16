@@ -432,5 +432,5 @@ window.addEventListener('rpg-storage-loaded', () => {
   applyTheme();
   document.getElementById('masterMode').checked = modoMestre;
   document.body.classList.toggle('master-mode', modoMestre);
-  carregarItens();
+  carregarItens().then(()=>{const id=new URLSearchParams(location.search).get('id');if(id&&ITENS.some(v=>v.id===id))abrirDetalhes(id);});
 });

@@ -1,0 +1,31 @@
+/* Global search and settings, using existing theme variables. */
+.global-header-btn{display:inline-flex!important;align-items:center;justify-content:center;text-decoration:none;min-width:36px;font-size:20px;line-height:1;color:var(--gold,#c8a86b)}
+.header #homeMistToggle,.header #themeBtn,.header #themeMenuWrap{display:none!important}
+.global-home{max-width:1050px;margin:20px auto;padding:16px;display:grid;gap:12px}
+.global-home h2,.global-dialog h2,.settings-card h2{font-family:Cinzel,serif;color:var(--gold);margin:0;font-size:1.2rem}
+.global-toolbar,.global-home form,.settings-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.global-toolbar{justify-content:space-between}
+.global-home input,.global-dialog input,.global-dialog select,.settings-card select{flex:1;min-width:0;padding:10px 12px;color:var(--text);background:var(--bg2,var(--bg));border:1px solid var(--border);border-radius:7px;font:inherit}
+.global-home input{min-width:180px}
+.global-dialog{width:min(680px,94vw);max-height:85vh;overflow:auto;margin:auto;padding:18px;border:1px solid var(--border);border-radius:12px;background:var(--bg2,var(--bg,#222));color:var(--text,#eee)}
+.global-dialog::backdrop{background:#0009}
+.global-dialog>input,.global-dialog>select{display:block;width:100%;margin:10px 0}
+.global-results,#globalFavorites{display:grid;gap:6px}
+.global-result{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg2,var(--bg))}
+.global-result-link{flex:1;min-width:0;color:var(--text);text-decoration:none;display:grid;gap:3px}
+.global-result-link:hover strong{color:var(--gold)}
+.global-result-link small,.global-muted{color:var(--muted);font-size:13px}
+.global-star{background:none;border:0;color:var(--gold);font-size:22px;min-width:40px;cursor:pointer}
+.settings-main{max-width:1000px;margin:24px auto;padding:16px;display:grid;gap:16px}
+.settings-card{padding:18px;border:1px solid var(--border);border-radius:12px;background:var(--bg2,var(--bg));display:grid;gap:12px}
+.settings-option{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding:10px 0}
+.settings-option label{font-weight:600}.settings-option small{display:block;color:var(--muted);font-weight:normal;margin-top:4px}
+.settings-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}
+.settings-status{white-space:pre-wrap;color:var(--muted);overflow-wrap:anywhere}
+body.rpg-performance .rpg-ambient-mist{display:none!important}
+body.rpg-performance .reveal{opacity:1!important;transform:none!important;transition:none!important}
+body.rpg-performance .home-atmosphere,body.rpg-performance .role-card,body.rpg-performance .modal-link-card,body.rpg-performance .app-drawer,body.rpg-performance .changelog-body{animation:none!important;transition:none!important;backdrop-filter:none!important}
+@media(prefers-reduced-motion:reduce){.rpg-ambient-mist{display:none!important}}
+@media(max-width:600px){.global-home{margin:10px 8px;padding:12px}.global-header-btn{min-width:30px}.settings-main{margin:10px auto;padding:10px}.global-dialog{padding:12px}}
+
+.settings-main .updates-grid{grid-template-columns:minmax(155px,230px) minmax(0,1fr)}.settings-main .changelog{max-height:540px}.settings-main .updates-sidebar-card{position:static}.settings-main .changelog-header:focus-visible{outline:2px solid var(--gold)}@media(max-width:700px){.settings-main .updates-grid{grid-template-columns:1fr}}

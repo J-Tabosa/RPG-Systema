@@ -563,7 +563,13 @@ async function importarCampanhaJSON(e) {
 // ── INICIALIZAÇÃO ─────────────────────────────────────────────────────────────
 async function initCampanhas() {
   applyGlobalTheme();
-  renderHubCampanhas();
+  const q=new URLSearchParams(location.search),id=q.get('id'),c=campanhas.find(v=>v.id===id);
+  if(!c){await renderHubCampanhas();return;}
+  const chapter=q.get('chapter');if(c.sessoes?.some(v=>v.id===chapter))sessaoAtivaId=chapter;
+  await abrirCampanha(id);
+  const npc=q.get('npc'),tab=q.get('tab'),record=q.get('record');
+  if(npc&&c.worldbook?.npcs?.some(v=>v.id===npc)){window.CampaignWorldbook?.openRecord('npcs',npc);return;}
+  if(['quests','eventos','atlas','diario'].includes(tab))window.CampaignWorldbook?.openRecord(tab,record);
 }
 
 // ── TELA 1: HUB DE CAMPANHAS ──────────────────────────────────────────────────
