@@ -500,11 +500,18 @@ async function exportarCampanhaJSON(id) {
   toast("Campanha exportada como JSON!");
 }
 
-function importarCampanhaJSON(e) {
+async function importarCampanhaJSON(e) {
   const file = e.target.files[0];
   if (!file) return;
   e.target.value='';
-  if(/\.zip$/i.test(file.name)){void window.CampaignBackup.importComplete(file);return;}
+  try {
+    const header = new Uint8Array(await file.slice(0,4).arrayBuffer());
+    const isZip = header[0]===80 && header[1]===75 && header[2]===3 && header[3]===4;
+    if(isZip || /\.zip$/i.test(file.name)){
+      if(!window.CampaignBackup?.importComplete)throw Error('Importador ZIP indisponível. Atualize a página com Ctrl+F5.');
+      await window.CampaignBackup.importComplete(file);return;
+    }
+  } catch(err){alert('Falha ao abrir campanha: '+(err.message||err));return;}
   try { RPGSecurity.file(file); } catch(err) { alert(err.message); return; }
 
   const reader = new FileReader();
@@ -540,14 +547,16 @@ function importarCampanhaJSON(e) {
       }
 
       campanhas.push(data);
-      saveCampanhas();
+      try{saveCampanhas();}catch(err){campanhas.pop();throw err;}
       toast("Campanha importada com sucesso!");
       renderHubCampanhas();
     } catch (err) {
       console.error(err);
-      toast("Erro ao ler o arquivo JSON.");
+      const detail=err?.name==='QuotaExceededError'?'Espaço de armazenamento local insuficiente. Exporte seus dados antes de liberar espaço.':(err?.message||String(err));
+      alert("Falha ao importar campanha: "+detail);
     }
   };
+  reader.onerror=()=>alert('Não foi possível ler o arquivo. Faça o download novamente.');
   reader.readAsText(file);
 }
 
