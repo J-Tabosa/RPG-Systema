@@ -53,6 +53,7 @@ function plan(campaign,sheets,folders,pack,{mode='new',targetId='',sanitize=s=>s
  for(const {input:n,record:r,existing} of newNPCs){
   if(n.fichaId&&(!existing||!r.fichaId))r.fichaId=sheetId(n.fichaId);
   if(n.groupId&&(!existing||!r.groupId)){const id=npcId(n.groupId);if(id===r.id||groupType(w.npcs.find(v=>v.id===id))==='NPC')fail('Grupo inválido: '+n.groupId);r.groupId=id;}
+  if(!existing&&Array.isArray(n.relacoes))r.relacoes=n.relacoes.map(rel=>({...rel,npcId:npcId(rel.npcId)}));
   if(n.leaderId&&(!existing||!r.leaderId)){if(!['sheet','npc'].includes(n.leaderType))fail('Tipo de líder inválido.');r.leaderType=n.leaderType;r.leaderId=n.leaderType==='sheet'?sheetId(n.leaderId):npcId(n.leaderId);}
  }
  function refs(ids){return unique(list(ids,'Monstros vinculados').map(id=>sheetId(id,true)));}
@@ -79,6 +80,7 @@ function plan(campaign,sheets,folders,pack,{mode='new',targetId='',sanitize=s=>s
   const target=c.sessoes.find(s=>s.id===targetId);if(!target)fail('Escolha um capítulo existente.');
   if(ss.length>1||!ss.length&&typeof pack.texto!=='string')fail('Este modo aceita somente um capítulo ou uma seção.');
   const source=ss[0]||pack,html=narrative(source.texto);
+  if(typeof globalThis.CampaignQoL!=='undefined')target.historico=globalThis.CampaignQoL.checkpoint(target,Date.now(),'Antes de importar',true);
   target.texto=mode==='append'?String(target.texto||'')+html:html;
   if(mode==='replace'&&ss.length){target.titulo=source.titulo;target.subtitulo=name(source.subtitulo);}
   target.monstrosVinculados=unique([...arr(target.monstrosVinculados),...refs(source.monstrosVinculados)]);counts.sections++;
@@ -103,7 +105,7 @@ async function open(file){
   if(!arr(pack.sessoes).length&&pack.texto===undefined)mode.append(opt('records','Importar apenas NPCs, fichas, quests e eventos'));
   for(const s of arr(active.sessoes))target.append(opt(s.id,s.titulo+(s.subtitulo?' — '+s.subtitulo:'')));
   if(typeof sessaoAtivaId!=='undefined')target.value=sessaoAtivaId||target.value;
-  const output=el('p');output.setAttribute('role','status');
+  const output=el('p');output.setAttribute('role','status');const preview=el('div');preview.className='qol-box';const titles=el('ul');for(const s of arr(pack.sessoes))titles.append(el('li',s.titulo+(s.subtitulo?' — '+s.subtitulo:'')));preview.append(el('strong','Prévia do pacote'),titles);const text=arr(pack.sessoes)[0]?.texto||pack.texto||'';if(text){const doc=new DOMParser().parseFromString(text,'text/html');preview.append(el('p',doc.body.textContent.slice(0,350)));}const summary=el('p');preview.append(summary);
   const note=el('p','Fichas e NPCs existentes serão reutilizados sem sobrescrever seus dados. O modo substituir preserva o ID e os cenários do capítulo.');
   const submit=button('Importar',async()=>{
    submit.disabled=true;output.textContent='Validando e salvando…';
@@ -113,7 +115,7 @@ async function open(file){
     const old=[C,F,P].map(k=>[k,RPGStorage.getItem(k)]),read=k=>JSON.parse(old.find(v=>v[0]===k)[1]||'[]'),cs=read(C),c=cs.find(v=>v.id===activeId);
     if(!c)fail('Campanha indisponível.');
     const result=plan(c,read(F),read(P),pack,{mode:mode.value,targetId:target.value,sanitize:t=>limparHTMLColado(t,true)});
-    if(mode.value==='replace'&&!confirm('Substituir o texto deste capítulo? Os demais capítulos e cenários serão mantidos.')){submit.disabled=false;output.textContent='';return;}
+    if(mode.value==='replace'&&!await RPGDialog.confirm('Substituir o texto deste capítulo? Os demais capítulos e cenários serão mantidos.')){submit.disabled=false;output.textContent='';return;}
     const next=cs.map(v=>v.id===activeId?result.campaign:v);
     await RPGStorage.commit([[C,JSON.stringify(next)],[F,JSON.stringify(result.sheets)],[P,JSON.stringify(result.folders)]],old);
     campanhas=next;campanhasBase=JSON.stringify(next);if(result.selectedId)sessaoAtivaId=result.selectedId;
@@ -121,9 +123,9 @@ async function open(file){
     toast('Importado: '+result.counts.chapters+' capítulo(s), '+result.counts.sections+' seção(ões), '+result.counts.newSheets+' ficha(s) nova(s), '+result.counts.reusedSheets+' reutilizada(s), '+result.counts.newNPCs+' NPC(s) novo(s).');
    }catch(e){output.textContent=e.message;submit.disabled=false;}
   });
-  function change(){target.hidden=targetLabel.hidden=!['append','replace'].includes(mode.value);}
-  mode.onchange=change;change();label.append(mode);targetLabel.append(target);
-  dialog.append(head,info,label,targetLabel,note,output,button('Cancelar',()=>dialog.close()),submit);
+  function change(){target.hidden=targetLabel.hidden=!['append','replace'].includes(mode.value);try{const p=plan(active,JSON.parse(RPGStorage.getItem(F)||'[]'),JSON.parse(RPGStorage.getItem(P)||'[]'),pack,{mode:mode.value,targetId:target.value,sanitize:t=>limparHTMLColado(t,true)});summary.textContent=p.counts.chapters+' capítulos novos · '+p.counts.sections+' seções · '+p.counts.newNPCs+' NPCs novos / '+p.counts.reusedNPCs+' reutilizados · '+p.counts.newSheets+' fichas novas / '+p.counts.reusedSheets+' reutilizadas';submit.disabled=false;}catch(e){summary.textContent=e.message;submit.disabled=true;}}
+  mode.onchange=target.onchange=change;change();label.append(mode);targetLabel.append(target);
+  dialog.append(head,info,label,targetLabel,preview,note,output,button('Cancelar',()=>dialog.close()),submit);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
  }catch(e){alert('Falha ao importar capítulo: '+e.message);}
 }
