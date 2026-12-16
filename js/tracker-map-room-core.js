@@ -90,7 +90,7 @@
     return data;
   }
   // The original map must not leave the master when fog is active.
-  async function redactMapImage(image,d,tone,opacity){
+  async function redactMapImage(image,d,tone,opacity,sight=null){
     const src=image.getAttribute('href'),x=Number(image.getAttribute('x')||0),y=Number(image.getAttribute('y')||0),w=Number(image.getAttribute('width')),h=Number(image.getAttribute('height'));
     if(!src||!(w>0&&h>0))throw Error('Mapa inválido para proteção da névoa.');
     const img=new Image();img.src=src;await img.decode();
@@ -98,7 +98,11 @@
     const canvas=document.createElement('canvas');
     canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
     const ctx=canvas.getContext('2d');if(!ctx)throw Error('Não foi possível proteger o mapa.');
-    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    if(sight===null)ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    else{
+      ctx.fillStyle='#08090b';ctx.fillRect(0,0,canvas.width,canvas.height);
+      if(sight.trim()){ctx.save();ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);ctx.clip(new Path2D(sight),'nonzero');ctx.resetTransform();ctx.drawImage(img,0,0,canvas.width,canvas.height);ctx.restore();}
+    }
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
     const mask=new Path2D(d);
     const shade=Math.round(tone*2.55);ctx.fillStyle='rgb('+[shade,shade,shade].join(',')+')';ctx.globalAlpha=opacity/100;ctx.fill(mask,'evenodd');
@@ -115,12 +119,13 @@
       projection.syncMap(source,clone);
       const used=new Set(),assets=new Map();
       const fogLayer=clone.querySelector('#fogLayer'),fog=fogLayer?.getAttribute('d')||'';
+      const sightClip=clone.querySelector('#dungeonSightClip'),sight=sightClip?.getAttribute('data-dungeon-active')==='true'?Array.from(sightClip.querySelectorAll('path')).map(p=>p.getAttribute('d')||'').join(' '):null;
       const tone=Math.max(0,Math.min(100,Number(fogLayer?.getAttribute('data-fog-tone')||0))),opacity=Math.max(0,Math.min(100,Number(fogLayer?.getAttribute('data-fog-opacity')??100)));
       for(const image of clone.querySelectorAll('image[href]')){
         let src=image.getAttribute('href');if(!src)continue;
-        if(image.id==='mapImage'&&fog.trim()&&opacity>0){
-          const key=JSON.stringify([src,fog,tone,opacity,...['x','y','width','height'].map(a=>image.getAttribute(a))]);
-          if(!redacted||redacted.key!==key)redacted={key,data:await redactMapImage(image,fog,tone,opacity)};
+        if(image.id==='mapImage'&&(sight!==null||fog.trim()&&opacity>0)){
+          const key=JSON.stringify([src,fog,tone,opacity,sight,...['x','y','width','height'].map(a=>image.getAttribute(a))]);
+          if(!redacted||redacted.key!==key)redacted={key,data:await redactMapImage(image,fog,tone,opacity,sight)};
           src=redacted.data;fogLayer.setAttribute('data-fog-baked','true');
         }else if(image.id==='mapImage')redacted=null;
         let record=cache.get(src);
