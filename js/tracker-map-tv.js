@@ -82,7 +82,7 @@
     const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return;
     const sx=canvas.width/w,sy=canvas.height/h;
     ctx.setTransform(sx,0,0,sy,0,0);ctx.fillStyle='#fff';ctx.strokeStyle='#fff';ctx.lineWidth=44;
-    ctx.filter='blur('+Math.max(2,11*ratio)+'px)';const path=new Path2D(d);ctx.fill(path,'evenodd');ctx.stroke(path);
+    ctx.filter='blur('+Math.max(2,11*ratio)+'px)';const path=new Path2D(d);ctx.fill(path,'evenodd');
     const mask=ctx.getImageData(0,0,canvas.width,canvas.height).data;
     ctx.resetTransform();ctx.filter='none';
     const decor=doc.createElementNS(NS,'g');decor.id='rpgFogDecor';decor.setAttribute('data-cache',key);decor.setAttribute('pointer-events','none');decor.setAttribute('opacity',String(alpha));
@@ -148,7 +148,7 @@
       savedDecor.setAttribute('data-cache',key);
       for(const p of savedDecor.children)if(p.getAttribute('d')!==d)p.setAttribute('d',d);
       savedDecor.setAttribute('opacity',String(alpha));
-      const e=savedDecor.querySelector('#rpgFogEdge');e.setAttribute('fill',edgeColor);e.setAttribute('stroke',edgeColor);
+      const e=savedDecor.querySelector('#rpgFogEdge');e.setAttribute('fill',edgeColor);defs.querySelector('#rpgFogEdgeColor')?.setAttribute('flood-color',edgeColor);
       defs.querySelector('#rpgFogSmoke feColorMatrix')?.setAttribute('values',matrix);return;
     }
     for(const n of defs.querySelectorAll('[id^="rpgFog"]'))n.remove();
@@ -157,16 +157,16 @@
     const filter=make('filter',{id:'rpgFogSmoke',x:'-35%',y:'-35%',width:'170%',height:'170%','color-interpolation-filters':'sRGB'});
     const noise=make('feTurbulence',{type:'fractalNoise',baseFrequency:'.012 .018',numOctaves:'4',seed:'19',result:'noise'});
     noise.append(make('animate',{attributeName:'baseFrequency',values:'.012 .018;.017 .012;.012 .018',dur:'19s',repeatCount:'indefinite'}));
-    filter.append(noise,make('feColorMatrix',{in:'noise',type:'matrix',values:matrix,result:'smoke'}),make('feGaussianBlur',{in:'SourceAlpha',stdDeviation:'18',result:'soft'}),make('feComposite',{in:'smoke',in2:'soft',operator:'in'}));
+    filter.append(noise,make('feColorMatrix',{in:'noise',type:'matrix',values:matrix,result:'smoke'}),make('feMorphology',{in:'SourceAlpha',operator:'dilate',radius:'9',result:'spread'}),make('feGaussianBlur',{in:'spread',stdDeviation:'12',result:'soft'}),make('feComposite',{in:'smoke',in2:'soft',operator:'in'}));
     defs.append(filter);
     const edge=make('filter',{id:'rpgFogEdgeFilter',x:'-40%',y:'-40%',width:'180%',height:'180%','color-interpolation-filters':'sRGB'});
     const turbulence=make('feTurbulence',{type:'fractalNoise',baseFrequency:'.018 .024',numOctaves:'3',seed:'8',result:'noise'});
     turbulence.append(make('animate',{attributeName:'baseFrequency',values:'.018 .024;.025 .016;.018 .024',dur:'14s',repeatCount:'indefinite'}));
-    edge.append(turbulence,make('feDisplacementMap',{in:'SourceGraphic',in2:'noise',scale:'36',xChannelSelector:'R',yChannelSelector:'G'}),make('feGaussianBlur',{stdDeviation:'11'}));
+    edge.append(turbulence,make('feMorphology',{in:'SourceAlpha',operator:'dilate',radius:'10',result:'spread'}),make('feDisplacementMap',{in:'spread',in2:'noise',scale:'24',xChannelSelector:'R',yChannelSelector:'G',result:'irregular'}),make('feGaussianBlur',{in:'irregular',stdDeviation:'9',result:'soft'}),make('feFlood',{id:'rpgFogEdgeColor', 'flood-color':edgeColor,result:'color'}),make('feComposite',{in:'color',in2:'soft',operator:'in'}));
     defs.append(edge);
     const decor=make('g',{id:'rpgFogDecor','pointer-events':'none',opacity:alpha,'data-cache':[d,tone,alpha].join('|')});
     // The opaque interior is retained; only the outward fringe is feathered.
-    decor.append(make('path',{id:'rpgFogEdge',d,fill:edgeColor,'fill-rule':'evenodd',stroke:edgeColor,'stroke-width':'44',filter:'url(#rpgFogEdgeFilter)',opacity:'.94'}),make('path',{id:'rpgFogDriftA',d,fill:'#000','fill-rule':'evenodd',stroke:'#000','stroke-width':'34',filter:'url(#rpgFogSmoke)'}));
+    decor.append(make('path',{id:'rpgFogEdge',d,fill:edgeColor,'fill-rule':'evenodd',stroke:'none',filter:'url(#rpgFogEdgeFilter)',opacity:'.94'}),make('path',{id:'rpgFogDriftA',d,fill:'#000','fill-rule':'evenodd',stroke:'none',filter:'url(#rpgFogSmoke)'}));
     fog.after(decor);
     const doc=target.ownerDocument;
     if(doc.head&&!doc.getElementById('rpgFogAnimationCSS')){
@@ -174,7 +174,7 @@
       style.textContent=`
         #rpgFogEdge{animation:rpgFogBreathe 9s ease-in-out infinite alternate}
         #rpgFogDriftA{animation:rpgFogSmokePulse 13s ease-in-out infinite alternate}
-        @keyframes rpgFogBreathe{from{stroke-width:32;opacity:.85}to{stroke-width:58;opacity:1}}
+        @keyframes rpgFogBreathe{from{opacity:.85}to{opacity:1}}
         @keyframes rpgFogSmokePulse{from{opacity:.65}to{opacity:1}}
         @media(prefers-reduced-motion:reduce){#rpgFogEdge,#rpgFogDriftA{animation:none}}
       `;doc.head.append(style);

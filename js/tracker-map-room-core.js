@@ -103,7 +103,7 @@
     const mask=new Path2D(d);
     const shade=Math.round(tone*2.55);ctx.fillStyle='rgb('+[shade,shade,shade].join(',')+')';ctx.globalAlpha=opacity/100;ctx.fill(mask,'evenodd');
     // Cover antialiased boundary pixels as well, rather than leaking a thin edge.
-    if(opacity===100){ctx.lineWidth=2*Math.max(w/canvas.width,h/canvas.height);ctx.strokeStyle=ctx.fillStyle;ctx.stroke(mask);}
+    // The fog path now contains only true region perimeters. The normal viewer supplies the soft fringe.
     const data=canvas.toDataURL('image/webp',.9);
     if(!validAsset(data))throw Error('Mapa protegido excede o limite da sala.');
     return data;

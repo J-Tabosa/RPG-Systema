@@ -33,19 +33,47 @@
     }
     return {blocked:'',plan};
   }
-  // The dynamic layer supplies cells, not a second renderer. A cell is clear
-  // only when it is visible AND not covered by the master's manual brush.
-  function combinedFogPath(settings,manual,fogAll,visible,shape,bounds){
-    const {cols,rows,size,type}=settings,b=bounds(),full='M0 0H'+b.w+'V'+b.h+'H0Z',paths=[];
-    if(visible===null){if(fogAll)paths.push(full);for(const key of manual){const [col,row]=key.split(',').map(Number);if(Number.isInteger(col)&&Number.isInteger(row)&&col>=0&&row>=0&&col<cols&&row<rows)paths.push(shape(col,row));}return paths.join(' ');}
-    // Start fully fogged and remove each visible, unpainted cell exactly once.
-    // Merge horizontal square runs to keep the normal SVG fog path compact.
-    paths.push(full);
-    if(type==='square'){
-      const byRow=new Map();for(const key of visible){if(fogAll!==manual.has(key))continue;const [col,row]=key.split(',').map(Number);if(!byRow.has(row))byRow.set(row,[]);byRow.get(row).push(col);}
-      for(const [row,cells] of byRow){cells.sort((a,b)=>a-b);let start=cells[0],last=start;const emit=()=>paths.push('M'+start*size+' '+row*size+'h'+(last-start+1)*size+'v'+size+'h-'+(last-start+1)*size+'Z');for(const col of cells.slice(1)){if(col!==last+1){emit();start=col;}last=col;}emit();}
-    }else for(const key of visible){if(fogAll!==manual.has(key))continue;const [col,row]=key.split(',').map(Number);paths.push(shape(col,row));}
+  // Trace only the perimeter of contiguous cells. Internal edges must never
+  // be stroked or blurred by the fog renderer. Integer vertices also avoid
+  // cracks at shared hexagonal edges.
+  function cellContours(settings,cells){
+    const hex=settings.type==='hex',size=settings.size,edges=new Map(),out=new Map();
+    const key=p=>p[0]+','+p[1];
+    for(const cell of cells){
+      const [c,r]=cell.split(',').map(Number);
+      if(!Number.isInteger(c)||!Number.isInteger(r)||c<0||r<0||c>=settings.cols||r>=settings.rows)continue;
+      const x=2*c+1+(r&1),y=2+3*r;
+      const pts=hex?[[x,y-2],[x+1,y-1],[x+1,y+1],[x,y+2],[x-1,y+1],[x-1,y-1]]:[[c,r],[c+1,r],[c+1,r+1],[c,r+1]];
+      for(let i=0;i<pts.length;i++){
+        const a=pts[i],b=pts[(i+1)%pts.length],k=key(a)+'|'+key(b),rev=key(b)+'|'+key(a);
+        if(edges.has(rev))edges.delete(rev);else edges.set(k,{a,b,k});
+      }
+    }
+    for(const e of edges.values()){const k=key(e.a);if(!out.has(k))out.set(k,[]);out.get(k).push(e);}
+    const paths=[];
+    // Pointy hex geometry: y units are size / (2 * sqrt(3)).
+    const xy=p=>{const [x,y]=hex?[p[0]*size/2,p[1]*size/(2*Math.sqrt(3))]:[p[0]*size,p[1]*size];return Number(x.toFixed(6))+' '+Number(y.toFixed(6));};
+    for(const first of edges.values()){
+      if(first.used)continue;const points=[first.a];let e=first;
+      while(e&&!e.used){
+        e.used=true;points.push(e.b);if(key(e.b)===key(first.a))break;
+        const incoming=Math.atan2(e.b[1]-e.a[1],e.b[0]-e.a[0]);
+        // At diagonal contacts, turn right first so independent islands stay independent.
+        const options=(out.get(key(e.b))||[]).filter(n=>!n.used);
+        options.sort((a,b)=>{const angle=n=>Math.atan2(n.b[1]-n.a[1],n.b[0]-n.a[0])-incoming;const turn=n=>((angle(n)+Math.PI*3)%(Math.PI*2))-Math.PI;return turn(b)-turn(a);});
+        e=options[0];
+      }
+      if(points.length<4||key(points[0])!==key(points.at(-1)))continue;
+      points.pop();const corners=points.filter((p,i)=>{const a=points[(i+points.length-1)%points.length],b=points[(i+1)%points.length];return (p[0]-a[0])*(b[1]-p[1])!==(p[1]-a[1])*(b[0]-p[0]);});
+      if(corners.length>=3)paths.push('M'+corners.map(xy).join('L')+'Z');
+    }
     return paths.join(' ');
+  }
+  function combinedFogPath(settings,manual,fogAll,visible,shape,bounds){
+    const b=bounds(),full='M0 0H'+b.w+'V'+b.h+'H0Z';
+    if(visible===null)return [fogAll?full:'',cellContours(settings,manual)].filter(Boolean).join(' ');
+    const clear=new Set();for(const key of visible)if(fogAll===manual.has(key))clear.add(key);
+    return [full,cellContours(settings,clear)].filter(Boolean).join(' ');
   }
   function createHistory(limit=40){
     const undo=[],redo=[];return {
@@ -54,7 +82,7 @@
       clear(){undo.length=redo.length=0;},get canUndo(){return undo.length>0;},get canRedo(){return redo.length>0;}
     };
   }
-  if(typeof module!=='undefined'&&module.exports){module.exports={gridSteps,revealFogCells,translatedCell,planGroupStep,createHistory,combinedFogPath};return;}
+  if(typeof module!=='undefined'&&module.exports){module.exports={gridSteps,revealFogCells,translatedCell,planGroupStep,createHistory,combinedFogPath,cellContours};return;}
   const el = id => document.getElementById(id);
   const svg = el('battleMap'), viewport = el('mapViewport');
   if (!svg || !viewport) return;
@@ -320,6 +348,8 @@
         if(overflow)break;
       }
       if(!overflow)for(const key of candidates){const [col,row]=key.split(',').map(Number);if(dungeonGeometry.visibleIn(sightView,dungeonPoint(center(col,row))))dynamicVisible.add(key);}
+      // Always reveal the occupied footprint itself (unless the manual brush covers it).
+      for(const c of players)for(const p of footprint(c.id))dynamicVisible.add(cellKey(p));
       // With no walls and a player on the map there is no dynamic restriction.
       if(!dungeon.segments.length&&players.length)dynamicVisible=null;
     }
@@ -350,7 +380,8 @@
     const geometry=[settings.type,settings.cols,settings.rows,settings.size].join(':');
     if(fogDirty||geometry!==fogGeometry){
     const d=combinedFogPath(settings,fog,fogAll,dynamicVisible,shape,bounds);if(layer.getAttribute('d')!==d)layer.setAttribute('d',d);
-    fogDirty=false;fogGeometry=geometry;}
+    fogDirty=false;fogGeometry=geometry;
+    const hint=el('dungeonFogStatus');if(hint){const count=dynamicVisible===null?settings.cols*settings.rows:dynamicVisible.size;let covered=0;if(dynamicVisible!==null){for(const k of dynamicVisible)if(fogAll!==fog.has(k))covered++;}hint.textContent=dungeon.enabled?count+' células na visão'+(covered?' · '+covered+' cobertas pela FOG manual':'')+(count===0?' · Nenhum jogador em região visível':''):'';}}
     for(const token of el('mapTokens').children){const id=token.getAttribute('data-id');if(id){const own=combatants.some(c=>c.id===id&&livingPlayer(c)),cells=footprint(id),inSight=dynamicVisible===null||own||cells.length>0&&cells.every(p=>dynamicVisible.has(cellKey(p)));const hidden=String(!inSight||cells.some(p=>fogAll!==fog.has(cellKey(p))));if(token.getAttribute('data-fog-hidden')!==hidden)token.setAttribute('data-fog-hidden',hidden);}else if(token.localName==='text'){token.setAttribute('data-fog-hidden',String(dungeon.enabled));}}
   }
   function drawGrid() {
