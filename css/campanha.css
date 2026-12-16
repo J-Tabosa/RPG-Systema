@@ -446,3 +446,6 @@ body.light {
 .session-link-menu{position:fixed;z-index:10020;display:grid;gap:5px;padding:7px;border:1px solid var(--border);border-radius:5px;background:var(--card);box-shadow:0 5px 18px #0009}
 .session-link-menu .btn{text-align:left}
 .session-link-dialog{max-width: min(620px,94vw)}
+
+::highlight(rpg-npc-mentions){color:var(--gold2);text-decoration:underline dotted;text-underline-offset:3px}
+.campaign-rich-editor.npc-mention-hover{cursor:pointer}

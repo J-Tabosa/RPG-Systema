@@ -224,3 +224,10 @@
 .npc-shop-price{color:var(--gold2);overflow-wrap:anywhere;max-width:130px}
 .npc-shop-edit-row{display:grid;gap:6px;border:1px solid var(--border);border-radius:5px;padding:8px}
 .people-dialog .worldbook-detail{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.npc-shop-line .npc-shop-purchase{display:flex;align-items:center;gap:8px}
+.npc-shop-purchase .btn{width:32px;height:32px;padding:0;font-size:20px;flex:none}
+.npc-shop-purchase .btn:disabled{opacity:.45;cursor:not-allowed}
+.npc-sale-summary{border:1px solid var(--border);border-radius:6px;padding:10px;background:var(--card);display:grid;gap:6px;color:var(--gold2)}
+.npc-sale-summary p{margin:0}
+.npc-sale-error{color:var(--red2);font-size:13px;margin:0}

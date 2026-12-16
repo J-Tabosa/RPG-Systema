@@ -160,7 +160,7 @@ function mount(host,c,persist){
  const locName=r=>locations().find(n=>n.id===r.localId)?.nome||r.local||(r.localId?'Localização indisponível':'Não definida');
  const groupName=r=>list.find(g=>isGroup(g)&&g.id===r.groupId)?.nome||r.grupo||(r.groupId?'Grupo indisponível':'Sem grupo');
  const leaderName=r=>r.leaderType==='sheet'?(sheets().find(f=>f.id===r.leaderId)?sheetName(sheets().find(f=>f.id===r.leaderId)):'Ficha indisponível'):r.leaderId?(list.find(n=>n.id===r.leaderId)?.nome||'NPC indisponível'):'Não definido';
- function commit(next){if(!alive())return false;const ok=persist({...c.worldbook,npcs:next});if(ok)list=records(c);return ok;}
+ function commit(next){if(!alive())return false;const ok=persist({...c.worldbook,npcs:next});if(ok){list=records(c);root.refreshNPCMentions?.();}return ok;}
  function photo(r,cls='people-thumb'){
    const box=el('div',cls);box.append(el('i','ti '+(isGroup(r)?'ti-flag':'ti-user')));
    const load=async()=>{let src=await loadImageFromDB(photoKey(c.id,r.id));if(!RPGSecurity.image(src)&&r.fichaId){src=await loadImageFromDB(r.fichaId);if(!RPGSecurity.image(src))src=await loadImageFromDB(r.fichaId+'_full');if(!RPGSecurity.image(src)){const f=sheets().find(v=>v.id===r.fichaId);src=[f?.characterImg,f?.fullBodyImg].find(v=>RPGSecurity.image(v));}}if(!box.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt='';img.decoding='async';img.onload=()=>{if(box.isConnected)box.replaceChildren(img);};img.src=src;};

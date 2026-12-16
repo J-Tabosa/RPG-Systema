@@ -559,6 +559,7 @@ async function initCampanhas() {
 
 // ── TELA 1: HUB DE CAMPANHAS ──────────────────────────────────────────────────
 async function renderHubCampanhas() {
+  clearNPCMentions();
   window.CampaignWorldbook?.reset();
   campanhaAtivaId = null;
   sessaoAtivaId = null;
@@ -866,6 +867,7 @@ async function abrirCampanha(id) {
       </div>
     </div>`;
   window.CampaignWorldbook?.mount(c);
+  refreshNPCMentions();
 }
 
 function atualizarDescricaoCampanha(val) {
@@ -1047,7 +1049,7 @@ function renderWorkspaceSessao(c) {
       <div class="campaign-editor-paste-hint"><i class="ti ti-clipboard-text"></i> Textos colados são normalizados para manter títulos, listas e ênfases sem trazer fontes ou espaçamentos externos.</div>
 
       <!-- ÁREA DE TEXTO ENRIQUECIDO EXPANDIDA -->
-      <div id="richTextEditor" class="campaign-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Escreva a história desta sessão..." onbeforeinput="sessionBeforeInput(event)" onkeydown="sessionKeydown(event)" oncontextmenu="sessionContext(event)" onclick="sessionLinkClick(event)" oninput="atualizarDadosSessao()" onpaste="tratarColagemEditor(event)" onmouseup="salvarSelecaoEditor()" onkeyup="salvarSelecaoEditor()" onfocus="salvarSelecaoEditor()">
+      <div id="richTextEditor" class="campaign-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Escreva a história desta sessão..." onbeforeinput="sessionBeforeInput(event)" onkeydown="sessionKeydown(event)" oncontextmenu="sessionContext(event)" onclick="sessionLinkClick(event)" onmousemove="sessionMentionHover(event)" oninput="atualizarDadosSessao()" onpaste="tratarColagemEditor(event)" onmouseup="salvarSelecaoEditor()" onkeyup="salvarSelecaoEditor()" onfocus="salvarSelecaoEditor()">
         ${limparHTMLColado(s.texto || "", true)}
       </div>
     </div>`;
@@ -1118,24 +1120,95 @@ function sessionUndo(forward){
   editor.innerHTML=value;editor.focus();const range=document.createRange();range.selectNodeContents(editor);range.collapse(false);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);selecaoEditorSalva=range.cloneRange();atualizarDadosSessao();
 }
 function validSessionRef(v){return typeof v==='string'&&/^(?:npc|sheet):[A-Za-z0-9_-]{1,160}$/.test(v);}
-function sessionLinkClick(e){
-  const node=e.target.closest?.('[data-rpg-ref]');if(!node||!validSessionRef(node.dataset.rpgRef)||!window.getSelection()?.isCollapsed)return;
-  e.preventDefault();const [kind,id]=node.dataset.rpgRef.split(':');
+function npcMentionIndex(npcs){
+  const fold=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR');
+  const byName=new Map();
+  for(const npc of npcs||[]){
+    if(!npc||['Grupo','Facção','Organização'].includes(npc.tipo)||!validSessionRef('npc:'+npc.id))continue;
+    const key=fold(npc.nome).trim();if(!key)continue;
+    if(!byName.has(key))byName.set(key,new Set());byName.get(key).add(npc.id);
+  }
+  const names=[...byName.keys()].sort((a,b)=>b.length-a.length);
+  const escape=v=>v.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
+  const re=names.length?new RegExp('(?<![\\p{L}\\p{N}\\p{M}_])(?:'+names.map(escape).join('|')+')(?![\\p{L}\\p{N}\\p{M}_])','gu'):null;
+  return function matches(text){
+    if(!re)return [];
+    let flat='',map=[],ends=[],offset=0;
+    for(const ch of text){const f=fold(ch),end=offset+ch.length;if(!f&&ends.length)ends[ends.length-1]=end;
+      for(let j=0;j<f.length;j++){map.push(offset);ends.push(end);}flat+=f;offset=end;}
+    const out=[];re.lastIndex=0;
+    for(const m of flat.matchAll(re)){const ids=byName.get(m[0]);if(ids.size!==1)continue;out.push({start:map[m.index],end:ends[m.index+m[0].length-1],id:[...ids][0]});}
+    return out;
+  };
+}
+let npcMentionRanges=[],npcMentionEditor=null;
+function clearNPCMentions(){
+  npcMentionRanges=[];npcMentionEditor=null;
+  if(window.CSS?.highlights)CSS.highlights.delete('rpg-npc-mentions');
+}
+function refreshNPCMentions(){
+  const editor=getRichTextEditor(),c=getCampanhaAtiva();
+  clearNPCMentions();if(!editor||!c||!window.CampaignPeople)return;
+  npcMentionEditor=editor;
+  const matches=npcMentionIndex(window.CampaignPeople.records(c));
+  const blocks='P,DIV,H1,H2,H3,H4,H5,H6,LI,TD,TH,BLOCKQUOTE,PRE,UL,OL,TABLE,TR,TBODY,THEAD'.split(',');
+  let run=[],value='';
+  function flush(){
+    if(!run.length)return;
+    for(const m of matches(value)){
+      const a=run.find(v=>m.start>=v.start&&m.start<v.end),b=run.find(v=>m.end>v.start&&m.end<=v.end);
+      if(!a||!b)continue;
+      const range=document.createRange();range.setStart(a.node,m.start-a.start);range.setEnd(b.node,m.end-b.start);
+      npcMentionRanges.push({range,ref:'npc:'+m.id});
+    }
+    run=[];value='';
+  }
+  function walk(node){
+    if(node.nodeType===Node.TEXT_NODE){if(node.data.length){run.push({node,start:value.length,end:value.length+node.data.length});value+=node.data;}return;}
+    if(node.nodeType!==Node.ELEMENT_NODE)return;
+    if(node.hasAttribute('data-rpg-ref')||node.tagName==='BR'||node.tagName==='HR'){flush();return;}
+    const block=blocks.includes(node.tagName);if(block)flush();for(const child of node.childNodes)walk(child);if(block)flush();
+  }
+  for(const child of editor.childNodes)walk(child);flush();
+  if(window.CSS?.highlights&&typeof Highlight==='function'){const highlight=new Highlight();for(const m of npcMentionRanges)highlight.add(m.range);CSS.highlights.set('rpg-npc-mentions',highlight);}
+}
+function mentionAtEvent(e){
+  if(!npcMentionEditor?.isConnected||!npcMentionEditor.contains(e.target))return null;
+  const caret=document.caretRangeFromPoint?.(e.clientX,e.clientY);
+  for(const m of npcMentionRanges){
+    if(caret&&m.range.comparePoint(caret.startContainer,caret.startOffset)!==0)continue;
+    for(const rect of m.range.getClientRects())if(e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom)return m;
+  }
+  return null;
+}
+function sessionMentionHover(e){
+  const editor=getRichTextEditor();if(!editor)return;
+  editor.classList.toggle('npc-mention-hover',!!mentionAtEvent(e));
+}
+function openSessionReference(ref){
+  if(!validSessionRef(ref))return;
+  const [kind,id]=ref.split(':');
   if(kind==='npc'){window.CampaignPeople.openProfile(getCampanhaAtiva(),id);return;}
   const f=getFichasGerais().find(v=>v.id===id);if(!f){toast('Ficha não encontrada.');return;}
   window.open((f.type==='monster'?'monstros.html':'ficha.html')+'?id='+encodeURIComponent(id),'_blank','noopener');
 }
+function sessionLinkClick(e){
+  if(!window.getSelection()?.isCollapsed)return;
+  const node=e.target.closest?.('[data-rpg-ref]'),ref=node?.dataset.rpgRef||mentionAtEvent(e)?.ref;
+  if(!validSessionRef(ref))return;e.preventDefault();openSessionReference(ref);
+}
 function sessionContext(e){
-  const editor=getRichTextEditor(),selection=window.getSelection(),range=selection?.rangeCount?selection.getRangeAt(0):null,existing=e.target.closest?.('[data-rpg-ref]');
-  if(!editor||(!existing&&(!range||range.collapsed||!selecaoPertenceAoEditor(range,editor))))return;
+  const editor=getRichTextEditor(),selection=window.getSelection(),range=selection?.rangeCount?selection.getRangeAt(0):null,existing=e.target.closest?.('[data-rpg-ref]'),mention=existing?null:mentionAtEvent(e);
+  if(!editor||(!existing&&!mention&&(!range||range.collapsed||!selecaoPertenceAoEditor(range,editor))))return;
   e.preventDefault();sessionHistory(editor);document.querySelector('.session-link-menu')?.remove();
-  const saved=range?.cloneRange(),menu=document.createElement('div');menu.className='session-link-menu';
+  const saved=(mention?.range||range)?.cloneRange(),menu=document.createElement('div');menu.className='session-link-menu';
   const dismiss=()=>{menu.remove();document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escapeMenu,true);};
   const outside=ev=>{if(!menu.contains(ev.target))dismiss();};
   const escapeMenu=ev=>{if(ev.key==='Escape'){ev.preventDefault();dismiss();}};
   const button=(label,fn)=>{const n=document.createElement('button');n.type='button';n.className='btn sm';n.textContent=label;n.onclick=()=>{dismiss();fn();};menu.append(n);};
   const linkRange=()=>{if(existing){const r=document.createRange();r.selectNode(existing);return r;}return saved;};
-  button(existing?'Alterar vínculo':'Vincular ficha ou NPC',()=>sessionLinkPicker(editor,linkRange(),existing));
+  if(existing||mention)button('Abrir ficha / NPC',()=>openSessionReference(existing?.dataset.rpgRef||mention.ref));
+  button(existing||mention?'Alterar vínculo':'Vincular ficha ou NPC',()=>sessionLinkPicker(editor,linkRange(),existing));
   if(existing)button('Remover vínculo',()=>{existing.replaceWith(...existing.childNodes);atualizarDadosSessao();});
   button('Cancelar',()=>{});document.body.append(menu);
   const rect=menu.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-rect.width-4))+'px';menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-rect.height-4))+'px';
@@ -1439,6 +1512,7 @@ function atualizarDadosSessao() {
   const editor=getRichTextEditor();
   sessionHistory(editor).record(editor.innerHTML);
   s.texto = editor.innerHTML;
+  refreshNPCMentions();
 
   saveCampanhas();
 
