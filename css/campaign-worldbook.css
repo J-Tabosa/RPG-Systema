@@ -133,3 +133,36 @@
 .atlas-poi-body h4{margin:0;font-size:16px;color:var(--gold2);overflow-wrap:anywhere}
 .atlas-poi-body .worldbook-detail{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:420px){.atlas-poi-card{grid-template-columns:76px minmax(0,1fr);gap:8px}.atlas-poi-photo{width:76px;height:76px}}
+
+/* Campaign people: expandable organization folders and compact NPC cards. */
+.people-folders{display:grid;gap:10px}
+.people-folder{border:1px solid var(--border);border-radius:7px;background:var(--surface);min-width:0;overflow:hidden}
+.people-folder-head{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--card2)}
+.people-folder-toggle{flex:1;min-width:0;display:flex;gap:9px;align-items:center;text-align:left;border:0;background:transparent;color:var(--text);font:inherit;padding:8px 0;cursor:pointer}
+.people-folder-toggle strong{font-size:16px;overflow-wrap:anywhere;flex:1}
+.people-folder-toggle i{font-size:18px;color:var(--gold2)}
+.people-folder-toggle .worldbook-muted{white-space:nowrap}
+.people-info-btn{width:26px;height:26px;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--text);font:bold italic 16px Georgia,serif;cursor:pointer}
+.people-info-btn:hover,.people-folder-toggle:hover{color:var(--gold2)}
+.people-info-btn:focus-visible,.people-folder-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.people-folder-body{padding:12px;display:grid;gap:10px}
+.people-folder-body>.btn{justify-self:start}
+.people-npc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.people-npc-card{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--card);min-height:124px}
+.people-thumb,.people-group-icon{position:relative;width:82px;height:102px;display:grid;place-items:center;background:var(--bg);border:1px solid var(--border);border-radius:5px;overflow:hidden;color:var(--muted)}
+.people-group-icon{width:100px;height:100px;flex:none}
+.people-thumb i,.people-group-icon i{font-size:30px;opacity:.5}
+.people-thumb img,.people-group-icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.people-npc-info{min-width:0;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.people-npc-info h4{font-size:16px;margin:0;color:var(--text)}
+.people-npc-info .worldbook-actions{margin-top:auto}
+.people-note{font-size:13px;line-height:1.35;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.people-group-detail{display:flex;align-items:flex-start;gap:14px;margin:14px 0}
+.people-group-detail .people-npc-info{flex:1}
+.people-dialog [hidden]{display:none!important}
+.people-member-picker{border:1px solid var(--border);border-radius:5px;padding:10px}
+.people-member-picker summary{cursor:pointer;color:var(--text)}
+.people-member-list{max-height:180px;overflow-y:auto;display:grid;gap:8px;margin-top:10px}
+.worldbook-form .people-checkbox{display:flex;flex-direction:row;align-items:center;gap:7px;overflow-wrap:anywhere}
+.people-checkbox input{flex:none}
+@media(max-width:480px){.people-folder-head{padding:6px 8px;gap:5px}.people-folder-toggle{gap:5px}.people-folder-toggle strong{font-size:14px}.people-npc-card{grid-template-columns:65px minmax(0,1fr)}.people-thumb{width:65px;height:90px}.people-group-icon{width:76px;height:76px}.people-folder-toggle .worldbook-muted{font-size:11px}}
