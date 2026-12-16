@@ -83,7 +83,7 @@
       </div>
 
       <div class="round-bar">
-        <div class="round-badge" id="roundBadge">Rodada 1</div>
+        <div class="round-badge" id="roundBadge">Rodada 1</div> <span class="round-badge" id="encounterDifficulty" title="Estimativa por limiares de XP do D&amp;D 5e (2014)">Encontro: Sem encontro</span>
         <div class="turn-info" id="turnInfo">Nenhum combate ativo</div>
         <button class="btn sm" onclick="prevTurn()" id="btnPrev" disabled>
           ← Voltar
@@ -208,7 +208,7 @@
               id="newName"
               placeholder="Ex: Goblin, Thorin..."
               onkeydown="if(event.key==='Enter')addCombatant()"
-            />
+            /><label for="newEncounterLevel">Nível / ND</label><input id="newEncounterLevel" type="text" placeholder="Ex.: 5 ou 1/2">
           </div>
           <div class="form-field">
             <label>Tipo</label>
@@ -299,7 +299,7 @@
       <div class="modal">
         <h3 id="editTitle">Editar Combatente</h3>
         <div class="form-field">
-          <label>Nome</label><input type="text" id="editName" />
+          <label>Nome</label><input type="text" id="editName" /><label for="editEncounterLevel">Nível / ND</label><input id="editEncounterLevel" type="text" placeholder="Ex.: 5 ou 1/2">
         </div>
         <div class="form-field">
           <label>Tipo</label>
@@ -416,7 +416,8 @@
     </div>
 
     <script type="application/x-rpg-script" data-rpg-src="../js/security.js?v=stability-2"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/campaign-qol.js?v=22"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/tracker.js?v=qol22f"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-portraits.js?v=stability-2"></script>
   <script type="application/x-rpg-script" data-rpg-src="../js/navigation.js?v=qol22"></script>
   <script type="application/x-rpg-script" data-rpg-src="../js/atmosphere.js?v=stability-2"></script>
