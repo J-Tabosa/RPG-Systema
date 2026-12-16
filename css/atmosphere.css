@@ -32,7 +32,7 @@ body.rpg-atmosphere-app{isolation:isolate; background-color:var(--bg);color:var(
 @keyframes rpgAmbientMobile{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
 body.light .rpg-ambient-mist::before{opacity:.045}
 body.light .rpg-ambient-mist::after{opacity:.025}
-body.rpg-mist-off .rpg-ambient-mist,body.rpg-mist-hidden .rpg-ambient-mist{display:none}
+body.rpg-mist-off .rpg-ambient-mist,body.rpg-mist-hidden .rpg-ambient-mist,body.rpg-mist-fullscreen .rpg-ambient-mist{display:none}
 .rpg-mist-toggle{
   flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;
   padding:5px 8px;min-height:32px;background:var(--card);color:var(--text);
@@ -71,3 +71,8 @@ body.rpg-atmosphere-viewer .rpg-mist-toggle{position:fixed;top:12px;left:12px;z-
 body.rpg-atmosphere-viewer .rpg-mist-toggle:hover,body.rpg-atmosphere-viewer .rpg-mist-toggle:focus-visible{opacity:1}
 :fullscreen .rpg-mist-toggle{display:none}
 @media print{.rpg-ambient-mist,.rpg-mist-toggle{display:none!important}body.rpg-atmosphere-app{isolation:auto}}
+
+/* The shared layer also fills the open area of the tactical map, without changing its SVG. */
+body.rpg-atmosphere-app .advanced-map .map-viewport{background:transparent}
+/* Keep neutral light-mode defaults and allow explicit saved sheet colors to win. */
+body.rpg-atmosphere-app.light.rpg-ficha-page{--gold:var(--ficha-gold,#505050);--gold2:var(--ficha-gold2,#252525);--accent:var(--ficha-accent,#555);--bg:var(--ficha-bg,#f0f0f0);--surface:var(--ficha-surface,#e5e5e5);--card:var(--ficha-card,#fafafa);--card2:var(--ficha-card2,#e8e8e8);--border:var(--ficha-border,#b9b9b9)}
