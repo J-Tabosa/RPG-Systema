@@ -106,26 +106,6 @@
       doc.head.append(style);
     }
   }
-  // Keep the hidden pixels opaque. Feather the visible side and add a cloud
-  // texture to the hidden side, so the outline no longer resembles a cutout.
-  function dungeonFog(target,shade,sight,width,height){
-    const doc=target.ownerDocument,defs=target.querySelector('defs'),old=target.querySelector('#rpgFogDungeon');
-    if(!target.isConnected||!shade||!sight||sight.getAttribute('data-dungeon-active')!=='true'||!defs||!(width>0&&height>0)){old?.remove();defs?.querySelectorAll('[id^="rpgFogDungeon"]').forEach(n=>n.remove());return;}
-    const paths=Array.from(sight.children).map(n=>n.getAttribute('d')||'').filter(Boolean),key=JSON.stringify([width,height,paths]);
-    if(old?.getAttribute('data-cache')===key)return;
-    old?.remove();defs.querySelectorAll('[id^="rpgFogDungeon"]').forEach(n=>n.remove());
-    const make=(tag,attrs)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
-    const blur=make('filter',{id:'rpgFogDungeonEdge',x:'-25%',y:'-25%',width:'150%',height:'150%'});
-    blur.append(make('feTurbulence',{type:'fractalNoise',baseFrequency:'.022 .031',numOctaves:2,seed:13,result:'noise'}),make('feDisplacementMap',{in:'SourceGraphic',in2:'noise',scale:20,xChannelSelector:'R',yChannelSelector:'G'}),make('feGaussianBlur',{stdDeviation:'9'}));defs.append(blur);
-    const cloud=make('filter',{id:'rpgFogDungeonCloud',x:'0%',y:'0%',width:'100%',height:'100%','color-interpolation-filters':'sRGB'});
-    cloud.append(make('feTurbulence',{type:'fractalNoise',baseFrequency:'.016 .022',numOctaves:3,seed:17,result:'noise'}),make('feColorMatrix',{in:'noise',type:'matrix',values:'0 0 0 0 .18  0 0 0 0 .19  0 0 0 0 .21  1.6 0 0 0 -.55'}));defs.append(cloud);
-    const decor=make('g',{id:'rpgFogDungeon','data-cache':key,'pointer-events':'none'});
-    // Blurring a dark stroke only darkens pixels; it never uncovers secret map art.
-    if(paths.length){const fringe=make('g',{filter:'url(#rpgFogDungeonEdge)',opacity:'.96'}),masked=make('g',{mask:'url(#dungeonGmMask)'});masked.append(make('rect',{x:0,y:0,width,height,fill:'#08090b'}));fringe.append(masked);decor.append(fringe);}
-    const hidden=make('g',{mask:'url(#dungeonGmMask)'});
-    hidden.append(make('rect',{x:0,y:0,width,height,fill:'#15171b',filter:'url(#rpgFogDungeonCloud)',opacity:'.85'}));decor.append(hidden);
-    shade.after(decor);
-  }
   function syncMap(source,target){
     const paper=source.querySelector('#mapPaper');
     const width=Number(paper?.getAttribute('width')),height=Number(paper?.getAttribute('height'));
@@ -136,15 +116,13 @@
     }
     const savedDecor=target.querySelector('#rpgFogDecor');
     copyChildren(source,target);
-    const sight=target.querySelector('#dungeonSightClip'),content=target.querySelector('#dungeonViewContent'),backdrop=target.querySelector('#dungeonBackdrop');
-    const dynamic=sight?.getAttribute('data-dungeon-active')==='true';
-    if(content){if(dynamic)content.setAttribute('clip-path','url(#dungeonSightClip)');else content.removeAttribute('clip-path');}
-    if(backdrop)backdrop.setAttribute('visibility',dynamic?'visible':'hidden');
-    // An opaque second layer protects unseen floor even if SVG clipping behaves differently in the viewer.
-    const shade=target.querySelector('#dungeonShade'),mask=target.querySelector('#dungeonGmMask');
-    if(shade){shade.setAttribute('visibility',dynamic?'visible':'hidden');shade.setAttribute('opacity','1');shade.setAttribute('fill','#08090b');if(dynamic&&mask)shade.setAttribute('mask','url(#dungeonGmMask)');else shade.removeAttribute('mask');}
-    if(dynamic&&content&&(!sight?.children.length||!mask))content.setAttribute('visibility','hidden');else if(content)content.removeAttribute('visibility');
-    dungeonFog(target,shade,sight,width,height);
+    // No dungeon-specific clipping or shading. The source's fogLayer already
+    // contains the union of manual fog and walls/doors visibility.
+    target.querySelector('#dungeonViewContent')?.removeAttribute('clip-path');
+    target.querySelector('#dungeonViewContent')?.removeAttribute('visibility');
+    target.querySelector('#dungeonShade')?.remove();
+    target.querySelector('#dungeonBackdrop')?.remove();
+    target.querySelectorAll('[id^="rpgFogDungeon"]').forEach(n=>n.remove());
     if(width>0&&height>0){const clip=target.querySelector('#mapClipShape');if(clip)clip.setAttribute('d','M0 0H'+width+'V'+height+'H0Z');const grid=target.querySelector('#gridPatternLines');if(grid)grid.setAttribute('stroke-width','.7');}
     if(!target.querySelector('#fogLayer')){savedDecor?.remove();return;}
     // Keep a solid mask; animate only decorative clouds above it.
@@ -173,7 +151,7 @@
       const e=savedDecor.querySelector('#rpgFogEdge');e.setAttribute('fill',edgeColor);e.setAttribute('stroke',edgeColor);
       defs.querySelector('#rpgFogSmoke feColorMatrix')?.setAttribute('values',matrix);return;
     }
-    for(const n of defs.querySelectorAll('[id^="rpgFog"]'))if(!n.id.startsWith('rpgFogDungeon'))n.remove();
+    for(const n of defs.querySelectorAll('[id^="rpgFog"]'))n.remove();
     const make=(tag,attrs)=>{const n=target.ownerDocument.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
     // Fractal smoke, no tiled circles or visible cell outlines.
     const filter=make('filter',{id:'rpgFogSmoke',x:'-35%',y:'-35%',width:'170%',height:'170%','color-interpolation-filters':'sRGB'});

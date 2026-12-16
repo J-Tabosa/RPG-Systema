@@ -33,6 +33,20 @@
     }
     return {blocked:'',plan};
   }
+  // The dynamic layer supplies cells, not a second renderer. A cell is clear
+  // only when it is visible AND not covered by the master's manual brush.
+  function combinedFogPath(settings,manual,fogAll,visible,shape,bounds){
+    const {cols,rows,size,type}=settings,b=bounds(),full='M0 0H'+b.w+'V'+b.h+'H0Z',paths=[];
+    if(visible===null){if(fogAll)paths.push(full);for(const key of manual){const [col,row]=key.split(',').map(Number);if(Number.isInteger(col)&&Number.isInteger(row)&&col>=0&&row>=0&&col<cols&&row<rows)paths.push(shape(col,row));}return paths.join(' ');}
+    // Start fully fogged and remove each visible, unpainted cell exactly once.
+    // Merge horizontal square runs to keep the normal SVG fog path compact.
+    paths.push(full);
+    if(type==='square'){
+      const byRow=new Map();for(const key of visible){if(fogAll!==manual.has(key))continue;const [col,row]=key.split(',').map(Number);if(!byRow.has(row))byRow.set(row,[]);byRow.get(row).push(col);}
+      for(const [row,cells] of byRow){cells.sort((a,b)=>a-b);let start=cells[0],last=start;const emit=()=>paths.push('M'+start*size+' '+row*size+'h'+(last-start+1)*size+'v'+size+'h-'+(last-start+1)*size+'Z');for(const col of cells.slice(1)){if(col!==last+1){emit();start=col;}last=col;}emit();}
+    }else for(const key of visible){if(fogAll!==manual.has(key))continue;const [col,row]=key.split(',').map(Number);paths.push(shape(col,row));}
+    return paths.join(' ');
+  }
   function createHistory(limit=40){
     const undo=[],redo=[];return {
       record(before,after){if(JSON.stringify(before)===JSON.stringify(after))return false;undo.push({before,after});if(undo.length>limit)undo.shift();redo.length=0;return true;},
@@ -40,13 +54,13 @@
       clear(){undo.length=redo.length=0;},get canUndo(){return undo.length>0;},get canRedo(){return redo.length>0;}
     };
   }
-  if(typeof module!=='undefined'&&module.exports){module.exports={gridSteps,revealFogCells,translatedCell,planGroupStep,createHistory};return;}
+  if(typeof module!=='undefined'&&module.exports){module.exports={gridSteps,revealFogCells,translatedCell,planGroupStep,createHistory,combinedFogPath};return;}
   const el = id => document.getElementById(id);
   const svg = el('battleMap'), viewport = el('mapViewport');
   if (!svg || !viewport) return;
   const NS = 'http://www.w3.org/2000/svg';
   const positions = new Map(), terrain=new Set(), groupSelection=new Set();
-  const dungeonGeometry=window.RPGDungeon;let dungeon=dungeonGeometry.clean(),sightCache='',roomCache='',rooms=[],sealedSegments=[],sightView={rooms:[],previews:[]},dungeonDraft=null;
+  const dungeonGeometry=window.RPGDungeon;let dungeon=dungeonGeometry.clean(),sightCache='',roomCache='',rooms=[],sealedSegments=[],sightView={rooms:[],previews:[]},dynamicVisible=null,dungeonDraft=null;
   const fog=new Set(); let fogAll=false;
   // Optional fields only: old scenarios retain their original appearance.
   const fogStyle={tone:0,opacity:100,autoReveal:true};
@@ -283,17 +297,33 @@
   function blockedStep(id,from,to){if(!dungeon.enabled||preparingScene)return false;const a=footprint(id,from),b=footprint(id,to);return a.some((p,i)=>dungeonGeometry.blocked(dungeonPoint(center(p.col,p.row)),dungeonPoint(center(b[i].col,b[i].row)),sealedSegments));}
   function livingPlayer(c){return c.type==='player'&&!c.dead&&Number(c.hpCur)>0&&!(c.conditions||[]).includes('Cego')&&!(c.conditions||[]).includes('Inconsciente');}
   function refreshDungeonSight(){
-    const clip=el('dungeonSightClip'),mask=el('dungeonGmMask'),shade=el('dungeonShade'),backdrop=el('dungeonBackdrop');if(!clip||!mask||!shade||!backdrop)return;
     const b=bounds(),players=combatants.filter(c=>livingPlayer(c)&&positions.has(c.id));
     const topologyKey=JSON.stringify([b.w/settings.size,b.h/settings.size,dungeon.segments.map(s=>[s.id,s.kind,s.a,s.b,s.open])]);
     if(dungeon.enabled&&topologyKey!==roomCache){roomCache=topologyKey;sealedSegments=dungeonGeometry.sealSegments(b.w/settings.size,b.h/settings.size,dungeon.segments);rooms=dungeonGeometry.roomTopology(b.w/settings.size,b.h/settings.size,sealedSegments);}
-    const key=JSON.stringify([dungeon.enabled,dungeon.range,dungeon.segments,settings.size,settings.meters,b,players.map(c=>[c.id,tokenCenter(c.id)])]);
+    const key=JSON.stringify([dungeon.enabled,dungeon.range,dungeon.segments,settings.type,settings.cols,settings.rows,settings.size,settings.meters,b,players.map(c=>[c.id,tokenCenter(c.id)])]);
     if(key===sightCache)return;sightCache=key;
     sightView=dungeon.enabled?dungeonGeometry.roomVisibility(rooms,players.map(c=>dungeonPoint(tokenCenter(c.id))),sealedSegments,dungeon.range/settings.meters,1.5/settings.meters):{rooms:[],previews:[]};
-    const paths=[...sightView.rooms.map(room=>dungeonGeometry.roomPath(room,settings.size)),...sightView.previews.map(poly=>dungeonGeometry.path(poly,settings.size))].filter(Boolean);
-    clip.setAttribute('data-dungeon-active',String(dungeon.enabled));clip.replaceChildren(...paths.map(d=>node('path',{d,'clip-rule':'evenodd'})));
-    set(backdrop,{x:0,y:0,width:b.w,height:b.h});set(shade,{x:0,y:0,width:b.w,height:b.h,visibility:dungeon.enabled?'visible':'hidden'});
-    set(mask,{x:0,y:0,width:b.w,height:b.h});mask.replaceChildren(node('rect',{x:0,y:0,width:b.w,height:b.h,fill:'#fff'}),...paths.map(d=>node('path',{d,fill:'#000','fill-rule':'evenodd'})));
+    dynamicVisible=null;
+    if(dungeon.enabled){
+      dynamicVisible=new Set();
+      // Only inspect rows/cells intersecting the visible room or preview bounds.
+      // Guard against pathological grids rather than freezing the editor.
+      const polygons=[...sightView.rooms.map(r=>r.poly),...sightView.previews];
+      const candidates=new Set();let overflow=false;
+      for(const poly of polygons){if(!poly.length)continue;
+        const xs=poly.map(p=>p.x),ys=poly.map(p=>p.y);
+        const loC=Math.max(0,Math.floor(Math.min(...xs))-1),hiC=Math.min(settings.cols-1,Math.ceil(Math.max(...xs))+1);
+        const scale=settings.type==='hex'?Math.sqrt(3)/1.5:1;
+        const loR=Math.max(0,Math.floor(Math.min(...ys)*scale)-2),hiR=Math.min(settings.rows-1,Math.ceil(Math.max(...ys)*scale)+2);
+        if((hiC-loC+1)*(hiR-loR+1)>200000){overflow=true;break;}
+        for(let row=loR;row<=hiR&&!overflow;row++)for(let col=loC;col<=hiC;col++){candidates.add(col+','+row);if(candidates.size>200000){overflow=true;break;}}
+        if(overflow)break;
+      }
+      if(!overflow)for(const key of candidates){const [col,row]=key.split(',').map(Number);if(dungeonGeometry.visibleIn(sightView,dungeonPoint(center(col,row))))dynamicVisible.add(key);}
+      // With no walls and a player on the map there is no dynamic restriction.
+      if(!dungeon.segments.length&&players.length)dynamicVisible=null;
+    }
+    fogDirty=true;
   }
   function drawDungeonEditor(){const layer=el('dungeonEditor');if(!layer)return;layer.replaceChildren();if(!dungeon.enabled)return;const editing=['wall','door','doorToggle','wallErase','facing'].includes(tool);if(el('dungeonShow').checked||editing){for(const s of dungeon.segments){const a=worldPoint(s.a),b=worldPoint(s.b);layer.append(node('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:s.kind==='wall'?'#f1b95f':s.open?'#64d99c':'#63b9ff','stroke-width':3,'stroke-dasharray':s.open?'6 4':'none','stroke-linecap':'round','vector-effect':'non-scaling-stroke'}));}if(dungeonDraft){const snapped=tool==='door'?dungeonGeometry.snapDoor(dungeon.segments,{a:dungeonDraft.a,b:dungeonDraft.b}):dungeonDraft;const a=worldPoint((snapped||dungeonDraft).a),b=worldPoint((snapped||dungeonDraft).b);layer.append(node('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:tool==='door'?(snapped?'#63b9ff':'#d87878'):'#f1b95f','stroke-width':3,'stroke-dasharray':'5 3','vector-effect':'non-scaling-stroke'}));}}
     if(tool==='doorToggle'){for(const s of dungeon.segments){if(s.kind!=='door'||!doorAvailable(s))continue;const a=worldPoint(s.a),b=worldPoint(s.b);layer.append(node('circle',{cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,r:Math.min(settings.size*.22,8/settings.zoom),fill:'#62df91',stroke:'#123b24','stroke-width':2,'vector-effect':'non-scaling-stroke'}));}}
@@ -319,12 +349,9 @@
     const layer=el('fogLayer'); if(!layer)return;
     const geometry=[settings.type,settings.cols,settings.rows,settings.size].join(':');
     if(fogDirty||geometry!==fogGeometry){
-    const paths=[];
-    if(fogAll){const b=bounds();paths.push('M0 0H'+b.w+'V'+b.h+'H0Z');}
-    for(const key of fog){const [col,row]=key.split(',').map(Number);if(inside(col,row))paths.push(shape(col,row));}
-    const d=paths.join(' ');if(layer.getAttribute('d')!==d)layer.setAttribute('d',d);
+    const d=combinedFogPath(settings,fog,fogAll,dynamicVisible,shape,bounds);if(layer.getAttribute('d')!==d)layer.setAttribute('d',d);
     fogDirty=false;fogGeometry=geometry;}
-    for(const token of el('mapTokens').children){const id=token.getAttribute('data-id');if(id){const own=combatants.some(c=>c.id===id&&livingPlayer(c)),p=tokenCenter(id),inSight=!dungeon.enabled||own||!!p&&dungeonGeometry.visibleIn(sightView,dungeonPoint(p));const hidden=String(!inSight||footprint(id).some(p=>fogAll!==fog.has(cellKey(p))));if(token.getAttribute('data-fog-hidden')!==hidden)token.setAttribute('data-fog-hidden',hidden);}else if(token.localName==='text'){token.setAttribute('data-fog-hidden',String(dungeon.enabled));}}
+    for(const token of el('mapTokens').children){const id=token.getAttribute('data-id');if(id){const own=combatants.some(c=>c.id===id&&livingPlayer(c)),cells=footprint(id),inSight=dynamicVisible===null||own||cells.length>0&&cells.every(p=>dynamicVisible.has(cellKey(p)));const hidden=String(!inSight||cells.some(p=>fogAll!==fog.has(cellKey(p))));if(token.getAttribute('data-fog-hidden')!==hidden)token.setAttribute('data-fog-hidden',hidden);}else if(token.localName==='text'){token.setAttribute('data-fog-hidden',String(dungeon.enabled));}}
   }
   function drawGrid() {
     ensureGridFits();
