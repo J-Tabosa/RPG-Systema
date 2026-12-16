@@ -37,7 +37,7 @@ function polygon(o,facing,r,segments){
  const add=p=>{const d=angleDelta(Math.atan2(p.y-o.y,p.x-o.x),facing);if(Math.abs(d)<=HALF+EPS)for(const e of [-EPS,0,EPS])angles.push(clamp(d+e,-HALF,HALF));};
  for(const s of blockers){add(s.a);add(s.b);for(const p of circleHits(o,r,s))add(p);}
  // At crossing segments, the nearest occluder can change between endpoint rays.
- for(let i=0;i<blockers.length;i++)for(let j=i+1;j<blockers.length;j++){const p=intersect(blockers[i],blockers[j]);if(p&&Math.hypot(p.x-o.x,p.y-o.y)<=r)add(p);}
+ let crossings=0;for(let i=0;i<blockers.length;i++)for(let j=i+1;j<blockers.length;j++){const p=intersect(blockers[i],blockers[j]);if(p&&Math.hypot(p.x-o.x,p.y-o.y)<=r){if(++crossings>2000)return [];add(p);}}
  angles.sort((a,b)=>a-b);
  const poly=[o];let last=-Infinity;
  for(const a of angles){if(a-last<1e-10)continue;last=a;const angle=facing+a,dir={x:Math.cos(angle),y:Math.sin(angle)};let distance=r;for(const s of blockers)distance=rayHit(o,dir,s,distance);poly.push({x:o.x+dir.x*distance,y:o.y+dir.y*distance});}
@@ -57,7 +57,22 @@ function blocked(a,b,segments){
  // Endpoint contact blocks movement as well. Parallel near-touching paths do not.
  return segments.some(s=>closed(s)&&(intersect({a,b},s)!==null||rayHit(a,dir,s,len+EPS*10)<=len+EPS));
 }
+function insertDoor(segments,door,newId,tolerance=.08){
+ const result=[];
+ const d=sub(door.b,door.a),length=Math.hypot(d.x,d.y),unit={x:d.x/length,y:d.y/length};
+ for(const s of segments){
+  if(s.kind!=='wall'){result.push(s);continue;}
+  const v=sub(s.b,s.a),len=Math.hypot(v.x,v.y);
+  if(len<EPS||Math.abs(cross(unit,{x:v.x/len,y:v.y/len}))>.025||Math.abs(cross(unit,sub(s.a,door.a)))>tolerance||Math.abs(cross(unit,sub(s.b,door.a)))>tolerance){result.push(s);continue;}
+  const t0=dot(sub(door.a,s.a),v)/(len*len),t1=dot(sub(door.b,s.a),v)/(len*len),lo=clamp(Math.min(t0,t1),0,1),hi=clamp(Math.max(t0,t1),0,1);
+  if(hi-lo<EPS){result.push(s);continue;}
+  const at=t=>({x:s.a.x+v.x*t,y:s.a.y+v.y*t});
+  if(lo>EPS)result.push({...s,b:at(lo)});
+  if(hi<1-EPS)result.push({...s,id:lo>EPS?newId():s.id,a:at(hi)});
+ }
+ return [...result,door];
+}
 function path(poly,size=1){return poly.length>2?'M'+poly.map(p=>[Number((p.x*size).toFixed(4)),Number((p.y*size).toFixed(4))].join(' ')).join('L')+'Z':'';}
-const api={clean,closed,distanceToSegment,polygon,contains,blocked,path,MAX,angleDelta};
+const api={clean,closed,distanceToSegment,polygon,contains,blocked,path,insertDoor,MAX,angleDelta};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RPGDungeon=api;
 })(typeof window==='undefined'?globalThis:window);
