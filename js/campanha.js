@@ -1049,7 +1049,7 @@ function renderWorkspaceSessao(c) {
       <div class="campaign-editor-paste-hint"><i class="ti ti-clipboard-text"></i> Textos colados são normalizados para manter títulos, listas e ênfases sem trazer fontes ou espaçamentos externos.</div>
 
       <!-- ÁREA DE TEXTO ENRIQUECIDO EXPANDIDA -->
-      <div id="richTextEditor" class="campaign-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Escreva a história desta sessão..." onbeforeinput="sessionBeforeInput(event)" onkeydown="sessionKeydown(event)" oncontextmenu="sessionContext(event)" onclick="sessionLinkClick(event)" onmousemove="sessionMentionHover(event)" oninput="atualizarDadosSessao()" onpaste="tratarColagemEditor(event)" onmouseup="salvarSelecaoEditor()" onkeyup="salvarSelecaoEditor()" onfocus="salvarSelecaoEditor()">
+      <div id="richTextEditor" class="campaign-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Escreva a história desta sessão..." onbeforeinput="sessionBeforeInput(event)" onkeydown="sessionKeydown(event)" oncontextmenu="sessionContext(event)" onclick="sessionLinkClick(event)" oninput="atualizarDadosSessao(event)" oncompositionend="atualizarDadosSessao()" onpaste="tratarColagemEditor(event)" onmouseup="salvarSelecaoEditor()" onkeyup="salvarSelecaoEditor()" onfocus="salvarSelecaoEditor()">
         ${limparHTMLColado(s.texto || "", true)}
       </div>
     </div>`;
@@ -1104,11 +1104,13 @@ function createSessionHistory(initial,limit=60){
 }
 function sessionHistory(editor=getRichTextEditor()){
   if(!editor)return null;
-  if(!sessionHistories.has(editor))sessionHistories.set(editor,createSessionHistory(editor.innerHTML));
+  if(!sessionHistories.has(editor))sessionHistories.set(editor,createSessionHistory(sessionNarrativeHTML(editor)));
   return sessionHistories.get(editor);
 }
 function sessionBeforeInput(e){
-  sessionHistory(e.currentTarget);
+  const editor=e.currentTarget;
+  sessionHistory(editor);
+  if(e.inputType?.startsWith('format'))removeNPCMentionMarks(editor);
   if(e.inputType==='historyUndo'||e.inputType==='historyRedo'){e.preventDefault();sessionUndo(e.inputType==='historyRedo');}
 }
 function sessionKeydown(e){
@@ -1144,22 +1146,95 @@ function npcMentionIndex(npcs){
 let npcMentionRanges=[],npcMentionEditor=null;
 function clearNPCMentions(){
   npcMentionRanges=[];npcMentionEditor=null;
-  if(window.CSS?.highlights)CSS.highlights.delete('rpg-npc-mentions');
 }
-function refreshNPCMentions(){
-  const editor=getRichTextEditor(),c=getCampanhaAtiva();
-  clearNPCMentions();if(!editor||!c||!window.CampaignPeople)return;
-  npcMentionEditor=editor;
-  const matches=npcMentionIndex(window.CampaignPeople.records(c));
+function stripNPCMentionMark(span){
+  span.removeAttribute('data-npc-mention');
+  if(!span.attributes.length)span.replaceWith(...span.childNodes);
+}
+function sessionNarrativeHTML(editor){
+  if(!editor.querySelector('[data-npc-mention]'))return editor.innerHTML;
+  const copy=editor.cloneNode(true);
+  copy.querySelectorAll('[data-npc-mention]').forEach(stripNPCMentionMark);
+  return copy.innerHTML;
+}
+// Record caret positions in text and element boundaries, treating mention spans as transparent.
+function walkNarrativePositions(parent,visit){
+  let position=0;
+  function walk(node){
+    if(node.nodeType===Node.TEXT_NODE){
+      visit(node,position,node.length);
+      position+=node.length;
+      return;
+    }
+    for(let i=0;i<=node.childNodes.length;i++){
+      visit(node,position,0,i);
+      const child=node.childNodes[i];
+      if(!child)break;
+      const boundary=child.nodeType===Node.ELEMENT_NODE&&!(child.hasAttribute('data-npc-mention')&&child.attributes.length===1);
+      if(boundary)position++;
+      walk(child);
+      if(boundary)position++;
+    }
+  }
+  walk(parent);
+}
+function preserveNarrativeSelection(editor,update){
+  const selection=window.getSelection(),saved=selecaoEditorSalva,points=[];
+  function point(node,offset){
+    const result={node,offset,score:-1};
+    points.push(result);
+    return result;
+  }
+  const active=editor.contains(selection?.anchorNode)&&editor.contains(selection.focusNode);
+  const remembered=selecaoPertenceAoEditor(saved,editor);
+  const anchor=active?point(selection.anchorNode,selection.anchorOffset):null;
+  const focus=active?point(selection.focusNode,selection.focusOffset):null;
+  const start=remembered?point(saved.startContainer,saved.startOffset):null;
+  const end=remembered?point(saved.endContainer,saved.endOffset):null;
+  if(points.length)walkNarrativePositions(editor,(node,position,length,index)=>{
+    for(const p of points){
+      if(p.node!==node||(index!==undefined&&p.offset!==index))continue;
+      p.position=position+(index===undefined?p.offset:0);
+      p.atStart=p.offset===0;
+    }
+  });
+  update();
+  if(!points.length)return;
+  walkNarrativePositions(editor,(node,position,length,index)=>{
+    for(const p of points){
+      const offset=p.position-position;
+      if(!(offset>=0&&offset<=length))continue;
+      const text=index===undefined;
+      const score=node===p.node&&(!text||offset===p.offset)?3:text&&(offset===0)===p.atStart?2:text?1:0;
+      if(score>p.score){p.score=score;p.target=node;p.targetOffset=text?offset:index;}
+    }
+  });
+  if(anchor?.target&&focus?.target)selection.setBaseAndExtent(anchor.target,anchor.targetOffset,focus.target,focus.targetOffset);
+  if(start?.target&&end?.target){saved.setStart(start.target,start.targetOffset);saved.setEnd(end.target,end.targetOffset);}
+}
+function removeNPCMentionMarks(editor){
+  if(!editor)return;
+  const marks=editor.querySelectorAll('[data-npc-mention]');
+  if(marks.length)preserveNarrativeSelection(editor,()=>{marks.forEach(stripNPCMentionMark);editor.normalize();});
+}
+function findNPCMentions(editor,matches){
+  const mentions=[],pieces=new Map();
   const blocks='P,DIV,H1,H2,H3,H4,H5,H6,LI,TD,TH,BLOCKQUOTE,PRE,UL,OL,TABLE,TR,TBODY,THEAD'.split(',');
   let run=[],value='';
   function flush(){
     if(!run.length)return;
     for(const m of matches(value)){
-      const a=run.find(v=>m.start>=v.start&&m.start<v.end),b=run.find(v=>m.end>v.start&&m.end<=v.end);
-      if(!a||!b)continue;
-      const range=document.createRange();range.setStart(a.node,m.start-a.start);range.setEnd(b.node,m.end-b.start);
-      npcMentionRanges.push({range,ref:'npc:'+m.id});
+      const ref='npc:'+m.id,range=document.createRange();
+      let i=run.findIndex(v=>m.start<v.end);
+      range.setStart(run[i].node,m.start-run[i].start);
+      for(;i<run.length&&run[i].start<m.end;i++){
+        const {node,start,end}=run[i];
+        const piece={start:Math.max(m.start,start)-start,end:Math.min(m.end,end)-start,ref};
+        if(!pieces.has(node))pieces.set(node,[]);
+        pieces.get(node).push(piece);
+        range.setEnd(node,piece.end);
+      }
+      mentions.push({range,ref});
     }
     run=[];value='';
   }
@@ -1170,7 +1245,37 @@ function refreshNPCMentions(){
     const block=blocks.includes(node.tagName);if(block)flush();for(const child of node.childNodes)walk(child);if(block)flush();
   }
   for(const child of editor.childNodes)walk(child);flush();
-  if(window.CSS?.highlights&&typeof Highlight==='function'){const highlight=new Highlight();for(const m of npcMentionRanges)highlight.add(m.range);CSS.highlights.set('rpg-npc-mentions',highlight);}
+  return {mentions,pieces};
+}
+function refreshNPCMentions(){
+  const editor=getRichTextEditor(),c=getCampanhaAtiva();
+  clearNPCMentions();if(!editor||!c||!window.CampaignPeople)return;
+  const matches=npcMentionIndex(window.CampaignPeople.records(c));
+  let {mentions,pieces}=findNPCMentions(editor,matches);
+  const stale=[...editor.querySelectorAll('[data-npc-mention]')].filter(span=>{
+    const node=span.firstChild,parts=pieces.get(node);
+    if(span.childNodes.length!==1||parts?.length!==1)return true;
+    const [part]=parts;
+    if(part.start!==0||part.end!==node.length||part.ref!==span.dataset.npcMention)return true;
+    pieces.delete(node);
+    return false;
+  });
+  if(stale.length||pieces.size){
+    preserveNarrativeSelection(editor,()=>{
+      stale.forEach(stripNPCMentionMark);
+      for(const [node,parts] of pieces){
+        for(const part of parts.reverse()){
+          if(part.end<node.length)node.splitText(part.end);
+          const text=part.start?node.splitText(part.start):node;
+          const span=document.createElement('span');span.dataset.npcMention=part.ref;
+          text.before(span);span.append(text);
+        }
+      }
+      editor.normalize();
+    });
+    ({mentions}=findNPCMentions(editor,matches));
+  }
+  npcMentionEditor=editor;npcMentionRanges=mentions;
 }
 function mentionAtEvent(e){
   if(!npcMentionEditor?.isConnected||!npcMentionEditor.contains(e.target))return null;
@@ -1180,10 +1285,6 @@ function mentionAtEvent(e){
     for(const rect of m.range.getClientRects())if(e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom)return m;
   }
   return null;
-}
-function sessionMentionHover(e){
-  const editor=getRichTextEditor();if(!editor)return;
-  editor.classList.toggle('npc-mention-hover',!!mentionAtEvent(e));
 }
 function openSessionReference(ref){
   if(!validSessionRef(ref))return;
@@ -1281,6 +1382,7 @@ function restaurarSelecaoEditor() {
 
 function execCmd(command, value = null) {
   restaurarSelecaoEditor();
+  removeNPCMentionMarks(getRichTextEditor());
   document.execCommand("styleWithCSS", false, true);
   const aplicado = document.execCommand(command, false, value);
   salvarSelecaoEditor();
@@ -1347,6 +1449,7 @@ function aplicarCorTexto(color) {
 
 function aplicarDestaqueTexto(color) {
   restaurarSelecaoEditor();
+  removeNPCMentionMarks(getRichTextEditor());
   document.execCommand("styleWithCSS", false, true);
   if (!document.execCommand("hiliteColor", false, color)) {
     document.execCommand("backColor", false, color);
@@ -1363,6 +1466,7 @@ function aplicarEstiloInline(cssProperty, value) {
     return;
   }
 
+  removeNPCMentionMarks(editor);
   const marcador = `rpg-editor-${Date.now()}`;
   sessionFormatTransaction=true;
   try {
@@ -1443,6 +1547,7 @@ function limparHTMLColado(html, preserveStyles=false) {
       if (limpo) fragmento.appendChild(limpo);
     });
     if (!tagsPermitidas.has(node.tagName)) return fragmento;
+    if(node.hasAttribute('data-npc-mention')&&(!preserveStyles||node.attributes.length===1))return fragmento;
     const tag = node.tagName === "DIV" ? "p" : node.tagName.toLowerCase();
     const elemento = document.createElement(tag);
     if(preserveStyles){for(const prop of ['color','backgroundColor','fontSize','fontWeight','fontStyle','textDecoration','textAlign','letterSpacing','lineHeight','fontFamily']){const value=node.style?.[prop];if(value&&!/url\s*\(|[<>]/i.test(value))elemento.style[prop]=value;}}
@@ -1500,8 +1605,8 @@ function tratarColagemEditor(event) {
   toast("Texto colado com a formatação normalizada.");
 }
 
-function atualizarDadosSessao() {
-  if(sessionFormatTransaction)return;
+function atualizarDadosSessao(event) {
+  if(sessionFormatTransaction||event?.isComposing)return;
   const c = campanhas.find((x) => x.id === campanhaAtivaId);
   if (!c) return;
   const s = c.sessoes.find((x) => x.id === sessaoAtivaId);
@@ -1510,8 +1615,9 @@ function atualizarDadosSessao() {
   s.titulo = document.getElementById("sTituloInput").value;
   s.subtitulo = document.getElementById("sSubtituloInput").value;
   const editor=getRichTextEditor();
-  sessionHistory(editor).record(editor.innerHTML);
-  s.texto = editor.innerHTML;
+  const text=sessionNarrativeHTML(editor);
+  sessionHistory(editor).record(text);
+  s.texto = text;
   refreshNPCMentions();
 
   saveCampanhas();

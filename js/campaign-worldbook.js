@@ -36,7 +36,7 @@ function monsterFolders(fichas,folders,query=''){
 }
 function atlasKey(id){return 'campaign-atlas:'+id;}
 if(typeof module!=='undefined'&&module.exports){module.exports={normalize,collectBestiary,atlasKey,monsterFolders};return;}
-let portraitObserver=null,disposeAtlas=null,disposePeople=null,disposeQuests=null;
+let portraitObserver=null,disposeAtlas=null,peopleView=null,disposeQuests=null;
 let current=null,active='sessoes',host=null,workspace=null,content=null,nav=null,version=0,query='',filter='Todos';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function button(label,fn,icon,cls='btn sm'){const b=el('button',cls);b.type='button';if(icon){const i=el('i','ti '+icon);i.setAttribute('aria-hidden','true');b.append(i,document.createTextNode(' '));}b.append(document.createTextNode(label));b.addEventListener('click',fn);return b;}
@@ -47,21 +47,27 @@ function persist(next){
 }
 function change(key,items){return persist({...normalize(current),[key]:items});}
 function records(key){return normalize(current)[key];}
-function reset(){disposeQuests?.();disposeQuests=null;disposePeople?.();disposePeople=null;disposeAtlas?.();disposeAtlas=null;portraitObserver?.disconnect();portraitObserver=null;current=null;active='sessoes';query='';filter='Todos';version++;}
+function reset(){disposeQuests?.();disposeQuests=null;peopleView?.dispose();peopleView=null;disposeAtlas?.();disposeAtlas=null;portraitObserver?.disconnect();portraitObserver=null;current=null;active='sessoes';query='';filter='Todos';version++;}
+function selectTab(key){active=key;query='';filter='Todos';render();}
+function editNPC(c,id){
+ if(current!==c||!host?.isConnected)return;
+ if(active!=='npcs')selectTab('npcs');
+ peopleView?.editNPC(id);
+}
 function mount(c){
  if(current?.id!==c.id){active='sessoes';query='';filter='Todos';}
  current=c;host=document.getElementById('campaignWorldbook');workspace=document.getElementById('campaignSessionWorkspace');
  if(!host||!workspace)return;
  nav=el('nav','worldbook-nav');nav.setAttribute('aria-label','Ferramentas da campanha');
  for(const [key,label,icon] of [['sessoes','Sessões','ti-folders'],['resumo','Resumo','ti-file-description'],...Object.entries(schema).map(([k,v])=>[k,v.label,v.icon])]){
-   const b=button(label,()=>{active=key;query='';filter='Todos';render();},icon,'worldbook-tab');b.dataset.worldTab=key;nav.append(b);
+   const b=button(label,()=>selectTab(key),icon,'worldbook-tab');b.dataset.worldTab=key;nav.append(b);
  }
  content=el('section','worldbook-content');content.setAttribute('aria-label','Conteúdo da campanha');
  host.replaceChildren(nav,content);render();
 }
 function render(){
  if(!current||!host?.isConnected)return;
- disposeQuests?.();disposeQuests=null;disposePeople?.();disposePeople=null;disposeAtlas?.();disposeAtlas=null;
+ disposeQuests?.();disposeQuests=null;peopleView?.dispose();peopleView=null;disposeAtlas?.();disposeAtlas=null;
  portraitObserver?.disconnect();portraitObserver=null;
  const ticket=++version;workspace.hidden=active!=='sessoes';content.hidden=active==='sessoes';
  for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.worldTab===active));
@@ -69,7 +75,7 @@ function render(){
  content.replaceChildren();
  if(active==='sessoes')return;
  if(active==='atlas'){disposeAtlas=root.CampaignAtlas.mount(content,current,persist);return;}
- if(active==='npcs'){disposePeople=root.CampaignPeople.mount(content,current,persist);return;}
+ if(active==='npcs'){peopleView=root.CampaignPeople.mount(content,current,persist);return;}
  if(active==='quests'){disposeQuests=root.CampaignQuests.mount(content,current,persist);return;}
  if(active==='resumo'){
    content.append(el('h3','','Descrição e resumo da campanha'));
@@ -186,5 +192,5 @@ async function writeAtlas(id,image){
  const db=await openImagesDB();
  try{await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||Error('Falha ao salvar mapa.'));const store=tx.objectStore(STORE_NAME);if(image)store.put({id:atlasKey(id),image});else store.delete(atlasKey(id));});}finally{db.close();}
 }
-root.CampaignWorldbook={mount,reset,atlasKey,writeAtlas};
+root.CampaignWorldbook={mount,reset,atlasKey,writeAtlas,editNPC};
 })(typeof window==='undefined'?globalThis:window);

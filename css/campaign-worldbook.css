@@ -222,8 +222,32 @@
 .npc-shop-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px;border:1px solid var(--border);border-radius:5px}
 .npc-shop-line div{display:grid;gap:3px;overflow-wrap:anywhere}
 .npc-shop-price{color:var(--gold2);overflow-wrap:anywhere;max-width:130px}
-.npc-shop-edit-row{display:grid;gap:6px;border:1px solid var(--border);border-radius:5px;padding:8px}
 .people-dialog .worldbook-detail{white-space:pre-wrap;overflow-wrap:anywhere}
+.npc-profile-dialog,.npc-editor-dialog{width:min(820px,94vw)}
+.people-icon-button{display:inline-grid;place-items:center;min-width:36px;min-height:36px;padding:5px;font-size:16px}
+.npc-profile-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.npc-profile-head h3{margin:0;overflow-wrap:anywhere}
+.npc-profile-sheet{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px;padding:14px;border:1px solid var(--border);border-radius:6px;background:var(--card)}
+.npc-profile-sheet .npc-profile-portrait{width:92px;height:92px;border-radius:50%}
+.npc-profile-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.npc-profile-field{min-width:0;display:grid;gap:3px;align-content:start}
+.npc-profile-field dt{font:600 10px 'Cinzel',serif;color:var(--muted);letter-spacing:.04em}
+.npc-profile-field dd{min-height:33px;padding:5px 8px;background:var(--surface);border:1px solid var(--border);border-radius:4px;overflow-wrap:anywhere}
+.npc-profile-notes,.npc-profile-shop{display:grid;gap:8px;margin-top:14px}
+.npc-profile-dialog>.worldbook-actions{justify-content:flex-end;margin-top:14px}
+.npc-shop-table-scroll{overflow-x:auto;border:1px solid var(--border);border-radius:5px}
+.npc-shop-table{width:100%;min-width:520px;border-collapse:collapse;text-align:left;font-size:14px}
+.npc-shop-table th,.npc-shop-table td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:middle;overflow-wrap:anywhere}
+.npc-shop-table thead{background:var(--card);color:var(--muted)}
+.npc-shop-table tbody th{width:32%}
+.npc-shop-table tbody tr:last-child>*{border-bottom:0}
+.npc-shop-table .worldbook-actions{flex-wrap:nowrap;gap:4px}
+.npc-shop-table-detail{margin:0;font-weight:400;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.npc-shop-editor .worldbook-form>.btn{justify-self:start}
+.npc-shop-item-form{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+.npc-shop-item-form>label:first-child,.npc-shop-item-form>label:has(textarea),.npc-shop-item-form>.worldbook-actions{grid-column:1/-1}
+@media(max-width:650px){.npc-profile-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.npc-profile-sheet .npc-profile-portrait{width:72px;height:72px}}
+@media(max-width:390px){.npc-profile-sheet{gap:8px;padding:8px}.npc-profile-sheet .npc-profile-portrait{width:48px;height:48px}.npc-profile-fields{gap:6px}.npc-shop-item-form{grid-template-columns:minmax(0,1fr)}}
 
 .npc-shop-line .npc-shop-purchase{display:flex;align-items:center;gap:8px}
 .npc-shop-purchase .btn{width:32px;height:32px;padding:0;font-size:20px;flex:none}
