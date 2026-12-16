@@ -6,6 +6,10 @@
     const body=document.body;
     if(!body||document.getElementById('rpgAmbientMist'))return;
     const viewer=body.classList.contains('rpg-atmosphere-viewer');
+    const lowMemory=Number(navigator.deviceMemory)>0&&navigator.deviceMemory<=4;
+    const lowCpu=Number(navigator.hardwareConcurrency)>0&&navigator.hardwareConcurrency<=4;
+    body.classList.toggle('rpg-mist-lite',viewer||body.classList.contains('advanced-tracker')||lowMemory||lowCpu);
+
     const mist=document.createElement('div');
     mist.id='rpgAmbientMist';mist.className='rpg-ambient-mist';mist.setAttribute('aria-hidden','true');
     body.prepend(mist);
