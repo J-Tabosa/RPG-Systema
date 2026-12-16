@@ -9,7 +9,7 @@ const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 function conflict(path){const e=Error('Conflito no campo '+path+'. A alteração não foi gravada; confira o valor atual e tente novamente.');e.name='RPGConflict';return e;}
 function changedResource(base,next,path){
  if(equal(base,next))return false;
- if(/(?:\.used|\.usesSpent|\.ouro|\.prata|\.bronze|\.qty|\.quantidade)(?:$|[.\[])/.test(path))return true;
+ if(/(?:\.used|\.usesSpent|\.ouro|\.prata|\.bronze|\.platina|\.qty|\.quantidade)(?:$|[.\[])/.test(path))return true;
  if(Array.isArray(next)){const previous=Array.isArray(base)?base:[];return next.some((v,i)=>{const key=obj(v)&&['id','level','catalogId'].find(k=>v[k]!==undefined);return changedResource(key?previous.find(x=>obj(x)&&x[key]===v[key]):previous[i],v,path+'['+i+']');});}
  if(obj(next))return Object.keys(next).some(k=>changedResource(base?.[k],next[k],path+'.'+k));
  return false;

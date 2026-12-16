@@ -24,7 +24,7 @@
 
 .currency-grid{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:8px;
 }
 
@@ -46,6 +46,7 @@
 .currency-card.bronze{--coin-color:#b87333}
 .currency-card.prata{--coin-color:#aeb7c2}
 .currency-card.ouro{--coin-color:#d4a843}
+.currency-card.platina{--coin-color:#a0c8d1}
 
 .currency-icon{
   width:30px;

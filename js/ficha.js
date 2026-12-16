@@ -498,7 +498,7 @@ function newFichaObj(name = "Novo Personagem", presetId = "default") {
     attrs: JSON.parse(JSON.stringify(DEF_ATTRS)),
     skills: JSON.parse(JSON.stringify(DEF_SKILLS)),
     combat: JSON.parse(JSON.stringify(DEF_COMBAT)),
-    moedas: { bronze: 0, prata: 0, ouro: 0 },
+    moedas: { bronze: 0, prata: 0, ouro: 0, platina:0 },
     spellSlots: JSON.parse(JSON.stringify(DEF_SLOTS)),
     spells: [],
     habilidades: [],
@@ -754,6 +754,11 @@ async function renderEditor() {
             <span class="currency-icon"><i class="ti ti-coin"></i></span>
             <span class="currency-copy"><small>Ouro</small><strong>PO</strong></span>
             <input type="number" min="0" step="1" value="${Math.max(0, Number(f.moedas?.ouro) || 0)}" onchange="setCurrency('ouro',this.value)">
+          </label>
+          <label class="currency-card platina">
+            <span class="currency-icon"><i class="ti ti-coin"></i></span>
+            <span class="currency-copy"><small>Platina</small><strong>PL</strong></span>
+            <input type="number" min="0" step="1" value="${Math.max(0, Number(f.moedas?.platina) || 0)}" onchange="setCurrency('platina',this.value)">
           </label>
         </div>
       </div>
@@ -1275,11 +1280,11 @@ function setCombat(id, v) {
   });
 }
 function setCurrency(tipo, valor) {
-  const permitidas = ["bronze", "prata", "ouro"];
+  const permitidas = ["bronze", "prata", "ouro", "platina"];
   if (!permitidas.includes(tipo)) return;
   const numero = Math.max(0, parseInt(valor) || 0);
   upd((f) => {
-    if (!f.moedas) f.moedas = { bronze: 0, prata: 0, ouro: 0 };
+    if (!f.moedas) f.moedas = { bronze: 0, prata: 0, ouro: 0, platina:0 };
     f.moedas[tipo] = numero;
   });
 }
