@@ -35,8 +35,8 @@ async function writeImage(c,id,src){return root.CampaignWorldbook.writeAtlas(c+'
 function mount(host,c,persist){
  let g=graphFor(c),camera={x:0,y:0,z:1},selected=null,linkFrom=null,linkMode=false,gesture=null,frame=0,space=false;
  const pointers=new Map(),nodeEls=new Map(),edgeEls=new Map();
- const alive=()=>host.isConnected&&getCampanhaAtiva()===c;
- function commit(next){if(!alive())return false;const ok=persist({...c.worldbook,atlasNodes:next.nodes,atlasLinks:next.links});if(ok)g=next;return ok;}
+ const alive=()=>shell.isConnected&&getCampanhaAtiva()===c;
+ function commit(next){if(!alive())return false;const ok=persist({...c.worldbook,atlasNodes:next.nodes,atlasLinks:next.links});if(ok)g=graphFor(c);return ok;}
  const head=el('div','worldbook-head'),titles=el('div');titles.append(el('h3','','Atlas Mundial'),el('p','worldbook-muted','Mapa mental geográfico · conecte cidades, áreas e regiões.'));head.append(titles);
  const bar=el('div','atlas-toolbar'),stage=el('div','atlas-stage'),world=el('div','atlas-world'),edges=svg('svg',{class:'atlas-edges','aria-hidden':'true',width:1,height:1}),nodesLayer=el('div','atlas-nodes');
  stage.tabIndex=0;stage.setAttribute('aria-label','Mapa mental da campanha');world.append(edges,nodesLayer);stage.append(world);
@@ -68,11 +68,16 @@ function mount(host,c,persist){
    drawEdges();refreshSelection();
  }
  function choose(id){selected=id;if(linkMode){if(!linkFrom){linkFrom=id;refreshSelection();return;}if(linkFrom===id){linkFrom=null;refreshSelection();return;}const from=linkFrom;linkFrom=null;linkMode=false;refreshSelection();editLink(null,from,id);}else{refreshSelection();editNode(g.nodes.find(n=>n.id===id));}}
+ function newPosition(){
+   const p=center();if(!g.nodes.some(n=>Math.abs(n.x-p.x)<W+30&&Math.abs(n.y-p.y)<H+30))return p;
+   for(let ring=1;ring<100;ring++)for(const dir of ['L','S','O','N','NE','SE','SO','NO']){const q=offset(p,dir,ring*320);if(!g.nodes.some(n=>Math.abs(n.x-q.x)<W+30&&Math.abs(n.y-q.y)<H+30))return q;}
+   return offset(p,'L',g.nodes.length*320);
+ }
  function editNode(n){
    const d=modal(n?'Editar local':'Novo local'),form=el('form','worldbook-form'),name=field(form,'Nome','input',[],n?.nome||''),type=field(form,'Tipo','select',types,n?.tipo||'Cidade'),region=field(form,'Região / território','input',[],n?.regiao||''),notes=field(form,'Descrição','textarea',[],n?.notas||''),file=field(form,'Imagem opcional','file');name.required=true;
    const remove=el('input');remove.type='checkbox';const removeLabel=el('label','atlas-check');removeLabel.append(remove,document.createTextNode(' Remover imagem existente'));if(n)form.append(removeLabel);
    const actions=el('div','worldbook-actions'),save=el('button','btn primary','Salvar');save.type='submit';if(n)actions.append(btn('Excluir local',async()=>{if(!confirm('Excluir este local e suas conexões?'))return;if(commit(removeNode(g,n.id))){d.close();draw();try{await writeImage(c.id,n.id,null);}catch(_){toast('Local removido; não foi possível limpar sua imagem.');}}},'btn sm danger'));actions.append(btn('Cancelar',()=>d.close()),save);form.append(actions);
-   form.addEventListener('submit',async e=>{e.preventDefault();if(!name.value.trim()||!alive())return;save.disabled=true;const id=n?.id||uid();let old,changed=false;try{if(file.files[0]||remove.checked){old=await loadImageFromDB(imageKey(c.id,id));const src=file.files[0]?await readPicture(file.files[0]):null;if(!alive())return;await writeImage(c.id,id,src);changed=true;}const p=n||center();const next={...n,id,nome:name.value.trim(),tipo:type.value,regiao:region.value.trim(),notas:notes.value.trim(),x:p.x,y:p.y};if(!commit({...g,nodes:n?g.nodes.map(v=>v.id===id?next:v):[...g.nodes,next]})){if(changed)await writeImage(c.id,id,old||null);return;}d.close();selected=id;draw();}catch(err){toast(err.message||'Não foi possível salvar o local.');}finally{save.disabled=false;}});
+   form.addEventListener('submit',async e=>{e.preventDefault();if(!name.value.trim()||!alive())return;save.disabled=true;const id=n?.id||uid();let old,changed=false;try{if(file.files[0]||remove.checked){old=await loadImageFromDB(imageKey(c.id,id));const src=file.files[0]?await readPicture(file.files[0]):null;if(!alive())return;await writeImage(c.id,id,src);changed=true;}const p=n||newPosition();const next={...n,id,nome:name.value.trim(),tipo:type.value,regiao:region.value.trim(),notas:notes.value.trim(),x:p.x,y:p.y};if(!commit({...g,nodes:n?g.nodes.map(v=>v.id===id?next:v):[...g.nodes,next]})){if(changed)await writeImage(c.id,id,old||null);return;}d.close();selected=id;draw();if(!n){const rect=stage.getBoundingClientRect();const px=next.x*camera.z+camera.x,py=next.y*camera.z+camera.y;if(px<100||px>rect.width-100||py<90||py>rect.height-90)fitAll();}}catch(err){toast(err.message||'Não foi possível salvar o local.');}finally{save.disabled=false;}});
    d.append(form);d.showModal();
  }
  function editLink(l=null,from=null,to=null){
