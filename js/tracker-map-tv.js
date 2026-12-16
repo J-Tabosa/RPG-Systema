@@ -116,12 +116,12 @@
     old?.remove();defs.querySelectorAll('[id^="rpgFogDungeon"]').forEach(n=>n.remove());
     const make=(tag,attrs)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
     const blur=make('filter',{id:'rpgFogDungeonEdge',x:'-25%',y:'-25%',width:'150%',height:'150%'});
-    blur.append(make('feGaussianBlur',{stdDeviation:'9'}));defs.append(blur);
+    blur.append(make('feTurbulence',{type:'fractalNoise',baseFrequency:'.022 .031',numOctaves:2,seed:13,result:'noise'}),make('feDisplacementMap',{in:'SourceGraphic',in2:'noise',scale:20,xChannelSelector:'R',yChannelSelector:'G'}),make('feGaussianBlur',{stdDeviation:'9'}));defs.append(blur);
     const cloud=make('filter',{id:'rpgFogDungeonCloud',x:'0%',y:'0%',width:'100%',height:'100%','color-interpolation-filters':'sRGB'});
     cloud.append(make('feTurbulence',{type:'fractalNoise',baseFrequency:'.016 .022',numOctaves:3,seed:17,result:'noise'}),make('feColorMatrix',{in:'noise',type:'matrix',values:'0 0 0 0 .18  0 0 0 0 .19  0 0 0 0 .21  1.6 0 0 0 -.55'}));defs.append(cloud);
     const decor=make('g',{id:'rpgFogDungeon','data-cache':key,'pointer-events':'none'});
     // Blurring a dark stroke only darkens pixels; it never uncovers secret map art.
-    if(paths.length)decor.append(make('path',{d:paths.join(' '),fill:'none',stroke:'#08090b','stroke-width':30,'stroke-linejoin':'round',filter:'url(#rpgFogDungeonEdge)',opacity:'.92'}));
+    if(paths.length){const fringe=make('g',{filter:'url(#rpgFogDungeonEdge)',opacity:'.96'}),masked=make('g',{mask:'url(#dungeonGmMask)'});masked.append(make('rect',{x:0,y:0,width,height,fill:'#08090b'}));fringe.append(masked);decor.append(fringe);}
     const hidden=make('g',{mask:'url(#dungeonGmMask)'});
     hidden.append(make('rect',{x:0,y:0,width,height,fill:'#15171b',filter:'url(#rpgFogDungeonCloud)',opacity:'.85'}));decor.append(hidden);
     shade.after(decor);
