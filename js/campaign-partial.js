@@ -32,7 +32,7 @@ function plan(campaign,sheets,folders,pack,{mode='new',targetId='',sanitize=s=>s
  const c=clone(campaign),all=clone(sheets),fs=clone(folders),w=c.worldbook={...(c.worldbook||{})};
  c.sessoes=arr(c.sessoes);for(const k of ['npcs','quests','eventos','bestiario'])w[k]=arr(w[k]);
  const counts={chapters:0,sections:0,newSheets:0,reusedSheets:0,newNPCs:0,reusedNPCs:0,quests:0,events:0};
- const sheetMap=new Map(),npcMap=new Map(),questMap=new Map(),linkedSheets=new Map();
+ const sheetMap=new Map(),npcMap=new Map(),questMap=new Map(),eventMap=new Map(),linkedSheets=new Map(),addedTasks=[];
  for(const n of arr(pack.npcs)){const old=findExisting(w.npcs,n,'NPC',v=>v.nome,groupType);if(old?.fichaId&&n.fichaId&&all.some(f=>f.id===old.fichaId)){if(linkedSheets.has(n.fichaId)&&linkedSheets.get(n.fichaId)!==old.fichaId)fail('Uma ficha foi vinculada a NPCs diferentes.');linkedSheets.set(n.fichaId,old.fichaId);}}
  for(const f of arr(pack.fichas)){
   const linked=linkedSheets.get(f.id);const old=linked?all.find(v=>v.id===linked):findExisting(all,f,'ficha',v=>v.name||v.nome,sheetType);if(old&&sheetType(old)!==sheetType(f))fail('Ficha vinculada possui tipo incompatível: '+f.name);
@@ -62,13 +62,14 @@ function plan(campaign,sheets,folders,pack,{mode='new',targetId='',sanitize=s=>s
   for(const item of arr(pack[key])){
    const old=findExisting(w[key],item,key==='quests'?'quest':'evento',v=>v.nome,()=>key);
    const links=refs(item.monstrosVinculados);
-   if(old){old.monstrosVinculados=unique([...arr(old.monstrosVinculados),...links]);if(key==='quests')questMap.set(item.id,old.id);continue;}
+   if(old){old.monstrosVinculados=unique([...arr(old.monstrosVinculados),...links]);(key==='quests'?questMap:eventMap).set(item.id,old.id);continue;}
    const n={...clone(item),status:item.status||'Disponível',monstrosVinculados:links};
    if(key==='quests'){n.tipo=n.tipo||'Secundária';questMap.set(item.id,n.id);}
-   w[key].push(n);added.push(n);counts[key==='quests'?'quests':'events']++;
+   w[key].push(n);added.push(n);addedTasks.push([key,n]);(key==='quests'?questMap:eventMap).set(item.id,n.id);counts[key==='quests'?'quests':'events']++;
   }
   if(key==='quests')for(const q of added){if(q.parentId){q.parentId=questMap.get(q.parentId)||q.parentId;const parent=w.quests.find(v=>v.id===q.parentId);if(q.parentId===q.id||!parent||!(q.tipo==='Secundária'?parent.tipo==='Principal':q.tipo==='Subquest'&&['Principal','Secundária','Pessoal'].includes(parent.tipo)))fail('Quest superior inválida: '+q.parentId);}}
  }
+ for(const [key,n] of addedTasks){if(n.npcId)n.npcId=npcId(n.npcId);if(Array.isArray(n.dependencias))n.dependencias=n.dependencias.map(d=>({...d,id:(d.tipo==='quests'?questMap:eventMap).get(d.id)||d.id}));if(n.dependencias?.some(d=>!['quests','eventos'].includes(d.tipo)||!w[d.tipo].some(v=>v.id===d.id)))fail('Dependência ausente na importação: '+n.nome);}
  function narrative(text){return sanitize(text).replace(/data-rpg-ref="(npc|sheet):([A-Za-z0-9_-]{1,160})"/g,(_,kind,id)=>'data-rpg-ref="'+kind+':'+(kind==='npc'?npcId(id):sheetId(id))+'"');}
  const ss=arr(pack.sessoes);
  if(mode==='new'){
