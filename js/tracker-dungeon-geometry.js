@@ -59,6 +59,15 @@ function blocked(a,b,segments){
 }
 function insertDoor(segments,door,newId,tolerance=.08){
  const result=[];
+ // Align a roughly collinear doorway exactly to the wall, eliminating tiny light leaks.
+ const raw=sub(door.b,door.a),rawLen=Math.hypot(raw.x,raw.y);
+ if(rawLen<EPS)return segments;
+ for(const wall of segments){
+  if(wall.kind!=='wall')continue;const v=sub(wall.b,wall.a),len=Math.hypot(v.x,v.y);if(len<EPS)continue;
+  const axis={x:v.x/len,y:v.y/len},a=sub(door.a,wall.a),b=sub(door.b,wall.a),t0=dot(a,axis),t1=dot(b,axis);
+  if(Math.abs(cross(raw,axis))/rawLen>.025||Math.abs(cross(a,axis))>tolerance||Math.abs(cross(b,axis))>tolerance||Math.max(t0,t1)<0||Math.min(t0,t1)>len)continue;
+  door={...door,a:{x:wall.a.x+axis.x*t0,y:wall.a.y+axis.y*t0},b:{x:wall.a.x+axis.x*t1,y:wall.a.y+axis.y*t1}};break;
+ }
  const d=sub(door.b,door.a),length=Math.hypot(d.x,d.y),unit={x:d.x/length,y:d.y/length};
  for(const s of segments){
   if(s.kind!=='wall'){result.push(s);continue;}
