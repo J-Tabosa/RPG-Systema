@@ -267,7 +267,7 @@ function applyFichaColors() {
     const p = ACCENT_PRESETS[c.accentIdx];
     gold = p.gold; gold2 = p.gold2; accent = p.accent;
   } else {
-    gold = "#c8a86b"; gold2 = "#e8c98a"; accent = "#d4a843";
+    gold = dark ? "#c9c9c9" : "#505050"; gold2 = dark ? "#f0f0f0" : "#252525"; accent = dark ? "#bcbcbc" : "#555555";
   }
 
   let bg, surface, card, card2, border;
