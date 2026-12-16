@@ -6,7 +6,7 @@ Abra a campanha desejada e clique em **Importar** junto de Sessões / Pastas. Es
 - Acrescentar seção: concatena HTML sanitizado ao capítulo escolhido.
 - Substituir texto: substitui apenas título/subtítulo/texto (quando aplicável), preservando ID, cenários e vínculos.
 - Apenas registros: adiciona NPCs, fichas, quests e eventos sem alterar capítulos.
-- IDs existentes são reaproveitados se tipo e nome coincidirem. Caso contrário, a procura por nome normalizado e tipo precisa ser única. Dados existentes (inventário, PV, estoque, progresso de quest) não são substituídos.
+- IDs existentes são reaproveitados se o tipo coincidir, preservando inclusive o nome atual do registro. Caso contrário, a procura por nome normalizado e tipo precisa ser única. Dados existentes (inventário, PV, estoque, progresso de quest) não são substituídos.
 - Uma ameaça nova exige ficha completa em `fichas`. NPCs sem estatísticas podem ser cadastrados sem ficha. Referências ausentes são rejeitadas antes de gravar.
 - HTML aceita parágrafos, títulos, tabelas, ênfase, cores em estilo inline e `data-rpg-ref="npc:ID"` / `data-rpg-ref="sheet:ID"`. O editor também identifica automaticamente nomes de NPCs cadastrados.
 - Imagens, mapas e estados de cenários continuam no backup completo. A importação parcial não altera esses recursos.
