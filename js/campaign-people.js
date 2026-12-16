@@ -49,18 +49,18 @@ async function readPhoto(file){
  const data=canvas.toDataURL('image/webp',.82);if(!RPGSecurity.image(data))throw Error('Imagem inválida.');return data;
 }
 function mount(host,c,persist){
- const open=new Set();let query='',list=records(c),observer=null,disposed=false;
+ const open=new Set(['ungrouped']);let query='',list=records(c),observer=null,disposed=false;
  const alive=()=>!disposed&&host.isConnected&&getCampanhaAtiva()===c;
  const sheets=()=>getFichasGerais().filter(f=>f&&typeof f.id==='string');
  const sheetName=f=>f?.name||f?.nome||'Ficha sem nome';
  const locations=()=>root.CampaignAtlas.graphFor(c).nodes;
- const locName=r=>locations().find(n=>n.id===r.localId)?.nome||r.local||'Não definida';
- const groupName=r=>list.find(g=>isGroup(g)&&g.id===r.groupId)?.nome||r.grupo||'Sem grupo';
+ const locName=r=>locations().find(n=>n.id===r.localId)?.nome||r.local||(r.localId?'Localização indisponível':'Não definida');
+ const groupName=r=>list.find(g=>isGroup(g)&&g.id===r.groupId)?.nome||r.grupo||(r.groupId?'Grupo indisponível':'Sem grupo');
  const leaderName=r=>r.leaderType==='sheet'?(sheets().find(f=>f.id===r.leaderId)?sheetName(sheets().find(f=>f.id===r.leaderId)):'Ficha indisponível'):r.leaderId?(list.find(n=>n.id===r.leaderId)?.nome||'NPC indisponível'):'Não definido';
  function commit(next){if(!alive())return false;const ok=persist({...c.worldbook,npcs:next});if(ok)list=records(c);return ok;}
  function photo(r,cls='people-thumb'){
    const box=el('div',cls);box.append(el('i','ti '+(isGroup(r)?'ti-flag':'ti-user')));
-   const load=async()=>{let src=await loadImageFromDB(photoKey(c.id,r.id));if(!RPGSecurity.image(src)&&r.fichaId){src=await loadImageFromDB(r.fichaId);if(!RPGSecurity.image(src))src=await loadImageFromDB(r.fichaId+'_full');}if(!box.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt='';img.decoding='async';img.onload=()=>{if(box.isConnected)box.replaceChildren(img);};img.src=src;};
+   const load=async()=>{let src=await loadImageFromDB(photoKey(c.id,r.id));if(!RPGSecurity.image(src)&&r.fichaId){src=await loadImageFromDB(r.fichaId);if(!RPGSecurity.image(src))src=await loadImageFromDB(r.fichaId+'_full');if(!RPGSecurity.image(src)){const f=sheets().find(v=>v.id===r.fichaId);src=[f?.characterImg,f?.fullBodyImg].find(v=>RPGSecurity.image(v));}}if(!box.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt='';img.decoding='async';img.onload=()=>{if(box.isConnected)box.replaceChildren(img);};img.src=src;};
    box._loadPortrait=()=>load().catch(()=>{});if(observer)observer.observe(box);else box._loadPortrait();return box;
  }
  function openSheet(id){const f=sheets().find(f=>f.id===id);if(!f){toast('Ficha não encontrada neste navegador.');return;}const url=(f.type==='monster'?'monstros.html':'ficha.html')+'?'+new URLSearchParams({id});if(confirm('Abrir a ficha de '+sheetName(f)+'?'))window.location.href=url;}
@@ -68,7 +68,7 @@ function mount(host,c,persist){
  const controls=el('div','worldbook-controls'),search=el('input');search.type='search';search.placeholder='Pesquisar grupos ou NPCs…';search.setAttribute('aria-label','Pesquisar grupos ou NPCs');controls.append(search,btn('Expandir todos',()=>{list.filter(isGroup).forEach(g=>open.add(g.id));open.add('ungrouped');draw();}),btn('Recolher todos',()=>{open.clear();draw();}));
  const area=el('div','people-folders');host.append(head,controls,area);search.addEventListener('input',()=>{query=norm(search.value);draw();});
  function matches(r){return !query||[r.nome,r.tipo,r.notas,r.relacao,locName(r),groupName(r)].some(v=>norm(v).includes(query));}
- function npcCard(r){const card=el('article','people-npc-card'),info=el('div','people-npc-info'),buttons=el('div','worldbook-actions');info.append(el('h4','',r.nome),el('p','worldbook-muted',[r.relacao,locName(r)].filter(Boolean).join(' · ')));if(r.notas){const note=el('p','people-note',r.notas);note.title=r.notas;info.append(note);}if(r.fichaId)buttons.append(btn('Ver ficha',()=>openSheet(r.fichaId),'btn sm','ti-external-link'));buttons.append(btn('Editar',()=>edit(r,false),'btn sm','ti-pencil'),btn('Excluir',()=>erase(r),'btn sm danger','ti-trash'));info.append(buttons);card.append(photo(r),info);return card;}
+ function npcCard(r){const card=el('article','people-npc-card'),info=el('div','people-npc-info'),buttons=el('div','worldbook-actions');info.append(el('h4','',r.nome),el('p','worldbook-muted',[r.relacao,locName(r),r.grupo||(!list.some(g=>isGroup(g)&&g.id===r.groupId)&&r.groupId?'Grupo indisponível':'')].filter(Boolean).join(' · ')));if(r.notas){const note=el('p','people-note',r.notas);note.title=r.notas;info.append(note);}if(r.fichaId)buttons.append(btn('Ver ficha',()=>openSheet(r.fichaId),'btn sm','ti-external-link'));buttons.append(btn('Editar',()=>edit(r,false),'btn sm','ti-pencil'),btn('Excluir',()=>erase(r),'btn sm danger','ti-trash'));info.append(buttons);card.append(photo(r),info);return card;}
  function folder(g,members,ungrouped=false){
    const id=ungrouped?'ungrouped':g.id,wrap=el('section','people-folder'),top=el('div','people-folder-head'),toggle=btn('',()=>{open.has(id)?open.delete(id):open.add(id);draw();},'people-folder-toggle');
    const expanded=open.has(id)||!!query;toggle.setAttribute('aria-expanded',String(expanded));toggle.append(el('i','ti '+(expanded?'ti-chevron-down':'ti-chevron-right')),el('i','ti '+(expanded?'ti-folder-open':'ti-folder')),el('strong','',ungrouped?'NPCs sem grupo cadastrado':g.nome),el('span','worldbook-muted',members.length+' NPC(s)'));top.append(toggle);
@@ -96,16 +96,16 @@ function mount(host,c,persist){
    const name=field(form,'Nome','text',r?.nome||'');name.required=true;
    const type=group?field(form,'Tipo','select',r?.tipo||'Organização',['Grupo','Facção','Organização'].map(v=>[v,v])):null;
    const relation=field(form,'Relação','select',r?.relacao||'Desconhecido',['Aliado','Neutro','Hostil','Desconhecido'].map(v=>[v,v]));
-   const locs=locations(),location=field(form,'Localização','select',r?.localId&&locs.some(n=>n.id===r.localId)?'id:'+r.localId:r?.local||r?.localId?'other':'',[['','Nenhuma'],...locs.map(n=>['id:'+n.id,n.nome]),['other','Outra (digitar)']]);
+   const locs=locations(),location=field(form,'Localização','select',r?.localId?'id:'+r.localId:r?.local?'other':'',[['','Nenhuma'],...locs.map(n=>['id:'+n.id,n.nome]),...(r?.localId&&!locs.some(n=>n.id===r.localId)?[['id:'+r.localId,'Localização indisponível']]:[]),['other','Outra (digitar)']]);
    const manualLoc=field(form,'Outra localização','text',r?.local||'');function locToggle(){manualLoc.parentElement.hidden=location.value!=='other';}location.addEventListener('change',locToggle);locToggle();
    let affiliation,manualGroup,leader,leaderSheetId=r?.leaderType==='sheet'?r.leaderId:'',memberInputs=[],fichaId=r?.fichaId||'';
    if(group){
-     const npcs=list.filter(n=>!isGroup(n)),leaderOptions=[['','Nenhum'],...npcs.map(n=>['npc:'+n.id,n.nome]),['sheet','Escolher ficha existente']];
+     const npcs=list.filter(n=>!isGroup(n)),leaderOptions=[['','Nenhum'],...npcs.map(n=>['npc:'+n.id,n.nome]),...(r?.leaderType==='npc'&&r.leaderId&&!npcs.some(n=>n.id===r.leaderId)?[['npc:'+r.leaderId,'NPC indisponível']]:[]),['sheet','Escolher ficha existente']];
      leader=field(form,'Líder (opcional)','select',r?.leaderType==='sheet'?'sheet':r?.leaderId?'npc:'+r.leaderId:'',leaderOptions);
      const leaderBar=el('div','worldbook-actions'),leaderLabel=el('span','worldbook-muted');const chooseLeader=btn('Selecionar ficha',()=>sheetPicker(leaderSheetId,id=>{leaderSheetId=id;refreshLeader();}));leaderBar.append(leaderLabel,chooseLeader);form.append(leaderBar);function refreshLeader(){leaderBar.hidden=leader.value!=='sheet';leaderLabel.textContent=sheets().find(f=>f.id===leaderSheetId)?sheetName(sheets().find(f=>f.id===leaderSheetId)):'Nenhuma ficha selecionada';}leader.addEventListener('change',refreshLeader);refreshLeader();
      const members=el('details','people-member-picker');members.append(el('summary','','Vincular NPCs existentes'));const box=el('div','people-member-list');for(const npc of npcs){const l=el('label','people-checkbox'),cb=el('input');cb.type='checkbox';cb.checked=!!r&&npc.groupId===r.id;memberInputs.push([npc.id,cb]);l.append(cb,document.createTextNode(npc.nome+(npc.groupId&&npc.groupId!==r?.id?' · '+groupName(npc):'')));box.append(l);}if(!npcs.length)box.append(el('p','worldbook-muted','Nenhum NPC cadastrado.'));members.append(box);form.append(members,el('p','worldbook-muted','Vincular um NPC que já pertence a outro grupo transfere sua afiliação.'));
    }else{
-     const groups=list.filter(isGroup),id=r?.groupId||initialGroup;affiliation=field(form,'Grupo','select',id&&groups.some(g=>g.id===id)?'id:'+id:r?.grupo||id?'other':'',[['','Nenhum'],...groups.map(g=>['id:'+g.id,g.nome]),['other','Outro (digitar)']]);
+     const groups=list.filter(isGroup),id=r?.groupId||initialGroup;affiliation=field(form,'Grupo','select',id?'id:'+id:r?.grupo?'other':'',[['','Nenhum'],...groups.map(g=>['id:'+g.id,g.nome]),...(id&&!groups.some(g=>g.id===id)?[['id:'+id,'Grupo indisponível']]:[]),['other','Outro (digitar)']]);
      manualGroup=field(form,'Nome do outro grupo','text',r?.grupo||'');function groupToggle(){manualGroup.parentElement.hidden=affiliation.value!=='other';}affiliation.addEventListener('change',groupToggle);groupToggle();
      const bar=el('div','worldbook-actions'),label=el('span','worldbook-muted');function refreshSheet(){const f=sheets().find(f=>f.id===fichaId);label.textContent=f?sheetName(f):fichaId?'Ficha indisponível':'Nenhuma ficha vinculada';}bar.append(label,btn('Vincular ficha',()=>sheetPicker(fichaId,id=>{fichaId=id;refreshSheet();})),btn('Desvincular',()=>{fichaId='';refreshSheet();}));form.append(bar);refreshSheet();
    }
