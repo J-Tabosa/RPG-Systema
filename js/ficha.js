@@ -103,7 +103,7 @@ function load() {
   try { return JSON.parse(RPGStorage.getItem(SK)) || []; } catch (e) { return []; }
 }
 function save(arr) {
-  RPGStorage.setItem(SK, JSON.stringify(arr));
+  const previous=fichasBase,next=JSON.stringify(arr);fichasBase=next;const task=RPGStorage.setItemFrom(SK,next,previous);task.catch(()=>{if(fichasBase===next)fichasBase=previous;});return task;
 }
 function loadCustom() {
   try {
@@ -114,7 +114,7 @@ function loadCustom() {
 }
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
-let fichas = load();
+let fichas = load(),fichasBase=RPGStorage.getItem(SK);
 function firstCharacterId(){return fichas.find(f=>f.type!=="monster"&&f.folder!=="monster")?.id||null;}
 let activeId = firstCharacterId();
 let editingAttr = null, editingHabil = null, editingSpell = null, editingEquip = null, deletingSpellIndex = null;
@@ -1613,6 +1613,10 @@ document.addEventListener("click", (e) => {
   if (nav && nav.classList.contains("open") && !nav.contains(e.target) && !e.target.closest("#mobMenuBtn")) closeMobMenu();
 });
 
-window.addEventListener('storage',e=>{if(e.key!==SK&&e.key!==null)return;fichas=load();if(!fichas.some(f=>f.id===activeId))activeId=firstCharacterId();renderSidebar();renderEditor();applyFichaColors();});
+let sheetSyncPending=false;
+function syncCharacterEditor(){if(!sheetSyncPending||RPGStorage.pending)return;const focused=document.activeElement;if(focused?.matches('input,textarea,select,[contenteditable=true]')||document.querySelector('.modal-overlay[style*="flex"],dialog[open]'))return;
+ const remote=RPGStorage.getItem(SK);try{fichas=JSON.parse(RPGStorage.mergeJSON(fichasBase,JSON.stringify(fichas),remote,SK)||'[]');}catch(_){return;}sheetSyncPending=false;fichasBase=remote;if(!fichas.some(f=>f.id===activeId))activeId=firstCharacterId();renderSidebar();renderEditor();applyFichaColors();}
+window.addEventListener('rpg-storage-sync',e=>{if(e.detail.keys.includes(SK)){sheetSyncPending=true;syncCharacterEditor();}});
+document.addEventListener('focusout',()=>setTimeout(syncCharacterEditor,0));window.addEventListener('focus',syncCharacterEditor);
 // ── INIT ──────────────────────────────────────────────────────────────────────
 carregarDB();

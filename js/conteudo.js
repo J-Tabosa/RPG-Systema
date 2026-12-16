@@ -37,7 +37,8 @@ function loadPresets(){
     return [];
   } 
 }
-function savePresets(arr){ RPGStorage.setItem(SK_PRESETS, JSON.stringify(arr)); }
+let presetsBase=RPGStorage.getItem(SK_PRESETS);
+function savePresets(arr){const before=presetsBase,next=JSON.stringify(arr);presetsBase=next;RPGStorage.setItemFrom(SK_PRESETS,next,before).catch(()=>{if(presetsBase===next)presetsBase=before;});}
 function getActivePresetId(){ return RPGStorage.getItem(SK_ACTIVE_PRESET) || 'default'; }
 function setActivePresetId(id){ RPGStorage.setItem(SK_ACTIVE_PRESET, id); }
 
@@ -140,7 +141,7 @@ async function inicializar(){
     }
   });
 
-  presets = loadPresets();
+  presets = loadPresets();presetsBase=RPGStorage.getItem(SK_PRESETS);
   activePresetId = getActivePresetId();
 
   if(presets.length === 0){
