@@ -1887,6 +1887,6 @@ function fecharModal(id) {
 window.addEventListener("rpg-storage-loaded",initCampanhas,{once:true});
 
 function sessaoCenariosAtual(){return getCampanhaAtiva()?.sessoes.find(x=>x.id===sessaoAtivaId);}
-async function criarCenarioSessao(){const s=sessaoCenariosAtual();if(!s)return;const nome=prompt("Nome do cenário:");if(!nome?.trim())return;(s.cenarios||=[]).push({id:uid(),nome:nome.trim()});saveCampanhas();await RPGStorage.flush();abrirCenarioSessao(s.cenarios.length-1,"prepare");}
+async function criarCenarioSessao(){const s=sessaoCenariosAtual();if(!s)return;const nome=prompt("Nome do cenário:");if(!nome?.trim())return;(s.cenarios||=[]).push({id:uid(),nome:nome.trim()});await saveCampanhas();abrirCenarioSessao(s.cenarios.length-1,"prepare");}
 function abrirCenarioSessao(i,mode){const scene=sessaoCenariosAtual()?.cenarios?.[i];if(scene)location.href="tracker-advanced.html?"+new URLSearchParams({scene:scene.id,mode});}
 function excluirCenarioSessao(i){const s=sessaoCenariosAtual();if(!s||!confirm("Excluir este cenário da sessão?"))return;s.cenarios.splice(i,1);saveCampanhas();selecionarSessao(sessaoAtivaId);}

@@ -22,7 +22,7 @@ function validate(pack){
 }
 function findExisting(items,record,label,getName,getType){
  const match=items.find(v=>v.id===record.id);
- if(match){if(getType(match)!==getType(record)||fold(getName(match))!==fold(getName(record)))fail(label+' tem ID já utilizado por outro registro: '+record.id);return match;}
+ if(match){if(getType(match)!==getType(record))fail(label+' tem ID já utilizado por outro registro: '+record.id);return match;}
  const matches=items.filter(v=>getType(v)===getType(record)&&fold(getName(v))===fold(getName(record)));
  if(matches.length>1)fail('Há mais de um '+label+' com o nome '+getName(record)+'. Use o ID exato.');
  return matches[0];
@@ -32,9 +32,10 @@ function plan(campaign,sheets,folders,pack,{mode='new',targetId='',sanitize=s=>s
  const c=clone(campaign),all=clone(sheets),fs=clone(folders),w=c.worldbook={...(c.worldbook||{})};
  c.sessoes=arr(c.sessoes);for(const k of ['npcs','quests','eventos','bestiario'])w[k]=arr(w[k]);
  const counts={chapters:0,sections:0,newSheets:0,reusedSheets:0,newNPCs:0,reusedNPCs:0,quests:0,events:0};
- const sheetMap=new Map(),npcMap=new Map(),questMap=new Map();
+ const sheetMap=new Map(),npcMap=new Map(),questMap=new Map(),linkedSheets=new Map();
+ for(const n of arr(pack.npcs)){const old=findExisting(w.npcs,n,'NPC',v=>v.nome,groupType);if(old?.fichaId&&n.fichaId&&all.some(f=>f.id===old.fichaId)){if(linkedSheets.has(n.fichaId)&&linkedSheets.get(n.fichaId)!==old.fichaId)fail('Uma ficha foi vinculada a NPCs diferentes.');linkedSheets.set(n.fichaId,old.fichaId);}}
  for(const f of arr(pack.fichas)){
-  const old=findExisting(all,f,'ficha',v=>v.name||v.nome,sheetType);
+  const linked=linkedSheets.get(f.id);const old=linked?all.find(v=>v.id===linked):findExisting(all,f,'ficha',v=>v.name||v.nome,sheetType);if(old&&sheetType(old)!==sheetType(f))fail('Ficha vinculada possui tipo incompatível: '+f.name);
   if(old){sheetMap.set(f.id,old.id);counts.reusedSheets++;continue;}
   const copy=clone(f);if(copy.type==='monster'){if(!fs.some(x=>x.id===copy.folder))copy.folder='base';if(!fs.some(x=>x.id===copy.folder))fs.push({id:copy.folder,nome:'Base'});}
   else{copy.folder=copy.type==='player'?'player':'npc';copy.spellSlots=arr(copy.spellSlots).length?copy.spellSlots:Array.from({length:9},(_,i)=>({level:i+1,total:0,used:0}));}
@@ -65,7 +66,7 @@ function plan(campaign,sheets,folders,pack,{mode='new',targetId='',sanitize=s=>s
    if(key==='quests'){n.tipo=n.tipo||'Secundária';questMap.set(item.id,n.id);}
    w[key].push(n);added.push(n);counts[key==='quests'?'quests':'events']++;
   }
-  if(key==='quests')for(const q of added){if(q.parentId){q.parentId=questMap.get(q.parentId)||q.parentId;if(q.parentId===q.id||!w.quests.some(v=>v.id===q.parentId))fail('Quest superior não encontrada: '+q.parentId);}}
+  if(key==='quests')for(const q of added){if(q.parentId){q.parentId=questMap.get(q.parentId)||q.parentId;const parent=w.quests.find(v=>v.id===q.parentId);if(q.parentId===q.id||!parent||!(q.tipo==='Secundária'?parent.tipo==='Principal':q.tipo==='Subquest'&&['Principal','Secundária','Pessoal'].includes(parent.tipo)))fail('Quest superior inválida: '+q.parentId);}}
  }
  function narrative(text){return sanitize(text).replace(/data-rpg-ref="(npc|sheet):([A-Za-z0-9_-]{1,160})"/g,(_,kind,id)=>'data-rpg-ref="'+kind+':'+(kind==='npc'?npcId(id):sheetId(id))+'"');}
  const ss=arr(pack.sessoes);
@@ -108,7 +109,7 @@ async function open(file){
    submit.disabled=true;output.textContent='Validando e salvando…';
    try{
     if(getCampanhaAtiva()?.id!==activeId)fail('A campanha ativa mudou.');
-    await RPGStorage.flush();await RPGStorage.refresh();
+    if(RPGStorage.pending)await RPGStorage.flush();await RPGStorage.refresh();
     const old=[C,F,P].map(k=>[k,RPGStorage.getItem(k)]),read=k=>JSON.parse(old.find(v=>v[0]===k)[1]||'[]'),cs=read(C),c=cs.find(v=>v.id===activeId);
     if(!c)fail('Campanha indisponível.');
     const result=plan(c,read(F),read(P),pack,{mode:mode.value,targetId:target.value,sanitize:t=>limparHTMLColado(t,true)});

@@ -31,9 +31,9 @@ function mergeValue(base,local,remote,path='registro'){
  }
  throw conflict(path);
 }
-function mergeJSON(base,local,remote,key){const parse=v=>v==null?null:JSON.parse(v);const v=mergeValue(parse(base),parse(local),parse(remote),key);return v==null?null:JSON.stringify(v);}
+function mergeJSON(base,local,remote,key){if(base===local)return remote;if(base===remote)return local;const parse=v=>v==null?null:JSON.parse(v);const v=mergeValue(parse(base),parse(local),parse(remote),key);return v==null?null:JSON.stringify(v);}
 function create({indexedDB,legacy,notify=()=>{},changed=()=>{},synced=()=>{}}){
- let db,ready=false,blocked=false,pending=0,tail=Promise.resolve(),last=tail,cache=new Map(),durable=new Map(),jobs=[],refreshRequested=false;
+ let db,ready=false,blocked=false,pending=0,tail=Promise.resolve(),last=tail,cache=new Map(),durable=new Map(),jobs=[],refreshRequested=false,revision=0;
  const managed=k=>KEYS.includes(k);
  function transaction(mode,work){
   return new Promise((resolve,reject)=>{
@@ -62,7 +62,7 @@ function create({indexedDB,legacy,notify=()=>{},changed=()=>{},synced=()=>{}}){
   const keys=KEYS.filter(k=>previous.get(k)!==cache.get(k));if(keys.length)synced(keys);
  }
  function enqueue(job){
-  jobs.push(job);pending++;if(job.next){const next=new Map(cache);try{for(const [k,v] of job.next)next.set(k,mergeJSON(job.base.get(k),v,next.get(k)??null,k));cache=next;}catch(_){/* actual transaction decides */}}
+  jobs.push(job);pending++;revision++;if(job.next){const next=new Map(cache);try{for(const [k,v] of job.next)next.set(k,mergeJSON(job.base.get(k),v,next.get(k)??null,k));cache=next;}catch(_){/* actual transaction decides */}}
   let observed=null,result=null;
   const task=tail.then(async()=>{
    check();
@@ -93,12 +93,12 @@ function create({indexedDB,legacy,notify=()=>{},changed=()=>{},synced=()=>{}}){
  async function flush(){await last;check();}
  async function refresh(){
   if(!ready||blocked)return;if(pending){refreshRequested=true;return;}
-  const actual=await transaction('readonly',(s,set)=>getAll(s,set));
-  if(pending){refreshRequested=true;return;}if(blocked)return;
+  const version=revision,actual=await transaction('readonly',(s,set)=>getAll(s,set));
+  if(pending){refreshRequested=true;return;}if(blocked||version!==revision)return;
   durable=new Map([...actual].map(([k,v])=>[k,v??null]));rebuild();
  }
 
- return {init,getItem,setItem,setItemFrom,removeItem,commit,mutate,flush,refresh,get pending(){return pending;},get blocked(){return blocked;}};
+ return {init,getItem,setItem,setItemFrom,removeItem,commit,mutate,flush,refresh,mergeJSON,get pending(){return pending;},get blocked(){return blocked;}};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={create,KEYS,mergeValue,mergeJSON};return;}
 let channel;try{channel=new BroadcastChannel('rpg_records_updates');}catch(_){}

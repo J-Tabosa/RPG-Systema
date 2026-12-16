@@ -1615,7 +1615,7 @@ document.addEventListener("click", (e) => {
 
 let sheetSyncPending=false;
 function syncCharacterEditor(){if(!sheetSyncPending||RPGStorage.pending)return;const focused=document.activeElement;if(focused?.matches('input,textarea,select,[contenteditable=true]')||document.querySelector('.modal-overlay[style*="flex"],dialog[open]'))return;
- if(JSON.stringify(fichas)!==(fichasBase??'[]'))return;sheetSyncPending=false;fichas=load();fichasBase=RPGStorage.getItem(SK);if(!fichas.some(f=>f.id===activeId))activeId=firstCharacterId();renderSidebar();renderEditor();applyFichaColors();}
+ const remote=RPGStorage.getItem(SK);try{fichas=JSON.parse(RPGStorage.mergeJSON(fichasBase,JSON.stringify(fichas),remote,SK)||'[]');}catch(_){return;}sheetSyncPending=false;fichasBase=remote;if(!fichas.some(f=>f.id===activeId))activeId=firstCharacterId();renderSidebar();renderEditor();applyFichaColors();}
 window.addEventListener('rpg-storage-sync',e=>{if(e.detail.keys.includes(SK)){sheetSyncPending=true;syncCharacterEditor();}});
 document.addEventListener('focusout',()=>setTimeout(syncCharacterEditor,0));window.addEventListener('focus',syncCharacterEditor);
 // ── INIT ──────────────────────────────────────────────────────────────────────
