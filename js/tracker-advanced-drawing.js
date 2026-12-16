@@ -58,8 +58,11 @@
   }
   function preview(p){if(draft){const b=toGrid(bounded(p));draft.b=draft.length?exactEndpoint(draft.a,b,draft.kind,draft.length,draft.height):b;schedule();}}
   function finish(p){if(!draft)return;preview(p);const z=draft;draft=null;measurement=Math.hypot(z.a.x-z.b.x,z.a.y-z.b.y)>1e-8?z:null;schedule();}
+  function cancelGesture(){if(draft){draft=null;schedule();}}
   function controls(){const exact=el('manualExact').checked,kind=el('manualShape').value;el('manualLength').disabled=!exact;el('manualHeight').disabled=!exact||kind!=='rect';el('manualLengthLabel').firstChild.textContent=kind==='circle'?'Raio (m) ':kind==='rect'?'Largura (m) ':'Comprimento (m) ';el('manualHeightLabel').hidden=kind!=='rect';}
   for(const id of ['manualExact','manualShape'])el(id).addEventListener('change',()=>{cancel();controls();});
+  for(const id of ['manualLength','manualHeight'])el(id).addEventListener('input',()=>{if(!measurement||!el('manualExact').checked)return;const length=Number(el('manualLength').value),height=Number(el('manualHeight').value);if(!(length>0&&length<=100000)||measurement.kind==='rect'&&!(height>0&&height<=100000))return;measurement.b=exactEndpoint(measurement.a,measurement.b,measurement.kind,length/map.settings.meters,height/map.settings.meters);schedule();});
+  el('manualColor').addEventListener('input',()=>{if(measurement){measurement.color=el('manualColor').value;schedule();}});
   el('manualPin').addEventListener('click',()=>{if(measurement&&areas.length<150){areas.push(...sanitize([measurement]));cancel();redraw();}});
   el('manualDismiss').addEventListener('click',cancel);
   controls();
@@ -71,6 +74,6 @@
   el('gridMeters').addEventListener('change',()=>{redraw();schedule();});
   window.addEventListener('advanced-map-view',()=>{if(lastSize!==[map.settings.size,map.settings.meters].join(':')){redraw();schedule();}});
   const prevReset=resetCombat;resetCombat=function(){cancel();areas.length=0;redraw();prevReset();};
-  window.AdvancedDrawing={start,preview,finish,cancel,snapshot:()=>sanitize(areas),restore(state){cancel();areas.splice(0,areas.length,...sanitize(state));redraw();}};
+  window.AdvancedDrawing={start,preview,finish,cancel,cancelGesture,snapshot:()=>sanitize(areas),restore(state){cancel();areas.splice(0,areas.length,...sanitize(state));redraw();}};
   redraw();
 })();
