@@ -5,7 +5,7 @@ const security=require('../js/security.js');
 test('legacy campaigns keep their sessions and receive empty worldbook sections without mutation',()=>{
  const c={id:'camp_1',descricao:'Original',sessoes:[{id:'cap_1',cenarios:[{id:'scene_1'}]}]};
  const before=JSON.stringify(c);
- assert.deepEqual(normalize(c),{quests:[],atlas:[],diario:[],npcs:[],bestiario:[]});
+ assert.deepEqual(normalize(c),{quests:[],eventos:[],atlas:[],diario:[],npcs:[],bestiario:[]});
  assert.equal(JSON.stringify(c),before);
 });
 test('campaign worldbooks are independent and preserve records',()=>{
@@ -43,4 +43,10 @@ test('monster search is accent-insensitive and finds names across all folders',(
 test('folder grouping does not impose a global 150-creature limit',()=>{
  const fichas=Array.from({length:350},(_,i)=>({id:'m'+i,type:'monster',name:'Criatura '+i,folder:'book'}));
  assert.equal(monsterFolders(fichas,[{id:'book',nome:'Livro'}])[0].monsters.length,350);
+});
+
+test('quest and event threats are collected without duplicating sheets',()=>{
+ const c={worldbook:{quests:[{id:'q1',nome:'Quest',monstrosVinculados:['m1']}],eventos:[{id:'e1',nome:'Evento',monstrosVinculados:['m1','m2']}]}};
+ assert.equal(normalize(c).eventos.length,1);
+ assert.deepEqual(collectBestiary(c,[{id:'m1',type:'monster'},{id:'m2',type:'monster'}]).map(f=>f.id),['m1','m2']);
 });
