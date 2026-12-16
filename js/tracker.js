@@ -178,6 +178,7 @@ function selEditType(t) {
 // ── ADD COMBATANT (MANUAL) ────────────────────────────────────────────────────
 function addCombatant() {
   const name = document.getElementById("newName").value.trim();
+  const level=document.getElementById('newEncounterLevel')?.value.trim()||null;
   const hpMax = parseInt(document.getElementById("newHpMax").value) || 20;
   const init = parseInt(document.getElementById("newInit").value) || 0;
   const ac = parseInt(document.getElementById("newAC").value) || 10;
@@ -202,6 +203,7 @@ function addCombatant() {
       conditions: [],
       dead: false,
       fichaId: null,
+      fichaLevel:level,
       groupId: null,
       customBg: null,
     });
@@ -223,6 +225,7 @@ function addCombatant() {
         conditions: [],
         dead: false,
         fichaId: null,
+      fichaLevel:level,
         groupId: gid,
         customBg: null,
       });
@@ -519,7 +522,7 @@ function importFicha(id, type) {
     dead: false,
     fichaId: f.id,
     fichaClass: f.class || "",
-    fichaLevel: f.level || null,
+    fichaLevel: f.level ?? null,
     groupId: null,
     customBg: corFicha,
     fichaTheme: {colors:f.colors || {},bg:f.bg || null},
@@ -657,6 +660,7 @@ function openEdit(id) {
   editType_ = c.type;
   document.getElementById("editTitle").textContent = "Editar — " + c.name;
   document.getElementById("editName").value = c.name;
+  if(document.getElementById("editEncounterLevel"))document.getElementById("editEncounterLevel").value=c.fichaLevel??"";
   document.getElementById("editHpCur").value = c.hpCur;
   document.getElementById("editHpMax").value = c.hpMax;
   document.getElementById("editInit").value = c.init;
@@ -669,6 +673,7 @@ function saveEdit() {
   if (!c) return;
   c.name = document.getElementById("editName").value.trim() || c.name;
   c.type = editType_;
+  if(document.getElementById("editEncounterLevel"))c.fichaLevel=document.getElementById("editEncounterLevel").value.trim()||null;
   c.hpMax = parseInt(document.getElementById("editHpMax").value) || c.hpMax;
   c.hpCur = Math.min(
     parseInt(document.getElementById("editHpCur").value) || 0,
@@ -900,6 +905,7 @@ function renderTrack() {
 function renderBar() {
   const has = combatants.length > 0;
   document.getElementById("roundBadge").textContent = `Rodada ${round}`;
+  const difficulty=document.getElementById("encounterDifficulty");if(difficulty)difficulty.textContent="Encontro: "+window.CampaignQoL.difficulty(combatants);
   const a = combatants[currentTurn];
   document.getElementById("turnInfo").innerHTML = a
     ? `Vez de: <span>${RPGSecurity.escape(a.name)}</span>`

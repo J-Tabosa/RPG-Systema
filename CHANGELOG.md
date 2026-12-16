@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2 — 2026-12-16
+
+- Avisos em modais, busca inline, perfil no menu e melhorias responsivas.
+- Capítulos: ordenação por arraste ou botões, exportação JSON, impressão/PDF, busca, prévia de importação e histórico persistente.
+- NPCs: estado, relações, rede, ficha rápida, importação/exportação e aviso de nomes semelhantes.
+- Comércio: estoque, negociação, vendas de inventário, histórico e platina; transferências transacionais.
+- Quests e eventos: prazos, gatilhos, NPCs, dependências e eventos em tabela.
+- Atlas: encontros comuns em locais e pontos de interesse. Diário: calendário, descansos, mortes e resultados de missões.
+- Bestiário: variantes, filtros, localização e dificuldade estimada de encontros no Tracker (D&D 5e 2014).
+- Base: grid de salas expansível, NPCs e baús com transferências de inventário.
+- Dados adicionais são opcionais; mantém os formatos anteriores. A exportação parcial não transporta imagens e mapas. A base e o calendário permanecem locais ao navegador.
+
 ## 2.1.1 — 2026-12-16
 
 - Pesquisa geral local com links para registros, favoritos na página inicial e alternância rápida entre perfis.

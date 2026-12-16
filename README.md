@@ -62,6 +62,10 @@ A aplicação roda diretamente no navegador, sem instalação obrigatória, e ut
   - Controle de sessões
   - Imagens de capa
   - Organização das informações da aventura
+  - Capítulos exportáveis, histórico persistente e busca interna
+  - NPCs, relações, comércio, missões, eventos e calendário personalizável
+  - Atlas com encontros comuns, bestiário com variantes e base de operações expansível
+  - Inventário compartilhado em baús, com transferências locais transacionais
 
 - ⚔️ **Combat Tracker**
   - Controle de iniciativa
@@ -69,6 +73,7 @@ A aplicação roda diretamente no navegador, sem instalação obrigatória, e ut
   - Condições
   - Gerenciamento de participantes do combate
   - Rolador de dados integrado
+  - Estimativa de dificuldade de encontro (D&D 5e 2014)
 
 - 👻 **Monstropédia**
   - Catálogo de criaturas

@@ -7,12 +7,13 @@ const schema={
  atlas:{label:'Atlas Mundial',icon:'ti-map',single:'local',hint:'Construa seu mundo conectando cidades, regiões e áreas por direção.',fields:[['nome','Nome do local'],['tipo','Tipo',['Cidade','Região','Vila','Masmorra','Ponto de interesse','Outro']],['regiao','Região / território'],['notas','Descrição','area']]},
  diario:{label:'Diário da Campanha',icon:'ti-book',single:'registro',hint:'Registre os acontecimentos da campanha em ordem cronológica.',fields:[['nome','Título'],['data','Data no universo / sessão'],['notas','Acontecimentos','area']]},
  npcs:{label:'NPCs e Grupos',icon:'ti-users',single:'registro',hint:'Organize personagens, organizações, facções e suas relações.',fields:[['nome','Nome'],['tipo','Tipo',['NPC','Grupo','Facção','Organização']],['relacao','Relação',['Aliado','Neutro','Hostil','Desconhecido']],['local','Localização'],['grupo','Afiliação / grupo'],['notas','Descrição e relações','area']]},
+ base:{label:'Base',icon:'ti-home-2',single:'base',hint:'Base de operações'},
  bestiario:{label:'Bestiário',icon:'ti-skull',single:'criatura',hint:'Catálogo de criaturas desta campanha, incluindo ameaças vinculadas aos capítulos.'}
 };
 const array=x=>Array.isArray(x)?x:[];
 function dataFor(c){const w=c?.worldbook;return w&&typeof w==='object'&&!Array.isArray(w)?w:{};}
 function collectBestiary(c,fichas){
- const ids=new Set(array(dataFor(c).bestiario).filter(x=>typeof x==='string'));
+ const ids=new Set(array(dataFor(c).bestiario).filter(x=>typeof x==='string'));for(const n of array(dataFor(c).atlasNodes||dataFor(c).atlas)){for(const id of array(n.encontros))ids.add(id);for(const p of array(n.pontosInteresse))for(const id of array(p.encontros))ids.add(id);}
  for(const key of ['quests','eventos'])for(const q of array(dataFor(c)[key]))for(const id of array(q.monstrosVinculados))ids.add(id);
  for(const s of array(c?.sessoes))for(const id of array(s?.monstrosVinculados))ids.add(id);
  return array(fichas).filter(f=>f&&f.type==='monster'&&ids.has(f.id));
@@ -38,6 +39,7 @@ function monsterFolders(fichas,folders,query=''){
 }
 function atlasKey(id){return 'campaign-atlas:'+id;}
 if(typeof module!=='undefined'&&module.exports){module.exports={normalize,collectBestiary,atlasKey,monsterFolders};return;}
+let bestiarySort='name',bestiaryLocation='';
 let portraitObserver=null,disposeAtlas=null,peopleView=null,disposeQuests=null;
 let current=null,active='sessoes',host=null,workspace=null,content=null,nav=null,version=0,query='',filter='Todos';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -87,6 +89,8 @@ function render(){
    t.addEventListener('change',()=>{const old=current.descricao;current.descricao=t.value;try{saveCampanhas();toast('Resumo salvo.');}catch(e){current.descricao=old;t.value=old||'';toast('Não foi possível salvar o resumo.');}});
    content.append(t);return;
  }
+ if(active==='base'){root.CampaignBase.mount(content,current,render);return;}
+ if(active==='diario')root.CampaignCalendar.mount(content,current,render);
  const key=active,cfg=schema[key],head=el('div','worldbook-head'),titles=el('div');
  titles.append(el('h3','',cfg.label),el('p','worldbook-muted',cfg.hint));head.append(titles);
  head.append(button(key==='bestiario'?'Vincular criatura':'+ Novo '+cfg.single,()=>key==='bestiario'?pickMonster():editRecord(key),key==='bestiario'?'ti-plus':null,'btn primary'));
@@ -100,6 +104,7 @@ function render(){
    for(const v of ['Todos',...(key==='quests'?cfg.fields[1][2]:cfg.fields[1][2])]){const o=el('option','',v);o.value=v;sel.append(o);}
    sel.value=filter;sel.addEventListener('change',()=>{filter=sel.value;renderList(key,list);});controls.append(sel);
  }
+ if(key==='bestiario'){const order=el('select'),place=el('select');order.setAttribute('aria-label','Ordenar criaturas');for(const [v,t] of [['name','Ordem alfabética'],['nd','ND crescente'],['ndDesc','ND decrescente']]){const o=el('option','',t);o.value=v;order.append(o);}order.value=bestiarySort;order.onchange=()=>{bestiarySort=order.value;renderList(key,list);};const o=el('option','','Todas as localizações');o.value='';place.append(o);for(const n of root.CampaignAtlas.graphFor(current).nodes){const o=el('option','',n.nome);o.value=n.id;place.append(o);}place.value=bestiaryLocation;place.onchange=()=>{bestiaryLocation=place.value;renderList(key,list);};controls.append(order,place);}
  content.append(controls,list);renderList(key,list);
 }
 const matches=values=>values.some(x=>String(x??'').toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')));
@@ -110,14 +115,16 @@ function renderList(key,list){
  if(key==='bestiario'){
    const all=collectBestiary(current,getFichasGerais()),manual=new Set(records(key)),jobs=new Map();
    if(typeof IntersectionObserver==='function')portraitObserver=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){portraitObserver?.unobserve(e.target);const job=jobs.get(e.target);jobs.delete(e.target);job?.();}},{rootMargin:'240px'});
-   for(const f of all.filter(f=>matches([f.name,f.nome,f.race,f.level]))){
+   const cr=f=>{const v=String(f.level??'0').split('/');return Number(v[0])/(Number(v[1])||1);};
+   for(const f of all.filter(f=>matches([f.name,f.nome,f.race,f.level,...root.CampaignQoL.locations(current,f.id).map(v=>v.name)])&&(!bestiaryLocation||root.CampaignQoL.locations(current,f.id).some(v=>v.nodeId===bestiaryLocation))).sort((a,b)=>bestiarySort==='nd'?cr(a)-cr(b):bestiarySort==='ndDesc'?cr(b)-cr(a):String(a.name).localeCompare(String(b.name),'pt-BR'))){
      const card=el('article','worldbook-card creature-card'),info=el('div','creature-info'),top=el('div','creature-title');
      const name=f.name||f.nome||'Criatura';const title=el('h4','',name);title.title=name;top.append(title,el('span','worldbook-tag','ND '+(f.level??'—')));info.append(top);
      const race=el('p','worldbook-muted creature-line',f.race||'Criatura');race.title=race.textContent;info.append(race);
      const linked=array(current.sessoes).filter(s=>array(s.monstrosVinculados).includes(f.id));
-     const sessions=el('p','worldbook-muted creature-line',linked.length?'Sessões: '+linked.map(s=>s.titulo||'Sessão').join(', '):'Vínculo manual');sessions.title=sessions.textContent;info.append(sessions);
+     const sessions=el('p','worldbook-muted creature-line',linked.length?'Sessões: '+linked.map(s=>s.titulo||'Sessão').join(', '):'Vínculo manual');sessions.title=sessions.textContent;info.append(sessions);const places=root.CampaignQoL.locations(current,f.id);if(places.length)info.append(el('p','worldbook-muted creature-line','Habitat: '+places.map(v=>v.name).join(', ')));if(f.variantOf)info.append(el('span','worldbook-tag','Variante'));
      const actions=el('div','worldbook-actions creature-actions');
      actions.append(button('Ver ficha',()=>confirmarNavegacao(name,'monstros.html?'+new URLSearchParams({id:f.id})),'ti-external-link'));
+     actions.append(button('Variante',()=>root.CampaignBestiaryQoL.variant(current,f,render),'ti-copy'));
      if(manual.has(f.id)){const unlink=button('×',()=>{if(confirm('Remover vínculo manual? Ameaças das sessões serão preservadas.')&&change(key,records(key).filter(id=>id!==f.id)))render();});unlink.title='Desvincular';unlink.setAttribute('aria-label','Desvincular '+name);actions.append(unlink);}
      info.append(actions);
      const thumb=el('div','creature-thumb');thumb.append(el('i','ti ti-skull'));thumb.setAttribute('aria-label','Sem imagem');
@@ -195,6 +202,6 @@ async function writeAtlas(id,image){
  const db=await openImagesDB();
  try{await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||Error('Falha ao salvar mapa.'));const store=tx.objectStore(STORE_NAME);if(image)store.put({id:atlasKey(id),image});else store.delete(atlasKey(id));});}finally{db.close();}
 }
-function openRecord(key,id){if(!current||!schema[key])return;selectTab(key);if(key==='npcs'&&id){root.CampaignPeople.openProfile(current,id);return;}if(!id)return;const record=records(key).find(v=>v.id===id);if(!record)return;requestAnimationFrame(()=>{const element=[...content.querySelectorAll('[data-record-id]')].find(n=>n.dataset.recordId===id);if(element){const details=element.querySelector('details');if(details)details.open=true;const title=element.querySelector('.quest-title');if(title)title.click();element.scrollIntoView({block:'center'});return;}const input=content.querySelector('input[type=search]');if(input){input.value=record.nome;input.dispatchEvent(new Event('input',{bubbles:true}));}});}
+function openRecord(key,id){if(!current||key!=='sessoes'&&!schema[key])return;selectTab(key);if(key==='npcs'&&id){root.CampaignPeople.openProfile(current,id);return;}if(!id)return;const record=records(key).find(v=>v.id===id);if(!record)return;requestAnimationFrame(()=>{const element=[...content.querySelectorAll('[data-record-id]')].find(n=>n.dataset.recordId===id);if(element){const details=element.querySelector('details');if(details)details.open=true;const title=element.querySelector('.quest-title');if(title)title.click();else if(key==='eventos'){const toggle=element.querySelector('button[aria-expanded=false]');toggle?.click();}element.scrollIntoView({block:'center'});return;}const input=content.querySelector('input[type=search]');if(input){input.value=record.nome;input.dispatchEvent(new Event('input',{bubbles:true}));}});}
 root.CampaignWorldbook={mount,reset,atlasKey,writeAtlas,editNPC,openRecord};
 })(typeof window==='undefined'?globalThis:window);

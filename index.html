@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
   <link rel="stylesheet" href="css/navigation.css">
   <link rel="stylesheet" href="css/atmosphere.css?v=shared1">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1a1919"><link rel="stylesheet" href="css/shell.css?v=home1"></head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1a1919"><link rel="stylesheet" href="css/shell.css?v=home1"><link rel="stylesheet" href="css/qol.css?v=22"><script src="js/qol-dialogs.js?v=22"></script></head>
 <body class="rpg-atmosphere-app rpg-atmosphere-home">
 
 <header class="header" style="position:relative">
@@ -220,6 +220,25 @@
         </div>
 
         <div class="changelog" id="changelog" tabindex="0" role="region" aria-label="Histórico de atualizações com rolagem">
+
+          <!-- UPDATE v2.2 -->
+          <div class="changelog-item" data-type="new">
+            <div class="changelog-header" onclick="toggleLog(this)">
+              <span class="changelog-version">v2.2</span>
+              <span class="changelog-date">16 Dez 2026</span>
+              <span class="changelog-title">Quality of Life — Gestor de Campanhas</span>
+              <span class="changelog-badge badge-new">Nova</span><i class="ti ti-chevron-down changelog-chevron"></i>
+            </div>
+            <div class="changelog-body"><ul class="change-list">
+              <li><strong>Interface</strong> — Busca diretamente na página, modais de aviso, ajustes responsivos e perfis no menu.</li>
+              <li><strong>Capítulos</strong> — Reordenação, exportação JSON parcial, impressão/PDF, busca, prévia de importação e histórico persistente.</li>
+              <li><strong>NPCs e comércio</strong> — Estado, relações, rede, fichas rápidas, transferência parcial, aviso de nomes semelhantes, estoque, negociação, venda e histórico com moeda de platina.</li>
+              <li><strong>Quests e eventos</strong> — Prazos, gatilhos, NPCs e dependências; eventos em tabela expansível.</li>
+              <li><strong>Atlas e diário</strong> — Encontros comuns por local, calendário personalizável, passagem do tempo e registro de mortes e resultados de missões.</li>
+              <li><strong>Bestiário e combate</strong> — Variantes, filtros geográficos e estimativa de dificuldade de D&amp;D 5e (2014).</li>
+              <li><strong>Base</strong> — Grid expansível, salas, NPCs e armazenamento de inventário em baús.</li>
+            </ul></div>
+          </div>
 
           <!-- UPDATE v2.1.1 -->
           <div class="changelog-item" data-type="new">
@@ -535,7 +554,7 @@
   </div>
 </footer>
 
-<script src="js/index.js?v=shared1"></script> <script src="js/navigation.js?v=home1"></script>
+<script src="js/index.js?v=shared1"></script> <script src="js/navigation.js?v=qol22"></script>
   <script src="js/atmosphere.js?v=shared1"></script>
-<script src="js/rpg-storage.js?v=3"></script><script src="js/shell.js?v=home1"></script><script src="js/changelog.js?v=home1"></script><script src="js/pwa.js?v=home1"></script></body>
+<script src="js/rpg-storage.js?v=3"></script><script src="js/shell.js?v=qol22"></script><script src="js/changelog.js?v=qol22"></script><script src="js/pwa.js?v=home1"></script></body>
 </html>

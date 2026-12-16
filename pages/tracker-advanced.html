@@ -16,7 +16,7 @@
     />
     <link rel="stylesheet" href="../css/navigation.css?v=stability-2">
   <link rel="stylesheet" href="../css/atmosphere.css?v=stability-2">
-<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1a1919"><link rel="stylesheet" href="../css/shell.css?v=stability-2"></head>
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#1a1919"><link rel="stylesheet" href="../css/shell.css?v=stability-2"><link rel="stylesheet" href="../css/qol.css?v=22"><script src="../js/qol-dialogs.js?v=22"></script></head>
   <body class="advanced-tracker rpg-atmosphere-app">
     <div id="app">
       <div class="header">
@@ -85,7 +85,7 @@
       </div>
 
       <div class="round-bar">
-        <div class="round-badge" id="roundBadge">Rodada 1</div>
+        <div class="round-badge" id="roundBadge">Rodada 1</div> <span class="round-badge" id="encounterDifficulty" title="Estimativa por limiares de XP do D&amp;D 5e (2014)">Encontro: Sem encontro</span>
         <div class="turn-info" id="turnInfo">Nenhum combate ativo</div>
         <details class="advanced-dice" id="dicePopover"><summary class="btn sm" title="Abrir rolador de dados"><i class="ti ti-dice" aria-hidden="true"></i> Rolador de dados</summary><div class="dice-panel dice-popover" role="region" aria-label="Rolador de dados">
         <div class="init-label" style="margin-bottom: 6px">
@@ -256,7 +256,7 @@
               id="newName"
               placeholder="Ex: Goblin, Thorin..."
               onkeydown="if(event.key==='Enter')addCombatant()"
-            />
+            /><label for="newEncounterLevel">Nível / ND</label><input id="newEncounterLevel" type="text" placeholder="Ex.: 5 ou 1/2">
           </div>
           <div class="form-field">
             <label>Tipo</label>
@@ -345,7 +345,7 @@
       <div class="modal">
         <h3 id="editTitle">Editar Combatente</h3>
         <div class="form-field">
-          <label>Nome</label><input type="text" id="editName" />
+          <label>Nome</label><input type="text" id="editName" /><label for="editEncounterLevel">Nível / ND</label><input id="editEncounterLevel" type="text" placeholder="Ex.: 5 ou 1/2">
         </div>
         <div class="form-field">
           <label>Tipo</label>
@@ -488,7 +488,8 @@
     <dialog id="scenePicker" class="advanced-dialog report-dialog"><h3>Importar cenário</h3><p class="report-muted">Escolha uma campanha e abra a pasta da sessão.</p><div id="scenePickerList" class="source-list" style="max-height:55vh;overflow:auto"></div><div class="modal-actions"><button type="button" class="btn" id="scenePickerClose"><i class="ti ti-x" aria-hidden="true"></i> Fechar</button></div></dialog>
     <script type="application/x-rpg-script" data-rpg-src="../js/catalogo.js?v=stability-2"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/security.js?v=stability-2"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker.js?v=stability-2"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/campaign-qol.js?v=22"></script>
+<script type="application/x-rpg-script" data-rpg-src="../js/tracker.js?v=qol22f"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-portraits.js?v=stability-2"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-combat.js?v=stability-2"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-dungeon-geometry.js?v=stability-2"></script>
@@ -501,9 +502,9 @@
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-room-core.js?v=stability-2"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-room-host.js?v=stability-2"></script>
   <script type="application/x-rpg-script" data-rpg-src="../js/tracker-scenes.js?v=stability-2"></script>
-  <script type="application/x-rpg-script" data-rpg-src="../js/navigation.js?v=stability-2"></script>
+  <script type="application/x-rpg-script" data-rpg-src="../js/navigation.js?v=qol22"></script>
   <script type="application/x-rpg-script" data-rpg-src="../js/atmosphere.js?v=stability-2"></script>
-  <script type="application/x-rpg-script" data-rpg-src="../js/shell.js?v=stability-2"></script>
+  <script type="application/x-rpg-script" data-rpg-src="../js/shell.js?v=qol22"></script>
 <script src="../js/rpg-storage.js?v=stability-2"></script>
   <script src="../js/rpg-storage-boot.js?v=stability-2"></script>
 <script src="../js/pwa.js?v=stability-2"></script></body>

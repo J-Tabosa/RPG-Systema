@@ -841,7 +841,8 @@ async function abrirCampanha(id) {
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
       <button class="btn sm" onclick="renderHubCampanhas()"><i class="ti ti-arrow-left"></i> Voltar para Campanhas</button>
       <h2 style="font-family:'Cinzel', serif; margin:0; color:var(--gold); font-size: 22px;">${RPGSecurity.escape(c.nome)}</h2>
-      <div style="display:flex; gap:6px;">
+      <div class="qol-actions">
+        <button class="btn xs" onclick="CampaignChapterQoL.search(getCampanhaAtiva())"><i class="ti ti-search"></i> Buscar</button>
         <button class="btn xs" onclick="exportarCampanhaCompleta('${
           c.id
         }')" title="Exportar campanha completa com fichas, imagens e cenários"><i class="ti ti-download"></i> BACKUP ZIP</button>
@@ -887,7 +888,7 @@ async function abrirCampanha(id) {
         </div>
       </div>
     </div>`;
-  window.CampaignWorldbook?.mount(c);
+  window.CampaignWorldbook?.mount(c);window.CampaignChapterQoL?.bindRows();
   refreshNPCMentions();
 }
 
@@ -905,7 +906,7 @@ function renderListaSessoesHTML(c) {
     .map((s) => {
       const ativa = s.id === sessaoAtivaId;
       return `
-      <div onclick="selecionarSessao('${
+      <div class="qol-session-row" draggable="true" data-session-id="${RPGSecurity.escape(s.id)}" onclick="selecionarSessao('${
         s.id
       }')" style="padding:8px 10px; border-radius:4px; background:${
         ativa ? "rgba(200,168,107,0.18)" : "transparent"
@@ -917,6 +918,7 @@ function renderListaSessoesHTML(c) {
         }; color:${
         ativa ? "var(--gold)" : "inherit"
       }; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${RPGSecurity.escape(s.titulo || "Sem Título")}</span>
+        <span class="qol-move" onclick="event.stopPropagation()"><button type="button" class="btn xs" aria-label="Mover acima" onclick="CampaignChapterQoL.step(${RPGSecurity.jsArg(s.id)},-1)"><i class="ti ti-chevron-up"></i></button><button type="button" class="btn xs" aria-label="Mover abaixo" onclick="CampaignChapterQoL.step(${RPGSecurity.jsArg(s.id)},1)"><i class="ti ti-chevron-down"></i></button></span>
         ${
           c.sessoes.length > 1
             ? `<i class="ti ti-x" style="font-size:14px; color:var(--red2);" onclick="event.stopPropagation(); excluirSessao('${s.id}')"></i>`
@@ -971,7 +973,8 @@ function renderWorkspaceSessao(c) {
 
   return `
     <div style="display:flex; flex-direction:column; gap:12px; height:100%;">
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+      <div class="qol-actions"><button type="button" class="btn sm" onclick="CampaignChapterQoL.exportChapter()"><i class="ti ti-file-export"></i> Exportar capítulo</button><button type="button" class="btn sm" onclick="CampaignChapterQoL.printChapter()"><i class="ti ti-file-type-pdf"></i> PDF / imprimir</button><button type="button" class="btn sm" onclick="CampaignChapterQoL.history()"><i class="ti ti-history"></i> Histórico</button></div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:12px;">
         <div class="form-field" style="margin:0;">
           <label style="font-size:13px;">Título da Sessão</label>
           <input type="text" id="sTituloInput" value="${RPGSecurity.escape(s.titulo || "")}" onchange="atualizarDadosSessao()" placeholder="Ex: Ato I: As Ruínas" style="font-size:14px; padding:8px;">
@@ -1633,10 +1636,11 @@ function atualizarDadosSessao(event) {
   const s = c.sessoes.find((x) => x.id === sessaoAtivaId);
   if (!s) return;
 
-  s.titulo = document.getElementById("sTituloInput").value;
-  s.subtitulo = document.getElementById("sSubtituloInput").value;
   const editor=getRichTextEditor();
   const text=sessionNarrativeHTML(editor);
+  const title=document.getElementById("sTituloInput").value,subtitle=document.getElementById("sSubtituloInput").value;
+  if(s.titulo!==title||s.subtitulo!==subtitle||s.texto!==text)s.historico=CampaignQoL.checkpoint(s);
+  s.titulo=title;s.subtitulo=subtitle;
   sessionHistory(editor).record(text);
   s.texto = text;
   refreshNPCMentions();
@@ -1898,6 +1902,6 @@ function fecharModal(id) {
 window.addEventListener("rpg-storage-loaded",initCampanhas,{once:true});
 
 function sessaoCenariosAtual(){return getCampanhaAtiva()?.sessoes.find(x=>x.id===sessaoAtivaId);}
-async function criarCenarioSessao(){const s=sessaoCenariosAtual();if(!s)return;const nome=prompt("Nome do cenário:");if(!nome?.trim())return;(s.cenarios||=[]).push({id:uid(),nome:nome.trim()});await saveCampanhas();abrirCenarioSessao(s.cenarios.length-1,"prepare");}
+async function criarCenarioSessao(){const s=sessaoCenariosAtual();if(!s)return;const nome=await RPGDialog.prompt("Nome do cenário:");if(!nome?.trim())return;(s.cenarios||=[]).push({id:uid(),nome:nome.trim()});await saveCampanhas();abrirCenarioSessao(s.cenarios.length-1,"prepare");}
 function abrirCenarioSessao(i,mode){const scene=sessaoCenariosAtual()?.cenarios?.[i];if(scene)location.href="tracker-advanced.html?"+new URLSearchParams({scene:scene.id,mode});}
 async function excluirCenarioSessao(i){const s=sessaoCenariosAtual();if(!s||!confirm("Excluir este cenário da sessão?"))return;s.cenarios.splice(i,1);try{await saveCampanhas();}catch(e){toast(e.message);return;}selecionarSessao(sessaoAtivaId);}
