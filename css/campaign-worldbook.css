@@ -106,3 +106,13 @@
 .atlas-shell:fullscreen .atlas-stage,.atlas-shell.atlas-expanded .atlas-stage{height:100%}
 @media(pointer:coarse){.atlas-connect-handle{opacity:1;pointer-events:auto}}
 @media(max-width:640px){.atlas-toolbar{top:7px;left:7px;max-width:calc(100% - 92px)}.atlas-icon-btn{width:31px;height:31px}.atlas-status{font-size:10px}}
+
+/* Wide invisible hit target, thin visible line, contextual actions at screen scale. */
+.atlas-edge-hit{stroke:transparent;stroke-width:20;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}
+.atlas-edge-hit:focus-visible{stroke:color-mix(in srgb,var(--gold) 20%,transparent);outline:none}
+.atlas-edge.edge-selected{stroke:var(--gold2);stroke-width:3;vector-effect:non-scaling-stroke}
+.atlas-edge-label,.atlas-arrow,.atlas-edge{pointer-events:none}
+.atlas-edge-tools{position:absolute;z-index:4;display:flex;gap:4px;transform:translate(-50%,-100%);padding:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface);box-shadow:0 2px 8px #0005}
+.atlas-edge-tools[hidden]{display:none}
+.atlas-edge-tools .atlas-edge-delete{color:#e36b6b}
+.atlas-edge-tools .atlas-edge-delete:hover{border-color:#e36b6b}
