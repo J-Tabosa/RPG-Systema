@@ -317,3 +317,8 @@ body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-s
 .advanced-tracker #battleMap.group-mode .map-token.group-selected{cursor:grab}
 .manual-area-tools input[type=color]{width:36px;padding:2px}
 .manual-area-tools label[hidden]{display:none!important}
+
+/* Dungeon editing is free-form; no grid snapping except nearby endpoints. */
+.advanced-tracker #battleMap.dungeon-mode,.advanced-tracker #battleMap.dungeon-mode .map-token{cursor:crosshair}
+.dungeon-hint{padding:6px 12px 9px;background:var(--surface);border-bottom:1px solid var(--border);line-height:1.45}
+.dungeon-tools input[type=number]{width:70px}
