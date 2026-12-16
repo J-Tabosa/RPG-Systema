@@ -123,6 +123,7 @@ function sellItem(c,npcId,index,expected,onSale){
    const next=stored.map(v=>v.id===c.id?{...v,worldbook:sale.worldbook}:v);
    commitSaleStorage(localStorage,SK_CAMPO_CAMPANHAS,SK_FICHAS,oldCampaigns,oldSheets,next,sale.fichas);
    c.worldbook=sale.worldbook;
+   campanhas=next.map(v=>v.id===c.id?c:v);
    d.close();toast(sale.count+' × '+sale.item+' vendido(s) a '+sale.buyer+' por '+sale.total.toLocaleString('pt-BR')+' '+sale.unit+'.');
    onSale?.();
  }catch(e){error.textContent=e.message||'Não foi possível comprar.';submit.disabled=false;}});
@@ -225,7 +226,7 @@ function mount(host,c,persist){
      const rows=el('div','npc-shop-items');body.append(rows);
      function addItem(item={}){
        const line=el('div','npc-shop-edit-row'),name=field(line,'Item / serviço','text',item.nome||''),price=field(line,'Preço unitário (ex.: 500 PO)','text',item.preco||''),qty=field(line,'Estoque (vazio = ilimitado)','text',item.quantidade??''),desc=field(line,'Detalhes','area',item.descricao||''),cat=field(line,'Categoria','select',item.cat||'item',[['item','Item'],['equipamento','Equipamento'],['consumivel','Consumível']]),weight=field(line,'Peso por unidade (kg)','text',String(item.weight||0));
-       qty.type='number';qty.min='0';qty.step='1';weight.type='number';weight.min='0';weight.step='any';
+       qty.inputMode='numeric';weight.type='number';weight.min='0';weight.step='any';
        const entry={line,name,price,qty,desc,cat,weight};shopRows.push(entry);line.append(btn('Remover',()=>{shopRows=shopRows.filter(v=>v!==entry);line.remove();},'btn sm danger'));rows.append(line);
      }
      for(const item of shopItems(r?.loja?.itens))addItem(item);

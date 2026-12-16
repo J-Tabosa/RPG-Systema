@@ -922,7 +922,7 @@ async function renderEditor() {
           ${e.weight > 0 ? `<span style="font-size:11px;color:var(--muted)">${e.weight}kg</span>` : ""}
           ${e.qty > 1 ? `<span style="font-size:11px;color:var(--muted)">×${e.qty}</span>` : ""}
         </div>
-        ${e.desc ? `<div class="equip-meta expand-toggle" onclick="document.getElementById('eqitem_${i}').classList.toggle('expanded')">▸ ${e.desc.slice(0, 50)}${e.desc.length > 50 ? "..." : ""}</div><div class="equip-desc">${RPGSecurity.escape(e.desc)}</div>` : ""}
+        ${e.desc ? `<div class="equip-meta expand-toggle" onclick="document.getElementById('eqitem_${i}').classList.toggle('expanded')">▸ ${RPGSecurity.escape(e.desc.slice(0, 50))}${e.desc.length > 50 ? "..." : ""}</div><div class="equip-desc">${RPGSecurity.escape(e.desc)}</div>` : ""}
       </div>
       <button class="btn xs print-hidden" onclick="editEquip(${i})"><i class="ti ti-edit"></i></button>
     </div>`).join("");
