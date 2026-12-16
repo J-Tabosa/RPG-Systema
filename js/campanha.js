@@ -848,7 +848,7 @@ async function abrirCampanha(id) {
       <div class="campanha-sidebar-left">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <strong style="font-size:12px; text-transform:uppercase; color:var(--gold); font-family:'Cinzel',serif;">Sessões / Pastas</strong>
-          <button class="btn xs" onclick="adicionarSessao()"><i class="ti ti-plus"></i> Nova</button>
+          <div style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn xs" onclick="CampaignPartial.choose()" title="Importar apenas um capítulo ou seção"><i class="ti ti-file-import"></i> Importar</button><button class="btn xs" onclick="adicionarSessao()"><i class="ti ti-plus"></i> Nova</button></div>
         </div>
         <div id="listaSessoesContainer" style="display:flex; flex-direction:column; gap:6px; margin-bottom:20px;">
           ${renderListaSessoesHTML(c)}
