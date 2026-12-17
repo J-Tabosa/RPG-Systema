@@ -169,7 +169,7 @@ function editRecord(key,r=null,pin=null){
    if(Array.isArray(kind))for(const v of kind){const o=el('option','',v);o.value=v;input.append(o);}
    else input.maxLength=kind==='area'?20000:240;
    if(field==='nome')input.required=true;
-   if(r?.[field]!==undefined)input.value=r[field];if(key==='diario'){const cal=root.CampaignQoL.calendar(current.worldbook?.calendario),stamp=root.CampaignQoL.stamp(cal);if(field==='data')input.value=r?String(r.data||'').replace(/ · \\d{2}:\\d{2}$/,''):stamp.split(' · ')[0];if(field==='sessao')input.value=r?.sessao||(!r?root.CampaignQoL.sessionContext(current).sessao||'':'');if(field==='horario'){input.type='time';input.value=r?.horario||(Number.isInteger(r?.horaMundo)?String(r.horaMundo%24).padStart(2,'0')+':00':!r?stamp.split(' · ')[1]:'');}}inputs[field]=input;l.append(input);form.append(l);
+   if(r?.[field]!==undefined)input.value=r[field];if(key==='diario'){const cal=root.CampaignQoL.calendar(current.worldbook?.calendario),stamp=root.CampaignQoL.stamp(cal);if(field==='data')input.value=r?String(r.data||'').replace(/ · \\d{2}:\\d{2}$/,''):stamp.split(' · ')[0];if(field==='sessao')input.value=r?.sessao||(!r?root.CampaignQoL.sessionContext(current).sessao||'':'');if(field==='horario'){input.type='time';input.value=r?.horario||(Number.isInteger(r?.horaMundo)?String(r.horaMundo%24).padStart(2,'0')+':00':r?String(r.data||'').match(/ · (\d{2}:\d{2})$/)?.[1]||'':stamp.split(' · ')[1]);}}inputs[field]=input;l.append(input);form.append(l);
  }
  const actions=el('div','worldbook-actions');actions.append(button('Cancelar',()=>d.close()));
  const save=el('button','btn primary','Salvar');save.type='submit';actions.append(save);form.append(actions);

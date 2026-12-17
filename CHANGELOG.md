@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.1 — 2026-12-16
+
+- Barra de pesquisa fixa nos cabeçalhos das ferramentas, resultados inline e Favoritos centralizados no início.
+- Eventos com narrativa ampla e painel lateral de informações; cards do Bestiário sem altura fixa.
+- Atlas com contagem e lista de encontros, ND e edição de habitats nos dois módulos.
+- Diário em linha do tempo por data, sessão e horário separados; recuperação de resultados antigos sem data inventada.
+
 ## 2.2 — 2026-12-16
 
 - Avisos em modais, busca inline, perfil no menu e melhorias responsivas.
