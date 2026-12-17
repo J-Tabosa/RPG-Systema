@@ -5,11 +5,19 @@
   const pathname = window.location.pathname;
   const inPages = pathname.includes('/pages/');
   const currentFile = inPages ? (pathname.split('/').pop() || '') : 'index.html';
+  const sheetIcon = '<svg class="app-link-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h12a2 2 0 0 1 0 4h-3V6M8 4a3 3 0 0 0-3 3v12M5 19a2 2 0 1 0 4 0v-2H2v2a2 2 0 0 0 2 2h11a3 3 0 0 0 3-3V8M9 9h5M9 12h5"/></svg>';
+  const chessPieces = {
+    player: '<circle cx="24" cy="11" r="6"/><path d="M19 17c0 7-2 12-7 17h24c-5-5-7-10-7-17M13 34l-3 5v4h28v-4l-3-5M10 39h28"/>',
+    master: '<path d="M24 3v13M18 8h12M24 17c-6-8-17-5-17 3 0 5 4 9 8 12h18c4-3 8-7 8-12 0-8-11-11-17-3zM15 32l-2 5-3 3v4h28v-4l-3-3-2-5M13 37h22M24 17v15"/>'
+  };
+  function chessIcon(role) {
+    return '<svg class="app-chess-icon" viewBox="0 0 48 48" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+chessPieces[role]+'</svg>';
+  }
 
   const MENUS = {
     player: [
       { file: 'index.html', label: 'Início', icon: 'ti-home' },
-      { file: 'ficha.html', label: 'Fichas de Personagem', icon: 'ti-scroll' },
+      { file: 'ficha.html', label: 'Fichas de Personagem', svg: sheetIcon },
       { file: 'gerador.html', label: 'Gerador de Personagens', icon: 'ti-sparkles' },
       { file: 'itens.html', label: 'Glossário de Itens', icon: 'ti-backpack' },
       { file: 'magias.html', label: 'Glossário de Magias', icon: 'ti-wand' }
@@ -87,7 +95,7 @@
       const active = item.file === currentFile;
       return `
         <a class="app-drawer-link ${active ? 'active' : ''}" href="${hrefFor(item.file)}">
-          <i class="ti ${item.icon}"></i>
+          ${item.svg||'<i class="ti '+item.icon+'" aria-hidden="true"></i>'}
           <span>${item.label}</span>
           ${active ? '<i class="ti ti-point-filled app-current-dot" aria-hidden="true"></i>' : ''}
         </a>
@@ -100,7 +108,7 @@
     old?.remove();
 
     const roleTitle = scope === 'master' ? 'Painel do Mestre' : scope === 'player' ? 'Painel do Jogador' : 'RPG System';
-    const roleIcon = scope === 'master' ? 'ti-crown' : scope === 'player' ? 'ti-user-shield' : 'ti-dice-5';
+    const roleIcon = scope ? chessIcon(scope) : '<i class="ti ti-dice-5" aria-hidden="true"></i>';
 
     document.body.insertAdjacentHTML('beforeend', `
       <div id="appDrawerRoot">
@@ -108,7 +116,7 @@
         <aside class="app-drawer" id="appDrawer" aria-label="Navegação do sistema">
           <div class="app-drawer-head">
             <div class="app-drawer-role">
-              <span class="app-role-icon"><i class="ti ${roleIcon}"></i></span>
+              <span class="app-role-icon">${roleIcon}</span>
               <div>
                 <small>Navegação</small>
                 <h2>${roleTitle}</h2>
@@ -123,7 +131,7 @@
           </nav>
           <div class="app-drawer-foot">
             ${scope ? `Exibindo apenas ferramentas de <strong>${scope === 'master' ? 'Mestre' : 'Jogador'}</strong>. Escolha outro perfil abaixo.` : 'O menu será definido quando você escolher um papel.'}
-            <div class="qol-actions"><button type="button" class="btn sm" id="scopePlayer" aria-pressed="${scope==='player'}">Jogador</button><button type="button" class="btn sm" id="scopeMaster" aria-pressed="${scope==='master'}">Mestre</button></div>
+            <div class="qol-actions"><button type="button" class="btn sm" id="scopePlayer" aria-pressed="${scope==='player'}">${chessIcon('player')} Jogador</button><button type="button" class="btn sm" id="scopeMaster" aria-pressed="${scope==='master'}">${chessIcon('master')} Mestre</button></div>
           </div>
         </aside>
       </div>

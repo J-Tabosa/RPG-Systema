@@ -10,10 +10,11 @@
   const allowed=new Set(folders.map(f=>f.id));
   const keys=['ca','hpmax','hpcur','vel','init'];
   const sizes=new Set(['Miúdo','Pequeno','Médio','Grande','Enorme','Imenso']);
-  function ensureFolders(list){
-    const next=Array.isArray(list)?list.slice():[];
+  function ensureFolders(list,requiredIds=[]){
+    const next=Array.isArray(list)?list.filter(f=>f&&typeof f.id==='string'&&typeof f.nome==='string'):folders.map(f=>({...f}));
     if(!next.some(x=>x.id==='base'))next.unshift({id:'base',nome:'Base'});
-    for(const folder of folders)if(!next.some(x=>x.id===folder.id))next.push({...folder});
+    const required=new Set(requiredIds);
+    for(const folder of folders)if(required.has(folder.id)&&!next.some(x=>x.id===folder.id))next.push({...folder});
     return next;
   }
   function validate(pack){
@@ -80,11 +81,11 @@
       if(row.statblock)delete row.statblock.originalText;
       index.set(row.id,list.length);list.push(row);added++;
     }
-    return {list,folders:ensureFolders(oldFolders),added,skipped,updated,counts};
+    return {list,folders:ensureFolders(oldFolders,Object.keys(counts)),added,skipped,updated,counts};
   }
   function importLocal(pack,storage=(globalThis.RPGStorage||localStorage)){
     let original=storage.getItem('rpg_fichas_v1'),originalFolders=storage.getItem('rpg_monstros_pastas');
-    const result=merge(pack,JSON.parse(original||'[]'),JSON.parse(originalFolders||'[]'));
+    const result=merge(pack,JSON.parse(original||'[]'),JSON.parse(originalFolders||'null'));
     if(typeof storage.commit==='function')return storage.commit([['rpg_fichas_v1',JSON.stringify(result.list)],['rpg_monstros_pastas',JSON.stringify(result.folders)]],[['rpg_fichas_v1',original],['rpg_monstros_pastas',originalFolders]]).then(()=>result);
     // Write the large collection first; if it exceeds browser quota, no existing data is replaced.
     storage.setItem('rpg_fichas_v1',JSON.stringify(result.list));

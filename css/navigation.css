@@ -79,6 +79,7 @@ body.app-menu-open{overflow:hidden}
   background:rgba(200,168,107,.08);
 }
 .app-role-icon i{font-size:22px}
+.app-drawer-foot .app-chess-icon{width:16px;height:16px;vertical-align:middle}
 .app-drawer-role small{
   display:block;
   font-family:'Cinzel',serif;
@@ -124,19 +125,19 @@ body.app-menu-open{overflow:hidden}
   text-transform:uppercase;
   transition:all .15s ease;
 }
-.app-drawer-link > i:first-child{font-size:18px;color:var(--muted);transition:color .15s ease}
+.app-drawer-link > :is(i, .app-link-icon):first-child{font-size:18px;color:var(--muted);transition:color .15s ease}
 .app-drawer-link:hover{
   border-color:var(--border);
   background:var(--card);
   color:var(--gold2);
 }
-.app-drawer-link:hover > i:first-child{color:var(--gold)}
+.app-drawer-link:hover > :is(i, .app-link-icon):first-child{color:var(--gold)}
 .app-drawer-link.active{
   border-color:var(--gold);
   color:var(--gold);
   background:rgba(200,168,107,.09);
 }
-.app-drawer-link.active > i:first-child{color:var(--gold)}
+.app-drawer-link.active > :is(i, .app-link-icon):first-child{color:var(--gold)}
 .app-current-dot{font-size:12px;color:var(--gold)}
 
 .app-drawer-empty{

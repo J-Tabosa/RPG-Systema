@@ -61,12 +61,25 @@ function monsterField(host,ids,label='Encontros comuns'){
    String(a.name||a.nome||'').localeCompare(String(b.name||b.nome||''),'pt-BR'));
  const by=new Map(all.map(f=>[f.id,f]));
  const picker=root.CampaignWorldbook.createMonsterFolderPicker(all,f=>{
-   const b=button(selected.has(f.id)?'Vinculado':'Adicionar',()=>{
+   const name=f.name||f.nome||'Criatura';
+   const b=button('',()=>{
      selected.add(f.id);
-     b.textContent='Vinculado';b.disabled=true;
+     setLinked();
      drawSelected();
-   },selected.has(f.id)?'':'ti-plus');
-   b.disabled=selected.has(f.id);
+   });
+   function setLinked(){
+     b.textContent='Vinculado';
+     b.setAttribute('aria-label',name+' vinculado');
+     b.classList.remove('encounter-add');
+     b.disabled=true;
+   }
+   if(selected.has(f.id))setLinked();
+   else{
+     b.textContent='+';
+     b.classList.add('encounter-add');
+     b.setAttribute('aria-label','Adicionar '+name);
+     b.title='Adicionar '+name;
+   }
    return b;
  },'Buscar criatura para adicionar');
  wrap.append(summary,list,picker.search,picker.status,picker.list);

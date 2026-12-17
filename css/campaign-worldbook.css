@@ -34,6 +34,10 @@
 .worldbook-form label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
 .worldbook-form textarea{min-height:100px;resize:vertical}
 .worldbook-form .worldbook-actions{justify-content:flex-end}
+.habitat-editor{display:grid;gap:8px;min-width:0}
+.habitat-editor[hidden]{display:none}
+.habitat-editor .habitat-option{min-height:26px}
+.habitat-editor .habitat-point{margin-inline-start:16px}
 .worldbook-picker{display:grid;gap:6px;max-height:48vh;overflow:auto;margin:12px 0}
 .worldbook-dialog>input{width:100%;margin-top:12px}
 .worldbook-picker-row{padding:8px;border:1px solid var(--border);border-radius:5px}
@@ -209,8 +213,8 @@
 @media(max-width:640px){.quest-row{gap:3px;padding-right:3px;flex-wrap:wrap}.quest-guide{width:13px}.quest-title{font-size:13px}.quest-type{display:none}.quest-status{font-size:10px;padding:2px 3px}.quest-icon{width:22px}.quest-toggle,.quest-toggle-spacer{width:17px;min-width:17px}.quest-title span{overflow-wrap:anywhere}}
 
 /* Bestiary picker mirrors the Monstropedia folder hierarchy. */
-.monster-folder-picker{gap:6px;max-height:56dvh;align-content:start}
-.monster-picker-folder{border:1px solid var(--border);border-radius:5px;background:var(--card);min-width:0;overflow:hidden}
+.monster-folder-picker{display:flex;flex-direction:column;gap:6px;max-height:56dvh}
+.monster-picker-folder{flex:none;border:1px solid var(--border);border-radius:5px;background:var(--card);min-width:0;overflow:hidden}
 .monster-picker-toggle{display:flex;align-items:center;gap:9px;width:100%;padding:10px;background:transparent;border:0;color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .monster-picker-toggle strong{flex:1;min-width:0;overflow-wrap:anywhere}
 .monster-picker-toggle i{color:var(--gold2);font-size:17px}

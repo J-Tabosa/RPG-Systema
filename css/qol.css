@@ -33,6 +33,7 @@ dialog:not(.qol-notice){max-width:calc(100vw - 20px);max-height:calc(100dvh - 20
 .qol-session-grip:hover,.qol-session-grip:focus-visible{background:var(--card2);color:var(--text)}
 .qol-encounter-editor .monster-folder-picker{margin:0;max-height:min(280px,40dvh)}
 .qol-encounter-editor>.worldbook-muted{margin:0}
+.qol-encounter-editor .encounter-add{width:34px;min-height:30px;padding:2px;font-size:19px;line-height:1}
 .atlas-encounters-dialog{display:grid;gap:10px}
 .atlas-encounters-dialog:not([open]){display:none}
 .atlas-encounters-dialog .qol-encounter-row{display:grid;grid-template-columns:minmax(0,1fr) 3.75rem clamp(68px,20vw,112px);gap:6px}

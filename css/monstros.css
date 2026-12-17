@@ -197,6 +197,12 @@ body.light .bestiary-sidebar { background: #e0d8c4; }
 .dnd-section-title { font-family: 'Cinzel', serif; font-size: 14px; color: var(--red2); border-bottom: 1px solid var(--gold); padding-bottom: 2px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
 .dnd-desc-item { font-size: 14px; margin-bottom: 8px; line-height: 1.45; color: var(--text); }
 .dnd-desc-item strong { font-family: 'Cinzel', serif; font-size: 13px; color: var(--gold2); margin-right: 4px; }
+.monster-habitats { display: grid; gap: 6px; margin-top: 12px; }
+.monster-habitats h3 { margin: 0; font-size: 13px; color: var(--gold2); }
+.monster-habitats .btn { justify-self: start; white-space: normal; }
+.monster-habitat-list { display: grid; gap: 4px; margin: 0; padding-inline-start: 20px; }
+.monster-habitat-list a { color: var(--text); overflow-wrap: anywhere; }
+.monster-habitat-list a:hover { color: var(--gold2); }
 
 /* IMPRESSÃO DE ALTO CONTRASTE PREMIUM */
 @media print {
@@ -325,17 +331,34 @@ body.light .bestiary-sidebar { background: #e0d8c4; }
   margin-top: 4px;
 }
 .folder-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   font-family: 'Cinzel', serif;
   font-size: 11px;
   color: var(--text);
   padding: 4px 6px;
   border-radius: 4px;
-  cursor: pointer;
   transition: background 0.2s, color 0.2s;
 }
+.folder-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  padding: 2px 0;
+  text-align: left;
+  cursor: pointer;
+}
+.folder-select span { min-width: 0; overflow-wrap: anywhere; }
+.folder-controls { display: flex; gap: 3px; }
+.folder-controls .folder-action { width: 25px; min-height: 26px; padding: 0; font-size: 13px; }
+.folder-action:last-child[aria-label^="Excluir"] i { color: var(--red2); }
 .folder-item i {
   color: var(--gold);
 }

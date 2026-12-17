@@ -21,12 +21,20 @@ function graphFor(c){
 }
 function direction(a,b){const x=b.x-a.x,y=b.y-a.y;if(Math.hypot(x,y)<1e-8)return '—';return dirs[(Math.round(Math.atan2(x,-y)/(Math.PI/4))+8)%8];}
 function offset(a,dir,distance=310){const i=dirs.indexOf(dir);if(i<0)return {...a};const angle=i*Math.PI/4;return {x:a.x+Math.sin(angle)*distance,y:a.y-Math.cos(angle)*distance};}
+function openPosition(nodes,center={x:0,y:0}){
+ const free=p=>!nodes.some(n=>Math.abs(n.x-p.x)<W+30&&Math.abs(n.y-p.y)<H+30);
+ if(free(center))return center;
+ for(let ring=1;ring<100;ring++)for(const dir of ['L','S','O','N','NE','SE','SO','NO']){
+   const p=offset(center,dir,ring*320);if(free(p))return p;
+ }
+ return {x:Math.max(...nodes.map(n=>n.x))+320,y:center.y};
+}
 function edgeEnds(a,b){const dx=b.x-a.x,dy=b.y-a.y;if(!dx&&!dy)return [a.x,a.y,b.x,b.y];const t=Math.min((W/2)/Math.abs(dx||1e-10),(H/2)/Math.abs(dy||1e-10));const k=Math.min(t,.49);return [a.x+dx*k,a.y+dy*k,b.x-dx*k,b.y-dy*k];}
 function removeNode(g,id){return {nodes:g.nodes.filter(n=>n.id!==id),links:g.links.filter(l=>l.from!==id&&l.to!==id)};}
 function canConnect(g,from,to){return from!==to&&g.nodes.some(n=>n.id===from)&&g.nodes.some(n=>n.id===to)&&!g.links.some(l=>(l.from===from&&l.to===to)||(l.from===to&&l.to===from));}
 function connectionLabel(l,a,b){return [direction(a,b),l.rotulo,l.tempo].filter(Boolean).join(' · ');}
 function imageKey(c,id){return 'campaign-atlas:'+c+':'+id;}
-if(typeof module!=='undefined'&&module.exports){module.exports={graphFor,direction,offset,edgeEnds,removeNode,imageKey,canConnect,connectionLabel,pointsOf,updatePoints,poiImageKey};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={graphFor,direction,offset,edgeEnds,removeNode,imageKey,canConnect,connectionLabel,pointsOf,updatePoints,poiImageKey,openPosition};return;}
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const svg=(tag,attrs={})=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
 function btn(text,fn,cls='btn sm'){const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;}
@@ -99,16 +107,11 @@ function mount(host,c,persist){
    edges.append(preview);clearConnection();drawEdges();if(selectedEdge)selectEdge(selectedEdge,edgeAnchor);else refreshSelection();
  }
  function choose(id){selectEdge(null);selected=id;refreshSelection();editNode(g.nodes.find(n=>n.id===id));}
- function newPosition(){
-   const p=center();if(!g.nodes.some(n=>Math.abs(n.x-p.x)<W+30&&Math.abs(n.y-p.y)<H+30))return p;
-   for(let ring=1;ring<100;ring++)for(const dir of ['L','S','O','N','NE','SE','SO','NO']){const q=offset(p,dir,ring*320);if(!g.nodes.some(n=>Math.abs(n.x-q.x)<W+30&&Math.abs(n.y-q.y)<H+30))return q;}
-   return offset(p,'L',g.nodes.length*320);
- }
  function editNode(n){
    const d=modal(n?'Editar local':'Novo local'),form=el('form','worldbook-form'),name=field(form,'Nome','input',[],n?.nome||''),type=field(form,'Tipo','select',types,n?.tipo||'Cidade'),region=field(form,'Região / território','input',[],n?.regiao||''),notes=field(form,'Descrição','textarea',[],n?.notas||''),file=field(form,'Imagem opcional','file');name.required=true;const encounters=root.CampaignQoL.monsterField(form,n?.encontros);
    const remove=el('input');remove.type='checkbox';const removeLabel=el('label','atlas-check');removeLabel.append(remove,document.createTextNode(' Remover imagem existente'));if(n){form.append(removeLabel);form.append(btn('Pontos de interesse',()=>openPoints(n.id),'btn sm'));}else form.append(el('p','worldbook-muted','Salve o local para adicionar pontos de interesse internos.'));
    const actions=el('div','worldbook-actions'),save=el('button','btn primary','Salvar');save.type='submit';if(n)actions.append(btn('Excluir local',async()=>{if(!confirm('Excluir este local, suas conexões e pontos de interesse?'))return;const points=pointsOf(g.nodes.find(v=>v.id===n.id));if(commit(removeNode(g,n.id))){try{await RPGStorage.flush();}catch(e){toast(e.message);return;}d.close();draw();try{await writeImage(c.id,n.id,null);for(const p of points)await writePoiImage(c.id,n.id,p.id,null);}catch(_){toast('Local removido; não foi possível limpar sua imagem.');}}},'btn sm danger'));actions.append(btn('Cancelar',()=>d.close()),save);form.append(actions);
-   form.addEventListener('submit',async e=>{e.preventDefault();if(!name.value.trim()||!alive())return;save.disabled=true;const id=n?.id||uid();let old,changed=false;try{if(file.files[0]||remove.checked){old=await loadImageFromDB(imageKey(c.id,id));const src=file.files[0]?await readPicture(file.files[0]):null;if(!alive())return;await writeImage(c.id,id,src);changed=true;}const p=n||newPosition();const next={...g.nodes.find(v=>v.id===id),id,nome:name.value.trim(),tipo:type.value,regiao:region.value.trim(),notas:notes.value.trim(),x:p.x,y:p.y,encontros:encounters()};if(!commit({...g,nodes:n?g.nodes.map(v=>v.id===id?next:v):[...g.nodes,next]})){if(changed)await writeImage(c.id,id,old||null);return;}try{await RPGStorage.flush();}catch(err){if(changed)await writeImage(c.id,id,old||null);throw err;}d.close();selected=id;draw();if(!n){const rect=stage.getBoundingClientRect();const px=next.x*camera.z+camera.x,py=next.y*camera.z+camera.y;if(px<100||px>rect.width-100||py<90||py>rect.height-90)fitAll();}}catch(err){toast(err.message||'Não foi possível salvar o local.');}finally{save.disabled=false;}});
+   form.addEventListener('submit',async e=>{e.preventDefault();if(!name.value.trim()||!alive())return;save.disabled=true;const id=n?.id||uid();let old,changed=false;try{if(file.files[0]||remove.checked){old=await loadImageFromDB(imageKey(c.id,id));const src=file.files[0]?await readPicture(file.files[0]):null;if(!alive())return;await writeImage(c.id,id,src);changed=true;}const p=n||openPosition(g.nodes,center());const next={...g.nodes.find(v=>v.id===id),id,nome:name.value.trim(),tipo:type.value,regiao:region.value.trim(),notas:notes.value.trim(),x:p.x,y:p.y,encontros:encounters()};if(!commit({...g,nodes:n?g.nodes.map(v=>v.id===id?next:v):[...g.nodes,next]})){if(changed)await writeImage(c.id,id,old||null);return;}try{await RPGStorage.flush();}catch(err){if(changed)await writeImage(c.id,id,old||null);throw err;}d.close();selected=id;draw();if(!n){const rect=stage.getBoundingClientRect();const px=next.x*camera.z+camera.x,py=next.y*camera.z+camera.y;if(px<100||px>rect.width-100||py<90||py>rect.height-90)fitAll();}}catch(err){toast(err.message||'Não foi possível salvar o local.');}finally{save.disabled=false;}});
    d.append(form);d.showModal();
  }
  function openEncounters(nodeId){
@@ -123,7 +126,7 @@ function mount(host,c,persist){
      for(const id of arr(ids)){
        const f=by.get(id),row=el('div','qol-encounter-row');
        row.append(el('strong','',f?.name||f?.nome||id),el('span','worldbook-tag','ND '+(f?.level??'—')));
-       if(f)row.append(btn('Ver ficha',()=>window.open('monstros.html?id='+encodeURIComponent(id),'_blank','noopener')));
+       if(f)row.append(btn('Ver ficha',()=>window.open('monstros.html?'+new URLSearchParams({id,campaign:c.id}),'_blank','noopener')));
        section.append(row);
      }
      if(!arr(ids).length)section.append(el('p','worldbook-muted','Nenhuma criatura vinculada.'));
@@ -210,5 +213,5 @@ function mount(host,c,persist){
  draw();fitAll();
  return ()=>{observer.disconnect();if(frame)cancelAnimationFrame(frame);};
 }
-root.CampaignAtlas={mount,graphFor,imageKey,writeImage,pointsOf,poiImageKey,writePoiImage};
+root.CampaignAtlas={mount,graphFor,imageKey,writeImage,pointsOf,poiImageKey,writePoiImage,openPosition};
 })(typeof window==='undefined'?globalThis:window);

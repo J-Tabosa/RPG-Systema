@@ -7,9 +7,18 @@ const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new
  await open('index.html');await page.evaluate(()=>{const monster={id:'m',name:'Lobo',type:'monster',folder:'base',level:'1/4',attrs:[],combat:[{id:'hpmax',val:10},{id:'hpcur',val:10},{id:'ca',val:12}],skills:[],habilidades:[],equipment:[],spells:[]},player={...monster,id:'p',name:'Herói',type:'player',folder:'player',level:4,moedas:{ouro:20},equipment:[{name:'Poção',qty:3,cat:'consumivel',weight:1,desc:''}]};localStorage.setItem('rpg_fichas_v1',JSON.stringify([
    monster,player,
    {...monster,id:'aranha',name:'Aranha das ruínas',folder:'ruinas',level:10},
-   {...monster,id:'espectro',name:'Espectro da torre abandonada das ruínas',folder:'ruinas',level:2,variantOf:'m'}
+   {...monster,id:'espectro',name:'Espectro da torre abandonada das ruínas',folder:'ruinas',level:2,variantOf:'m'},
+   ...Array.from({length:115},(_,i)=>({...monster,id:'z'+i,name:'Zumbi das ruínas '+(i+1),folder:'ruinas'})),
+   {...monster,id:'manual',name:'Criatura do Manual',folder:'manual_monstros_expanded'}
  ]));localStorage.setItem('rpg_monstros_pastas',JSON.stringify([{id:'ruinas',nome:'Criaturas das ruínas'}]));localStorage.setItem('rpg_campanhas_v1',JSON.stringify([{id:'c',nome:'Teste QoL',descricao:'',participantes:['p'],sessoes:[{id:'s1',titulo:'Capítulo 1',subtitulo:'',texto:'<p>Original Sephiro</p>',monstrosVinculados:['m'],cenarios:[]},{id:'s2',titulo:'Capítulo 2',subtitulo:'',texto:'<p>Segunda sessão</p>',monstrosVinculados:[],cenarios:[]}],worldbook:{npcs:[{id:'n',nome:'Sephiro',tipo:'NPC',loja:{ativa:true,itens:[{nome:'Poção',preco:'10 PO',quantidade:'3',descricao:'',cat:'consumivel',weight:1}]}}],quests:[{id:'legacy_done',nome:'Missão antiga',tipo:'Principal',status:'Concluída',notas:'Já concluída'},{id:'new_q',nome:'Missão em teste',tipo:'Principal',status:'Em andamento'}],eventos:[],diario:[],bestiario:['m'],atlasNodes:[{id:'town',nome:'Beliham',tipo:'Cidade',x:0,y:0,encontros:['m'],pontosInteresse:[{id:'tower',nome:'Torre',encontros:['espectro']}]}],base:{nome:'Casa',cols:3,rows:3,salas:[{id:'room',nome:'Depósito',x:0,y:0,npcIds:['n']}],baus:[{id:'chest',nome:'Baú de teste',roomId:'room',itens:[]}]}}}]));});
- await page.locator('#homeGlobalQuery').fill('Sephiro');await page.locator('#globalSearchResults').getByRole('link',{name:/Sephiro/}).waitFor();assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.locator('#quickScope').count(),0);await page.evaluate(()=>alert('Teste de aviso'));await page.locator('dialog.qol-notice[open]').getByText('Teste de aviso').waitFor();await page.locator('dialog.qol-notice[open]').getByRole('button',{name:'Entendi'}).click();assert.ok(!native.includes('alert'));
+ await page.locator('#homeGlobalQuery').fill('Sephiro');await page.locator('#globalSearchResults').getByRole('link',{name:/Sephiro/}).waitFor();
+ const globalFilter=page.getByRole('combobox',{name:'Tipo de resultado'});
+ assert.equal(await globalFilter.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 20, 20)');
+ assert.equal(await page.locator('.global-result-filter svg').count(),1);
+ await globalFilter.selectOption('Magia');
+ assert.equal(await page.locator('#globalSearchResults').getByRole('link',{name:/Sephiro/}).count(),0);
+ await globalFilter.selectOption('Todos');
+assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.locator('#quickScope').count(),0);await page.evaluate(()=>alert('Teste de aviso'));await page.locator('dialog.qol-notice[open]').getByText('Teste de aviso').waitFor();await page.locator('dialog.qol-notice[open]').getByRole('button',{name:'Entendi'}).click();assert.ok(!native.includes('alert'));
  await open('pages/campanha.html?id=c&chapter=s1');await page.locator('[data-session-id="s1"]').waitFor();await page.locator('.header #globalSearchInput').fill('Sephiro');await page.locator('#headerGlobalSearch #globalSearchResults').getByRole('link',{name:/Sephiro/}).waitFor();assert.equal(await page.locator('dialog[open]').count(),0);await page.keyboard.press('Escape');const chapterGrip=page.getByRole('button',{name:'Reordenar Capítulo 1',exact:true});
  assert.equal(await page.getByRole('button',{name:/Mover acima|Mover abaixo/}).count(),0);
  await chapterGrip.dragTo(page.locator('[data-session-id="s2"]'));
@@ -34,8 +43,14 @@ const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new
  const folder=editor.getByRole('button',{name:/Criaturas das ruínas/});
  await folder.click();
  const spider=editor.locator('.worldbook-picker-row').filter({hasText:'Aranha das ruínas'});
- await spider.getByRole('button',{name:'Adicionar'}).click();
- assert.equal(await spider.getByRole('button',{name:'Vinculado'}).isDisabled(),true);
+ assert.ok(await spider.evaluate(row=>{
+   const r=row.getBoundingClientRect(),folder=row.closest('.monster-picker-folder').getBoundingClientRect(),list=row.closest('.monster-folder-picker').getBoundingClientRect();
+   return r.top>=folder.top&&r.bottom<=folder.bottom&&r.top>=list.top&&r.bottom<=list.bottom;
+ }), 'The first creature in a large folder is visible immediately');
+ const addSpider=spider.getByRole('button',{name:'Adicionar Aranha das ruínas'});
+ assert.equal(await addSpider.textContent(),'+');
+ await addSpider.click();
+ assert.equal(await spider.getByRole('button',{name:'Aranha das ruínas vinculado'}).isDisabled(),true);
  await editor.locator('.qol-encounter-list').getByText('Aranha das ruínas',{exact:true}).waitFor();
  await editor.getByRole('button',{name:'Salvar',exact:true}).click();
  await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.atlasNodes[0].encontros.includes('aranha'));
@@ -64,7 +79,7 @@ const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new
  editor=page.locator('dialog[open]').last();
  const search=editor.getByRole('searchbox',{name:'Buscar criatura para adicionar'});
  await search.fill('aranha das ruinas');
- await editor.locator('.worldbook-picker-row').filter({hasText:'Aranha das ruínas'}).getByRole('button',{name:'Adicionar'}).click();
+ await editor.locator('.worldbook-picker-row').filter({hasText:'Aranha das ruínas'}).getByRole('button',{name:'Adicionar Aranha das ruínas'}).click();
  await editor.getByRole('button',{name:'Salvar',exact:true}).click();
  await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.atlasNodes[0].pontosInteresse[0].encontros.includes('aranha'));
  await page.locator('dialog[open]').getByRole('button',{name:'Fechar',exact:true}).click();
@@ -95,6 +110,53 @@ const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new
    assert.ok(cards.every(c=>c.inline&&c.filled),'Bestiary cards at '+width+'px');
  }
  console.log('Chapter ordering, Atlas folders and encounter alignment, and Bestiary cards passed.');
+ await open('pages/monstros.html?id=m&campaign=c');
+ await page.locator('#monsterHabitatList').getByRole('link',{name:'Teste QoL · Beliham',exact:true}).waitFor();
+ const editHabitats=page.getByRole('button',{name:'Adicionar ou editar habitats'});
+ await editHabitats.click();
+ habitat=page.locator('dialog[open]').last();
+ assert.equal(await habitat.getByRole('combobox',{name:'Campanha',exact:true}).inputValue(),'c');
+ await habitat.getByRole('searchbox',{name:'Buscar local existente'}).fill('torre');
+ await habitat.getByRole('checkbox',{name:'Torre',exact:true}).check();
+ await habitat.getByRole('textbox',{name:'Criar ou vincular pelo nome'}).fill('Charneca do Lobo');
+ await habitat.getByRole('button',{name:'Salvar habitats'}).click();
+ await page.locator('#monsterHabitatList').getByRole('link',{name:'Teste QoL · Charneca do Lobo'}).waitFor();
+ const newNode=await page.evaluate(()=>{const w=JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook,n=w.atlasNodes.find(n=>n.nome==='Charneca do Lobo');
+   return {linked:n.encontros.includes('m'),connected:w.atlasLinks.some(l=>l.from===n.id||l.to===n.id),point:w.atlasNodes[0].pontosInteresse[0].encontros.includes('m')};
+ });
+ assert.deepEqual(newNode,{linked:true,connected:false,point:true});
+ await editHabitats.click();
+ habitat=page.locator('dialog[open]').last();
+ await habitat.getByRole('textbox',{name:'Criar ou vincular pelo nome'}).fill('CHARNECA do lóbo');
+ await habitat.getByRole('button',{name:'Salvar habitats'}).click();
+ await habitat.waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.atlasNodes.filter(n=>n.nome==='Charneca do Lobo').length),1);
+
+ const folderEditor=page.locator('#mPasta');
+ await page.getByRole('button',{name:'Nova',exact:true}).click();
+ await folderEditor.getByRole('textbox',{name:'Nome da pasta'}).fill('Pasta de teste');
+ await folderEditor.getByRole('button',{name:'Criar pasta',exact:true}).click();
+ await page.getByRole('button',{name:'Renomear pasta Pasta de teste'}).waitFor();
+ await page.getByRole('button',{name:'Renomear pasta Criaturas das ruínas'}).click();
+ await folderEditor.getByRole('textbox',{name:'Nome da pasta'}).fill('Criaturas do norte');
+ await folderEditor.getByRole('button',{name:'Salvar nome'}).click();
+ await page.getByRole('button',{name:'Renomear pasta Criaturas do norte'}).waitFor();
+ await page.getByRole('button',{name:/Excluir pasta Manual dos Monstros.*Expanded/}).click();
+ await page.getByRole('dialog',{name:'Confirmar ação'}).getByRole('button',{name:'Confirmar'}).click();
+ await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_fichas_v1')).find(f=>f.id==='manual').folder==='base');
+ await open('pages/monstros.html?id=manual');
+ assert.equal(await page.getByRole('button',{name:/Excluir pasta Manual dos Monstros.*Expanded/}).count(),0);
+ assert.equal(await page.getByRole('button',{name:'Renomear pasta Criaturas do norte'}).count(),1);
+
+ await page.getByRole('button',{name:'Abrir navegação'}).click();
+ const drawer=page.locator('#appDrawer');
+ assert.ok(await drawer.locator('.app-role-icon svg path').count());
+ await drawer.getByRole('button',{name:'Jogador',exact:true}).click();
+ assert.ok(await drawer.locator('.app-role-icon svg circle').count());
+ assert.ok(await drawer.getByRole('link',{name:'Fichas de Personagem',exact:true}).locator('svg path').count());
+ await drawer.getByRole('button',{name:'Mestre',exact:true}).click();
+ await drawer.getByRole('button',{name:'Fechar menu'}).click();
+ console.log('Monster habitats, folder management, navigation icons and search filter passed.');
  const pages=['index.html',...fs.readdirSync(path.join(root,'pages')).filter(x=>x.endsWith('.html')).map(x=>'pages/'+x)];
  for(const width of [390,768,1440]){await page.setViewportSize({width,height:900});for(const p of pages){await open(p);const layout=await page.evaluate(()=>{const w=document.documentElement.clientWidth,els=[...document.querySelectorAll('.header-actions > button,.header-actions > a,.header-actions > form')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden';}),rects=els.map(e=>({name:e.id||e.textContent.trim(),r:e.getBoundingClientRect()})),bad=[];for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i].r,b=rects[j].r;if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)bad.push(rects[i].name+' / '+rects[j].name);}return {overflow:Math.max(0,document.documentElement.scrollWidth-w),overlaps:bad};});console.log(width+'px '+p+' overflow='+layout.overflow+' overlaps='+layout.overlaps.join(','));assert.deepEqual(layout.overlaps,[],p+' at '+width+'px');assert.equal(layout.overflow,0,p+' page overflow at '+width+'px');}}
  assert.deepEqual(errors,[]);await ctx.close();console.log('Responsive header checks passed for '+pages.length+' pages at 390, 768 and 1440 px.');

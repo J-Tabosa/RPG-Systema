@@ -91,8 +91,8 @@ let equipamentosTemporarios = [], magiasTemporarias = [];
 // Inicializa pastas e monstros do banco local IndexedDB
 // ── INICIALIZAÇÃO ─────────────────────────────────────────────────────────────
 async function inicializar(){
-  carregarPastas();
   await carregarMonstros();
+  carregarPastas();
 
   // ── CAPTURA O ID PASSADO NA URL SE EXISTIR ──────────────────────────────────
   const urlParams = new URLSearchParams(window.location.search);
@@ -115,95 +115,115 @@ async function inicializar(){
   if (monsterSelecionadoId) {
     visualizarMonstro(monsterSelecionadoId);
   }
+}
 
-  const folderInput = document.getElementById('newFolderName');
-  if (folderInput) {
-    folderInput.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        confirmarCriarPasta();
-      }
+let monsterEditBase=null, pastaEmEdicao=null;
+const nomeNormalizadoPasta = nome => nome.normalize('NFD').replace(/\p{M}/gu,'').trim().toLocaleLowerCase('pt-BR');
+
+function carregarPastas(){
+  let salvas;
+  try{salvas=JSON.parse(RPGStorage.getItem(SK_PASTAS)||'null');}catch(_){}
+  pastas=RPGMonsterCollections.ensureFolders(salvas,monstros.map(m=>m.folder));
+  if(!pastas.some(p=>p.id===pastaAtiva))pastaAtiva='base';
+}
+
+function criarNovaPasta(pasta=null){
+  pastaEmEdicao=pasta?.id??null;
+  const input=document.getElementById('newFolderName');
+  input.value=pasta?.nome??'';
+  document.getElementById('folderDialogTitle').textContent=pasta?'Renomear pasta':'Criar nova pasta';
+  document.getElementById('saveFolderButton').textContent=pasta?'Salvar nome':'Criar pasta';
+  document.getElementById('mPasta').showModal();
+  input.focus();
+}
+
+async function confirmarCriarPasta(event){
+  event.preventDefault();
+  const nome=document.getElementById('newFolderName').value.trim();
+  if(!nome){toast('Informe um nome para a pasta.');return;}
+  const original=pastaEmEdicao,id=original??uid(),save=document.getElementById('saveFolderButton');
+  save.disabled=true;
+  try{
+    await RPGStorage.mutate([SK_PASTAS,SK_FICHAS],current=>{
+      const fichas=JSON.parse(current.get(SK_FICHAS)||'[]');
+      const folders=RPGMonsterCollections.ensureFolders(JSON.parse(current.get(SK_PASTAS)||'null'),fichas.map(f=>f?.folder));
+      if(folders.some(p=>p.id!==id&&nomeNormalizadoPasta(p.nome)===nomeNormalizadoPasta(nome)))throw Error('Já existe uma pasta com esse nome.');
+      if(original&&!folders.some(p=>p.id===original))throw Error('A pasta já foi removida.');
+      const next=original?folders.map(p=>p.id===id?{...p,nome}:p):[...folders,{id,nome}];
+      return [[SK_PASTAS,JSON.stringify(next)]];
     });
-  }
+    if(!original)pastaAtiva=id;
+    carregarPastas();
+    document.getElementById('mPasta').close();
+    renderizarPastas();
+    filtrarMonstros();
+    toast(original?'Pasta renomeada.':'Pasta criada.');
+  }catch(e){toast(e.message);}finally{save.disabled=false;}
 }
 
-let pastasBase=RPGStorage.getItem(SK_PASTAS),monsterEditBase=null;
-function saveMonsterFolders(){const before=pastasBase,next=JSON.stringify(pastas);pastasBase=next;return RPGStorage.setItemFrom(SK_PASTAS,next,before);}
-function carregarPastas(){pastasBase=RPGStorage.getItem(SK_PASTAS);
-  try {
-    const pastasSalvas = RPGStorage.getItem(SK_PASTAS);
-    if(pastasSalvas) {
-      pastas = JSON.parse(pastasSalvas);
-    } else {
-      pastas = [{ id: 'base', nome: 'Base' }];
-      saveMonsterFolders();
-    }
-  } catch(e) {
-    pastas = [{ id: 'base', nome: 'Base' }];
-  }
-  pastas=RPGMonsterCollections.ensureFolders(pastas);
-  try{saveMonsterFolders();}catch(e){console.warn('Não foi possível persistir as pastas.',e);}
-  if(!pastas.some(p => p.id === pastaAtiva)) {
-    pastaAtiva = pastas[0].id;
-  }
-}
-
-// ── MODAL DE PASTAS ──────────────────────────────────────────────────────────
-function criarNovaPasta(){
-  const input = document.getElementById('newFolderName');
-  if (input) input.value = '';
-  document.getElementById('mPasta').style.display = 'flex';
-  setTimeout(() => { if (input) input.focus(); }, 100);
-}
-
-function fecharModalPasta(){
-  document.getElementById('mPasta').style.display = 'none';
-}
-
-async function confirmarCriarPasta(){
-  const input = document.getElementById('newFolderName');
-  const nome = input ? input.value.trim() : '';
-  
-  if(!nome) {
-    toast("O nome da pasta não pode ser vazio!");
-    return;
-  }
-  
-  const id = nome.toLowerCase().replace(/\s+/g, '_').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  if(pastas.some(p => p.id === id)){
-    toast("Já existe uma pasta com esse nome!");
-    return;
-  }
-  
-  pastas.push({ id, nome });
-  try{await saveMonsterFolders();}catch(e){toast(e.message);return;}
-  
-  pastaAtiva = id; 
-  fecharModalPasta();
-  renderizarPastas();
-  renderizarListaMonstros();
-  toast(`Pasta "${nome}" criada e ativada!`);
+async function excluirPasta(pasta){
+  const base=pastas.find(p=>p.id==='base');
+  if(pasta.id==='base'||!await RPGDialog.confirm('Excluir a pasta “'+pasta.nome+'”? As criaturas serão movidas para “'+base.nome+'”.'))return;
+  if(!await finishMonsterDraft())return;
+  try{
+    await RPGStorage.mutate([SK_PASTAS,SK_FICHAS],current=>{
+      const fichas=JSON.parse(current.get(SK_FICHAS)||'[]');
+      const folders=RPGMonsterCollections.ensureFolders(JSON.parse(current.get(SK_PASTAS)||'null'),fichas.map(f=>f?.folder));
+      const next=fichas.map(f=>f?.folder===pasta.id&&(f.type==='monster'||f.folder==='monster')
+        ?{...f,type:'monster',folder:'base'}:f);
+      return [[SK_PASTAS,JSON.stringify(folders.filter(p=>p.id!==pasta.id))],[SK_FICHAS,JSON.stringify(next)]];
+    });
+    await carregarMonstros();
+    carregarPastas();
+    renderizarPastas();
+    filtrarMonstros();
+    toast('Pasta excluída.');
+  }catch(e){toast(e.message);}
 }
 
 function renderizarPastas(){
-  const container = document.getElementById('foldersList');
-  if(!container) return;
-
-  container.innerHTML = pastas.map(p => {
-    const activeClass = p.id === pastaAtiva ? 'active' : '';
-    return `
-      <div class="folder-item ${activeClass}" onclick="selecionarPasta('${p.id}')">
-        <i class="ti ti-folder"></i>
-        <span>${RPGMonsterCollections.esc(p.nome)}${p.collection?' ('+monstros.filter(m=>m.folder===p.id).length+')':''}</span>
-      </div>
-    `;
-  }).join('');
+  const container=document.getElementById('foldersList');
+  if(!container)return;
+  const scroll=container.scrollTop, counts=new Map();
+  for(const m of monstros)counts.set(m.folder,(counts.get(m.folder)||0)+1);
+  container.replaceChildren(...pastas.map(p=>{
+    const row=document.createElement('div'),select=document.createElement('button');
+    row.className='folder-item';
+    row.classList.toggle('active',p.id===pastaAtiva);
+    select.type='button';
+    select.className='folder-select';
+    select.setAttribute('aria-pressed',String(p.id===pastaAtiva));
+    select.innerHTML='<i class="ti ti-folder" aria-hidden="true"></i>';
+    const name=document.createElement('span');
+    name.textContent=p.nome+(p.collection?' ('+(counts.get(p.id)||0)+')':'');
+    select.append(name);
+    select.onclick=()=>selecionarPasta(p.id);
+    row.append(select);
+    const controls=document.createElement('div');
+    controls.className='folder-controls';
+    for(const [label,icon,action] of [
+      ['Renomear','ti-pencil',()=>criarNovaPasta(p)],
+      ...(p.id==='base'?[]:[['Excluir','ti-trash',()=>excluirPasta(p)]])
+    ]){
+      const b=document.createElement('button');
+      b.type='button';
+      b.className='btn xs folder-action';
+      b.title=label+' pasta';
+      b.setAttribute('aria-label',label+' pasta '+p.nome);
+      b.innerHTML='<i class="ti '+icon+'" aria-hidden="true"></i>';
+      b.onclick=action;
+      controls.append(b);
+    }
+    row.append(controls);
+    return row;
+  }));
+  container.scrollTop=scroll;
 }
 
 function selecionarPasta(id){
-  pastaAtiva = id;
+  pastaAtiva=id;
   renderizarPastas();
-  renderizarListaMonstros();
+  filtrarMonstros();
 }
 
 async function carregarMonstros(){
@@ -506,12 +526,15 @@ async function visualizarMonstro(id){
           ${extraSections.map(([type,label])=>{const list=habs.filter(h=>h.level===type);return list.length?`<div class="dnd-section"><div class="dnd-section-title">${label}</div>${list.map(t=>`<div class="dnd-desc-item"><strong>${safe(t.name)}.</strong> ${safe(t.desc)}</div>`).join('')}</div>`:'';}).join('')}
           ${RPGMonsterCollections.sourceHtml(m)}
           ${MonsterLoadout.readHtml(m)}
-          ${m.notes ? `
-            <div class="dnd-section">
-              <div class="dnd-section-title">Comportamento &amp; Ecologia</div>
-              <div class="dnd-desc-item" style="white-space: pre-line;">${m.notes}</div>
+          <div class="dnd-section">
+            <div class="dnd-section-title">Comportamento &amp; Ecologia</div>
+            ${m.notes ? `<div class="dnd-desc-item" style="white-space: pre-line;">${safe(m.notes)}</div>` : ''}
+            <div class="monster-habitats">
+              <h3>Habitats no Atlas</h3>
+              <div id="monsterHabitatList"></div>
+              <button class="btn sm no-print" type="button" id="monsterHabitatButton"><i class="ti ti-map-pin" aria-hidden="true"></i> Adicionar ou editar habitats</button>
             </div>
-          ` : ''}
+          </div>
 
           ${m.traits ? `
             <div class="dnd-section">
@@ -531,6 +554,11 @@ async function visualizarMonstro(id){
       </div>
     </div>
   `;
+  const habitatList=container.querySelector('#monsterHabitatList');
+  const drawHabitats=()=>CampaignBestiaryQoL.renderHabitats(habitatList,m);
+  const preferredCampaign=new URLSearchParams(location.search).get('campaign');
+  container.querySelector('#monsterHabitatButton').onclick=()=>CampaignBestiaryQoL.habitat(null,m,drawHabitats,preferredCampaign);
+  drawHabitats();
 }
 
 // ── IMPORTAR E EXPORTAR MONSTRO ──────────────────────────────────────────────

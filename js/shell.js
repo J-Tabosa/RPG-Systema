@@ -39,7 +39,11 @@ function open(q=''){
  const home=$('homeGlobalSearch'),bar=$('headerGlobalSearch');dialog=node('section',undefined,'qol-inline-search');dialog.id='globalSearchResults';dialog.setAttribute('aria-label','Resultados da pesquisa geral');
  const head=node('div',undefined,'global-toolbar');head.append(node('strong','Resultados'));const close=node('button','Fechar','btn sm');close.type='button';close.onclick=()=>{dialog.hidden=true;ticket++;input.focus();};head.append(close);
  if(home){input=$('homeGlobalQuery');home.after(dialog);}else{input=$('globalSearchInput');dialog.classList.add('qol-header-results');bar.append(dialog);}
- filter=node('select');filter.setAttribute('aria-label','Tipo de resultado');for(const s of ['Todos','Ferramenta','Ficha','Monstro','Campanha','Capítulo','Cenário','NPC','Grupo','Facção','Organização','Quest','Evento','Local','Diário','Item','Magia']){const o=node('option',s);o.value=s;filter.append(o);}status=node('p','','global-muted');status.setAttribute('role','status');results=node('div',undefined,'global-results');dialog.prepend(head);dialog.append(filter,status,results);
+ const filterField=node('label',undefined,'global-result-filter');
+ filterField.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v5l-4 2v-7z"/></svg>';
+ filter=node('select');filter.setAttribute('aria-label','Tipo de resultado');for(const s of ['Todos','Ferramenta','Ficha','Monstro','Campanha','Capítulo','Cenário','NPC','Grupo','Facção','Organização','Quest','Evento','Local','Diário','Item','Magia']){const o=node('option',s);o.value=s;filter.append(o);}
+ filterField.append(filter);
+ status=node('p','','global-muted');status.setAttribute('role','status');results=node('div',undefined,'global-results');dialog.prepend(head);dialog.append(filterField,status,results);
  input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!input.value.trim()){dialog.hidden=true;ticket++;return;}if(dialog.hidden){dialog.hidden=false;void refreshIndex();}else draw();},100);});filter.onchange=draw;
  }
  input.value=q;dialog.hidden=false;input.focus();if(!rows.length)rows=buildIndex([],[],[],[]);draw();void refreshIndex();

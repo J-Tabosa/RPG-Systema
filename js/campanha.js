@@ -1775,7 +1775,7 @@ function renderThreatPicker(folderName){
   const button=(label,fn,cls='btn sm')=>{const n=el('button',cls,label);n.type='button';n.addEventListener('click',fn);return n;};
   const fichas=getFichasGerais();
   let pastas=[];try{const p=JSON.parse(RPGStorage.getItem('rpg_monstros_pastas')||'[]');if(Array.isArray(p))pastas=p.filter(v=>v&&typeof v.id==='string'&&typeof v.nome==='string');}catch(_){}
-  if(window.RPGMonsterCollections)pastas=window.RPGMonsterCollections.ensureFolders(pastas);
+  if(window.RPGMonsterCollections)pastas=window.RPGMonsterCollections.ensureFolders(pastas,fichas.map(f=>f?.folder));
   const all=threatFolders(fichas,pastas);
   const controls=el('div','threat-picker-controls'),back=button(folderName?'← Voltar para pastas':'← Voltar',folderName?showMonstrosFoldersCamp:renderImportSelecaoCamp);
   const search=el('input','threat-picker-search');search.type='search';search.placeholder='Pesquisar monstro em todas as pastas…';search.setAttribute('aria-label','Pesquisar monstro em todas as pastas');search.autocomplete='off';
