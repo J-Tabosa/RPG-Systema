@@ -161,7 +161,7 @@
     button.innerHTML = '<i class="ti ti-menu-2"></i><span>Menu</span>';
     button.addEventListener('click', toggleMenu);
     actions.appendChild(button);
-    document.getElementById('quickScope')?.remove();
+    header.querySelectorAll('#quickScope,.quick-scope,[data-quick-scope]').forEach(el=>el.remove());
 
     header.classList.add('app-header-contextual');
   }
