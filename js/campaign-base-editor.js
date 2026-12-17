@@ -112,7 +112,7 @@ function mount(host,options){
    if(previous&&poses.has(previous))picker.value=previous;
    else if(tool==='place')setTool('select');
    remove.hidden=!selected||!options.editable;
-   removeImage.disabled=!options.getImage();
+   lockTools();
  }
  function drawMarker(record,position,count,version){
    const x=record.x+.5,y=record.y+.5;
@@ -167,12 +167,18 @@ function mount(host,options){
    for(const stack of stacked.values())stack.forEach((record,i)=>drawMarker(record,i,stack.length,version));
    drawPieces(options.getPieces(),new Set(records.map(r=>r.kind+':'+r.refId)));
  }
+ function lockTools(){
+   for(const b of toolButtons.values())b.disabled=busy;
+   picker.disabled=remove.disabled=importButton.disabled=busy;
+   removeImage.disabled=busy||!options.getImage();
+ }
  async function run(action){
    if(busy)return false;
    busy=true;element.setAttribute('aria-busy','true');
+   lockTools();
    try{await action();draw();hint();return true;}
    catch(err){hint(err.message);return false;}
-   finally{busy=false;element.removeAttribute('aria-busy');}
+   finally{busy=false;lockTools();element.removeAttribute('aria-busy');}
  }
  function nearest(p,segments,kind){
    let best,distance=.25;
@@ -262,7 +268,10 @@ function mount(host,options){
    if(!options.editable||key==='pan')return;
    if(key==='place'||key==='marker'){
      const piece=key==='place'?placement:record;
-     if(piece&&format.inside(cell(p),options.data().cols,options.data().rows))void run(()=>options.place(piece,cell(p))).then(ok=>{if(ok&&key==='place')setTool('select');});
+     if(piece&&format.inside(cell(p),options.data().cols,options.data().rows))void run(async()=>{
+       await options.place(piece,cell(p));
+       if(key==='place'&&samePiece(placement,piece))setTool('select');
+     });
    }else if(key!=='select'||nearest(p,options.data().segments,'door'))void run(()=>options.save(base=>applyGeometry(base,active,p)));
  }
  svg.addEventListener('pointerup',finish);

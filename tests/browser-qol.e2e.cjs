@@ -76,9 +76,11 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
  const chest=(await baseRecord()).baus.find(b=>b.nome==='Baú novo');
  for(const [key,x,y,label] of [['npc:n',2.5,2.5,'NPC: Sephiro'],['player:p',3.5,2.5,'Personagem: Herói'],['chest:'+chest.id,4.5,2.5,'Baú: Baú novo']]){
    await pieces.selectOption(key);await clickPoint(x,y);await map.getByRole('button',{name:label,exact:true}).waitFor();
+   await page.waitForFunction(()=>!document.querySelector('.base-map-editor').hasAttribute('aria-busy'));
  }
  await dragBase(3.5,2.5,3.5,3.5);
  await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.base.tokens.some(t=>t.refId==='p'&&t.y===3));
+ await page.waitForFunction(()=>!document.querySelector('.base-map-editor').hasAttribute('aria-busy'));
  await map.getByRole('button',{name:'Baú: Baú novo',exact:true}).click();
  const chestDialog=page.getByRole('dialog',{name:'Baú novo'});
  await chestDialog.getByRole('columnheader',{name:'Quantidade'}).waitFor();
