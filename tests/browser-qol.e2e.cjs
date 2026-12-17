@@ -4,16 +4,97 @@ const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true});try{
  const ctx=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block',acceptDownloads:true}),page=await ctx.newPage(),errors=[],native=[];page.on('pageerror',e=>{errors.push(page.url()+' '+e.stack);console.error('Page error:',page.url(),e.stack);});await ctx.addInitScript(()=>window.addEventListener('rpg-storage-loaded',()=>{window.__rpgReady=true;},{once:true}));page.on('dialog',async d=>{native.push(d.type());await d.accept();});await ctx.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
  const open=async p=>{await page.goto(url+'/'+p,{waitUntil:'domcontentloaded'});if(await page.locator('script[src*="rpg-storage-boot"]').count())await page.waitForFunction(()=>window.__rpgReady===true);};
- await open('index.html');await page.evaluate(()=>{const monster={id:'m',name:'Lobo',type:'monster',folder:'base',level:'1/4',attrs:[],combat:[{id:'hpmax',val:10},{id:'hpcur',val:10},{id:'ca',val:12}],skills:[],habilidades:[],equipment:[],spells:[]},player={...monster,id:'p',name:'Herói',type:'player',folder:'player',level:4,moedas:{ouro:20},equipment:[{name:'Poção',qty:3,cat:'consumivel',weight:1,desc:''}]};localStorage.setItem('rpg_fichas_v1',JSON.stringify([monster,player]));localStorage.setItem('rpg_campanhas_v1',JSON.stringify([{id:'c',nome:'Teste QoL',descricao:'',participantes:['p'],sessoes:[{id:'s1',titulo:'Capítulo 1',subtitulo:'',texto:'<p>Original Sephiro</p>',monstrosVinculados:['m'],cenarios:[]},{id:'s2',titulo:'Capítulo 2',subtitulo:'',texto:'<p>Segunda sessão</p>',monstrosVinculados:[],cenarios:[]}],worldbook:{npcs:[{id:'n',nome:'Sephiro',tipo:'NPC',loja:{ativa:true,itens:[{nome:'Poção',preco:'10 PO',quantidade:'3',descricao:'',cat:'consumivel',weight:1}]}}],quests:[{id:'legacy_done',nome:'Missão antiga',tipo:'Principal',status:'Concluída',notas:'Já concluída'},{id:'new_q',nome:'Missão em teste',tipo:'Principal',status:'Em andamento'}],eventos:[],diario:[],bestiario:['m'],atlasNodes:[{id:'town',nome:'Beliham',tipo:'Cidade',x:0,y:0,encontros:['m']}],base:{nome:'Casa',cols:3,rows:3,salas:[{id:'room',nome:'Depósito',x:0,y:0,npcIds:['n']}],baus:[{id:'chest',nome:'Baú de teste',roomId:'room',itens:[]}]}}}]));});
+ await open('index.html');await page.evaluate(()=>{const monster={id:'m',name:'Lobo',type:'monster',folder:'base',level:'1/4',attrs:[],combat:[{id:'hpmax',val:10},{id:'hpcur',val:10},{id:'ca',val:12}],skills:[],habilidades:[],equipment:[],spells:[]},player={...monster,id:'p',name:'Herói',type:'player',folder:'player',level:4,moedas:{ouro:20},equipment:[{name:'Poção',qty:3,cat:'consumivel',weight:1,desc:''}]};localStorage.setItem('rpg_fichas_v1',JSON.stringify([
+   monster,player,
+   {...monster,id:'aranha',name:'Aranha das ruínas',folder:'ruinas',level:10},
+   {...monster,id:'espectro',name:'Espectro da torre abandonada das ruínas',folder:'ruinas',level:2,variantOf:'m'}
+ ]));localStorage.setItem('rpg_monstros_pastas',JSON.stringify([{id:'ruinas',nome:'Criaturas das ruínas'}]));localStorage.setItem('rpg_campanhas_v1',JSON.stringify([{id:'c',nome:'Teste QoL',descricao:'',participantes:['p'],sessoes:[{id:'s1',titulo:'Capítulo 1',subtitulo:'',texto:'<p>Original Sephiro</p>',monstrosVinculados:['m'],cenarios:[]},{id:'s2',titulo:'Capítulo 2',subtitulo:'',texto:'<p>Segunda sessão</p>',monstrosVinculados:[],cenarios:[]}],worldbook:{npcs:[{id:'n',nome:'Sephiro',tipo:'NPC',loja:{ativa:true,itens:[{nome:'Poção',preco:'10 PO',quantidade:'3',descricao:'',cat:'consumivel',weight:1}]}}],quests:[{id:'legacy_done',nome:'Missão antiga',tipo:'Principal',status:'Concluída',notas:'Já concluída'},{id:'new_q',nome:'Missão em teste',tipo:'Principal',status:'Em andamento'}],eventos:[],diario:[],bestiario:['m'],atlasNodes:[{id:'town',nome:'Beliham',tipo:'Cidade',x:0,y:0,encontros:['m'],pontosInteresse:[{id:'tower',nome:'Torre',encontros:['espectro']}]}],base:{nome:'Casa',cols:3,rows:3,salas:[{id:'room',nome:'Depósito',x:0,y:0,npcIds:['n']}],baus:[{id:'chest',nome:'Baú de teste',roomId:'room',itens:[]}]}}}]));});
  await page.locator('#homeGlobalQuery').fill('Sephiro');await page.locator('#globalSearchResults').getByRole('link',{name:/Sephiro/}).waitFor();assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.locator('#quickScope').count(),0);await page.evaluate(()=>alert('Teste de aviso'));await page.locator('dialog.qol-notice[open]').getByText('Teste de aviso').waitFor();await page.locator('dialog.qol-notice[open]').getByRole('button',{name:'Entendi'}).click();assert.ok(!native.includes('alert'));
- await open('pages/campanha.html?id=c&chapter=s1');await page.locator('[data-session-id="s1"]').waitFor();await page.locator('.header #globalSearchInput').fill('Sephiro');await page.locator('#headerGlobalSearch #globalSearchResults').getByRole('link',{name:/Sephiro/}).waitFor();assert.equal(await page.locator('dialog[open]').count(),0);await page.keyboard.press('Escape');await page.locator('[data-session-id="s1"]').getByRole('button',{name:'Mover abaixo'}).click();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].sessoes[0].id==='s2');
+ await open('pages/campanha.html?id=c&chapter=s1');await page.locator('[data-session-id="s1"]').waitFor();await page.locator('.header #globalSearchInput').fill('Sephiro');await page.locator('#headerGlobalSearch #globalSearchResults').getByRole('link',{name:/Sephiro/}).waitFor();assert.equal(await page.locator('dialog[open]').count(),0);await page.keyboard.press('Escape');const chapterGrip=page.getByRole('button',{name:'Reordenar Capítulo 1',exact:true});
+ assert.equal(await page.getByRole('button',{name:/Mover acima|Mover abaixo/}).count(),0);
+ await chapterGrip.dragTo(page.locator('[data-session-id="s2"]'));
+ await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].sessoes[0].id==='s2');
+ await chapterGrip.press('ArrowUp');
+ await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].sessoes[0].id==='s1');
+ await open('pages/campanha.html?id=c&chapter=s1');
+ assert.equal(await page.locator('[data-session-id]').first().getAttribute('data-session-id'),'s1');
  await page.locator('#sTituloInput').fill('Capítulo revisto');await page.locator('#sTituloInput').blur();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].sessoes.find(s=>s.id==='s1').historico?.length>0);await page.evaluate(()=>RPGStorage.flush());
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Exportar capítulo',exact:true}).click();assert.match((await download).suggestedFilename(),/\.json$/);
  await page.locator('[data-world-tab="diario"]').click();await page.locator('.qol-diary-entry').getByText('Missão antiga — Concluída',{exact:true}).waitFor();await page.getByText('Data não registrada',{exact:false}).first().waitFor();await page.getByRole('button',{name:/Descanso curto/}).click();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.calendario?.hours===1);await page.getByText('Descanso curto',{exact:true}).waitFor();
  await page.locator('[data-world-tab="quests"]').click();await page.getByRole('button',{name:'Editar Missão em teste',exact:true}).click();const quest=page.locator('dialog[open]').last();await quest.getByLabel('Status',{exact:true}).selectOption('Concluída');await quest.getByRole('button',{name:'Salvar',exact:true}).click();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.diario.some(v=>v.origemId==='new_q'&&v.sessaoId==='s1'));await page.locator('[data-world-tab="diario"]').click();await page.locator('.qol-diary-entry').getByText('Missão em teste — Concluída',{exact:true}).waitFor();assert.equal(await page.locator('.qol-diary-entry').getByText('Missão antiga — Concluída',{exact:true}).count(),1);console.log('Chapter, calendar and quest journal UI passed.');await page.locator('[data-world-tab="base"]').click();await page.getByRole('button',{name:'Abrir baú'}).click();const d=page.locator('dialog[open]').last();await d.getByLabel('Jogador',{exact:true}).selectOption('p');await d.getByRole('button',{name:'Transferir'}).click();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.base.baus[0].itens[0]?.qty===1);assert.equal(await page.evaluate(()=>JSON.parse(RPGStorage.getItem('rpg_fichas_v1')).find(f=>f.id==='p').equipment[0].qty),2);await page.locator('dialog[open]').last().getByRole('button',{name:'Fechar',exact:true}).click();
  console.log('Chest transfer UI passed.');await page.locator('[data-world-tab="eventos"]').click();await page.getByRole('columnheader',{name:'Prazo'}).waitFor();await page.getByRole('button',{name:/Novo evento/}).click();const ev=page.locator('dialog[open]').last();await ev.getByLabel('Título',{exact:true}).fill('Rumor');await ev.getByLabel('Gatilho de ativação',{exact:true}).fill('Chegar ao porto');await ev.getByLabel('Status',{exact:true}).selectOption('Concluída');await ev.getByRole('button',{name:'Salvar',exact:true}).click();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.diario.some(v=>v.nome==='Rumor — Concluída'));
- await page.locator('.qol-event-story').waitFor();await page.locator('.qol-event-side').waitFor();await page.locator('[data-world-tab="atlas"]').click();await page.getByRole('button',{name:'Encontros de Beliham (1)',exact:true}).click();await page.locator('dialog[open]').getByText('Lobo',{exact:true}).waitFor();await page.locator('dialog[open]').getByText('ND 1/4',{exact:true}).waitFor();await page.locator('dialog[open]').getByRole('button',{name:'Fechar',exact:true}).click();console.log('Event and atlas UI passed.');await page.locator('[data-world-tab="bestiario"]').click();await page.getByRole('button',{name:'Habitat',exact:true}).click();let habitat=page.locator('dialog[open]').last();await habitat.getByRole('checkbox',{name:'Beliham',exact:true}).uncheck();await habitat.getByRole('button',{name:'Salvar habitats',exact:true}).click();await page.waitForFunction(()=>!JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.atlasNodes[0].encontros.includes('m'));await page.getByRole('button',{name:'Habitat',exact:true}).click();habitat=page.locator('dialog[open]').last();await habitat.getByRole('checkbox',{name:'Beliham',exact:true}).check();await habitat.getByRole('button',{name:'Salvar habitats',exact:true}).click();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.atlasNodes[0].encontros.includes('m'));await page.getByRole('button',{name:'Variante',exact:true}).click();const v=page.locator('dialog[open]').last();await v.getByLabel('Nome da variante').fill('Lobo Elite');await v.getByRole('button',{name:'Criar variante'}).click();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_fichas_v1')).some(v=>v.name==='Lobo Elite'));
- console.log('QoL campaign UI: inline search, modal alert, ordering, history, JSON export, calendar, chest transfer, events and variants passed.');
+ await page.locator('.qol-event-story').waitFor();await page.locator('.qol-event-side').waitFor();
+ await page.locator('[data-world-tab="atlas"]').click();
+ await page.getByRole('button',{name:'Encontros de Beliham (2)',exact:true}).click();
+ let encounters=page.locator('dialog[open]');
+ await encounters.getByText('Lobo',{exact:true}).waitFor();
+ await encounters.getByText('ND 1/4',{exact:true}).waitFor();
+ await encounters.getByRole('button',{name:'Editar encontros do local'}).click();
+ let editor=page.locator('dialog[open]').last();
+ const folder=editor.getByRole('button',{name:/Criaturas das ruínas/});
+ await folder.click();
+ const spider=editor.locator('.worldbook-picker-row').filter({hasText:'Aranha das ruínas'});
+ await spider.getByRole('button',{name:'Adicionar'}).click();
+ assert.equal(await spider.getByRole('button',{name:'Vinculado'}).isDisabled(),true);
+ await editor.locator('.qol-encounter-list').getByText('Aranha das ruínas',{exact:true}).waitFor();
+ await editor.getByRole('button',{name:'Salvar',exact:true}).click();
+ await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.atlasNodes[0].encontros.includes('aranha'));
+
+ await page.getByRole('button',{name:'Encontros de Beliham (3)',exact:true}).click();
+ encounters=page.locator('dialog[open]');
+ for(const width of [320,390,1440]){
+   await page.setViewportSize({width,height:900});
+   const alignment=await encounters.evaluate(dialog=>{
+     const x=el=>Math.round(el.getBoundingClientRect().x);
+     const local=[...dialog.querySelectorAll(':scope > .qol-box .qol-encounter-row')];
+     const point=dialog.querySelector('.atlas-encounter-points .qol-encounter-row');
+     const footer=[...dialog.querySelectorAll('.atlas-encounter-actions button')].map(b=>b.getBoundingClientRect());
+     return {names:local.map(row=>x(row.firstChild)),nd:[...local,point].map(row=>x(row.children[1])),
+       sheet:[...local,point].map(row=>x(row.lastChild)),nested:x(point.firstChild)>x(local[0].firstChild),
+       stacked:footer.every((r,i)=>i===0||r.x===footer[0].x&&r.y>=footer[i-1].bottom),
+       fits:dialog.scrollWidth<=dialog.clientWidth};
+   });
+   assert.equal(new Set(alignment.names).size,1);
+   assert.equal(new Set(alignment.nd).size,1);
+   assert.equal(new Set(alignment.sheet).size,1);
+   assert.ok(alignment.nested&&alignment.stacked&&alignment.fits);
+ }
+ await encounters.getByRole('button',{name:'Pontos de interesse',exact:true}).click();
+ await page.locator('dialog[open]').getByRole('button',{name:'Editar',exact:true}).click();
+ editor=page.locator('dialog[open]').last();
+ const search=editor.getByRole('searchbox',{name:'Buscar criatura para adicionar'});
+ await search.fill('aranha das ruinas');
+ await editor.locator('.worldbook-picker-row').filter({hasText:'Aranha das ruínas'}).getByRole('button',{name:'Adicionar'}).click();
+ await editor.getByRole('button',{name:'Salvar',exact:true}).click();
+ await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.atlasNodes[0].pontosInteresse[0].encontros.includes('aranha'));
+ await page.locator('dialog[open]').getByRole('button',{name:'Fechar',exact:true}).click();
+
+ await page.locator('[data-world-tab="bestiario"]').click();
+ const wolf=page.locator('.creature-card').filter({has:page.getByRole('heading',{name:'Lobo',exact:true})});
+ const wolfHabitat=wolf.getByRole('button',{name:'Habitat',exact:true});
+ await wolfHabitat.click();
+ let habitat=page.locator('dialog[open]').last();
+ await habitat.getByRole('checkbox',{name:'Beliham',exact:true}).uncheck();
+ await habitat.getByRole('button',{name:'Salvar habitats',exact:true}).click();
+ await page.waitForFunction(()=>!JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.atlasNodes[0].encontros.includes('m'));
+ await wolfHabitat.click();
+ habitat=page.locator('dialog[open]').last();
+ await habitat.getByRole('checkbox',{name:'Beliham',exact:true}).check();
+ await habitat.getByRole('button',{name:'Salvar habitats',exact:true}).click();
+ await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.atlasNodes[0].encontros.includes('m'));
+
+ assert.equal(await page.getByRole('button',{name:'Variante',exact:true}).count(),0);
+ await page.getByRole('heading',{name:'Espectro da torre abandonada das ruínas'}).waitFor();
+ for(const width of [320,390,768,1440]){
+   await page.setViewportSize({width,height:900});
+   const cards=await page.locator('.creature-card').evaluateAll(cards=>cards.map(card=>{
+     const actions=[...card.querySelectorAll('.creature-actions .btn')].map(b=>b.getBoundingClientRect());
+     const portrait=card.querySelector('.creature-thumb').getBoundingClientRect();
+     return {inline:actions.every(r=>r.top===actions[0].top&&r.right<=portrait.left),filled:Math.abs(portrait.bottom-actions[0].bottom)<=1};
+   }));
+   assert.ok(cards.every(c=>c.inline&&c.filled),'Bestiary cards at '+width+'px');
+ }
+ console.log('Chapter ordering, Atlas folders and encounter alignment, and Bestiary cards passed.');
  const pages=['index.html',...fs.readdirSync(path.join(root,'pages')).filter(x=>x.endsWith('.html')).map(x=>'pages/'+x)];
  for(const width of [390,768,1440]){await page.setViewportSize({width,height:900});for(const p of pages){await open(p);const layout=await page.evaluate(()=>{const w=document.documentElement.clientWidth,els=[...document.querySelectorAll('.header-actions > button,.header-actions > a,.header-actions > form')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden';}),rects=els.map(e=>({name:e.id||e.textContent.trim(),r:e.getBoundingClientRect()})),bad=[];for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i].r,b=rects[j].r;if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)bad.push(rects[i].name+' / '+rects[j].name);}return {overflow:Math.max(0,document.documentElement.scrollWidth-w),overlaps:bad};});console.log(width+'px '+p+' overflow='+layout.overflow+' overlaps='+layout.overlaps.join(','));assert.deepEqual(layout.overlaps,[],p+' at '+width+'px');assert.equal(layout.overflow,0,p+' page overflow at '+width+'px');}}
  assert.deepEqual(errors,[]);await ctx.close();console.log('Responsive header checks passed for '+pages.length+' pages at 390, 768 and 1440 px.');

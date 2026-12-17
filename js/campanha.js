@@ -906,22 +906,20 @@ function renderListaSessoesHTML(c) {
     .map((s) => {
       const ativa = s.id === sessaoAtivaId;
       return `
-      <div class="qol-session-row" draggable="true" data-session-id="${RPGSecurity.escape(s.id)}" onclick="selecionarSessao('${
-        s.id
-      }')" style="padding:8px 10px; border-radius:4px; background:${
+      <div class="qol-session-row" draggable="true" data-session-id="${RPGSecurity.escape(s.id)}" onclick="selecionarSessao(${RPGSecurity.jsArg(s.id)})" style="padding:8px 10px; border-radius:4px; background:${
         ativa ? "rgba(200,168,107,0.18)" : "transparent"
       }; border:1px solid ${
         ativa ? "var(--gold)" : "transparent"
       }; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
+        <button type="button" class="qol-session-grip" title="Arraste para reordenar ou use as setas do teclado" aria-label="Reordenar ${RPGSecurity.escape(s.titulo || "Sem Título")}" aria-keyshortcuts="ArrowUp ArrowDown" onclick="event.stopPropagation()"><i class="ti ti-grip-vertical" aria-hidden="true"></i></button>
         <span style="font-size:14px; font-weight:${
           ativa ? "bold" : "normal"
         }; color:${
         ativa ? "var(--gold)" : "inherit"
       }; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${RPGSecurity.escape(s.titulo || "Sem Título")}</span>
-        <span class="qol-move" onclick="event.stopPropagation()"><button type="button" class="btn xs" aria-label="Mover acima" onclick="CampaignChapterQoL.step(${RPGSecurity.jsArg(s.id)},-1)"><i class="ti ti-chevron-up"></i></button><button type="button" class="btn xs" aria-label="Mover abaixo" onclick="CampaignChapterQoL.step(${RPGSecurity.jsArg(s.id)},1)"><i class="ti ti-chevron-down"></i></button></span>
         ${
           c.sessoes.length > 1
-            ? `<i class="ti ti-x" style="font-size:14px; color:var(--red2);" onclick="event.stopPropagation(); excluirSessao('${s.id}')"></i>`
+            ? `<i class="ti ti-x" style="font-size:14px; color:var(--red2);" onclick="event.stopPropagation(); excluirSessao(${RPGSecurity.jsArg(s.id)})"></i>`
             : ""
         }
       </div>`;

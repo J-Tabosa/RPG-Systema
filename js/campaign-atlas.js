@@ -111,8 +111,34 @@ function mount(host,c,persist){
    form.addEventListener('submit',async e=>{e.preventDefault();if(!name.value.trim()||!alive())return;save.disabled=true;const id=n?.id||uid();let old,changed=false;try{if(file.files[0]||remove.checked){old=await loadImageFromDB(imageKey(c.id,id));const src=file.files[0]?await readPicture(file.files[0]):null;if(!alive())return;await writeImage(c.id,id,src);changed=true;}const p=n||newPosition();const next={...g.nodes.find(v=>v.id===id),id,nome:name.value.trim(),tipo:type.value,regiao:region.value.trim(),notas:notes.value.trim(),x:p.x,y:p.y,encontros:encounters()};if(!commit({...g,nodes:n?g.nodes.map(v=>v.id===id?next:v):[...g.nodes,next]})){if(changed)await writeImage(c.id,id,old||null);return;}try{await RPGStorage.flush();}catch(err){if(changed)await writeImage(c.id,id,old||null);throw err;}d.close();selected=id;draw();if(!n){const rect=stage.getBoundingClientRect();const px=next.x*camera.z+camera.x,py=next.y*camera.z+camera.y;if(px<100||px>rect.width-100||py<90||py>rect.height-90)fitAll();}}catch(err){toast(err.message||'Não foi possível salvar o local.');}finally{save.disabled=false;}});
    d.append(form);d.showModal();
  }
- function openEncounters(nodeId){const n=g.nodes.find(v=>v.id===nodeId);if(!n)return;const d=modal('Encontros comuns · '+n.nome),all=getFichasGerais(),by=new Map(all.map(f=>[f.id,f]));function group(title,ids){const section=el('section','qol-box');section.append(el('h4','',title));for(const id of arr(ids)){const f=by.get(id),row=el('div','qol-encounter-row');row.append(el('strong','',f?.name||id),el('span','worldbook-tag','ND '+(f?.level??'—')));if(f)row.append(btn('Ver ficha',()=>window.open('monstros.html?id='+encodeURIComponent(id),'_blank','noopener')));section.append(row);}if(!arr(ids).length)section.append(el('p','worldbook-muted','Nenhuma criatura vinculada.'));d.append(section);}
- group(n.nome,n.encontros);for(const p of pointsOf(n))if(arr(p.encontros).length)group(p.nome,p.encontros);const actions=el('div','qol-actions');actions.append(btn('Editar encontros do local',()=>{d.close();editNode(n);}),btn('Pontos de interesse',()=>{d.close();openPoints(n.id);}),btn('Fechar',()=>d.close()));d.append(actions);d.showModal();}
+ function openEncounters(nodeId){
+   const n=g.nodes.find(v=>v.id===nodeId);
+   if(!n)return;
+   const d=modal('Encontros comuns · '+n.nome);
+   d.classList.add('atlas-encounters-dialog');
+   const by=new Map(getFichasGerais().map(f=>[f.id,f]));
+   function group(title,ids){
+     const section=el('section','qol-box');
+     section.append(el('h4','',title));
+     for(const id of arr(ids)){
+       const f=by.get(id),row=el('div','qol-encounter-row');
+       row.append(el('strong','',f?.name||f?.nome||id),el('span','worldbook-tag','ND '+(f?.level??'—')));
+       if(f)row.append(btn('Ver ficha',()=>window.open('monstros.html?id='+encodeURIComponent(id),'_blank','noopener')));
+       section.append(row);
+     }
+     if(!arr(ids).length)section.append(el('p','worldbook-muted','Nenhuma criatura vinculada.'));
+     return section;
+   }
+   d.append(group(n.nome,n.encontros));
+   const points=el('div','atlas-encounter-points');
+   for(const p of pointsOf(n))if(arr(p.encontros).length)points.append(group(p.nome,p.encontros));
+   if(points.children.length)d.append(points);
+   const actions=el('div','atlas-encounter-actions');
+   actions.append(btn('Editar encontros do local',()=>{d.close();editNode(n);}),
+     btn('Pontos de interesse',()=>{d.close();openPoints(n.id);}),btn('Fechar',()=>d.close()));
+   d.append(actions);
+   d.showModal();
+ }
  function openPoints(nodeId){
    const n=g.nodes.find(v=>v.id===nodeId);if(!n)return;
    const d=modal('Pontos de interesse · '+n.nome),list=el('div','atlas-poi-list'),actions=el('div','worldbook-actions');

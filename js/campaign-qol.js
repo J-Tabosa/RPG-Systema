@@ -45,9 +45,8 @@ function nd(v){const raw=String(v??'').trim().replace(',','.');const m=raw.match
 const xp={0:10,0.125:25,0.25:50,0.5:100,1:200,2:450,3:700,4:1100,5:1800,6:2300,7:2900,8:3900,9:5000,10:5900,11:7200,12:8400,13:10000,14:11500,15:13000,16:15000,17:18000,18:20000,19:22000,20:25000,21:33000,22:41000,23:50000,24:62000,25:75000,26:90000,27:105000,28:120000,29:135000,30:155000};
 const thresholds=[[25,50,75,100],[50,100,150,200],[75,150,225,400],[125,250,375,500],[250,500,750,1100],[300,600,900,1400],[350,750,1100,1700],[450,900,1400,2100],[550,1100,1600,2400],[600,1200,1900,2800],[800,1600,2400,3600],[1000,2000,3000,4500],[1100,2200,3400,5100],[1250,2500,3800,5700],[1400,2800,4300,6400],[1600,3200,4800,7200],[2000,3900,5900,8800],[2100,4200,6300,9500],[2400,4900,7300,10900],[2800,5700,8500,12700]];
 function difficulty(combatants){const players=arr(combatants).filter(v=>v.type==='player'),monsters=arr(combatants).filter(v=>v.type==='monster');if(!players.length||!monsters.length)return 'Sem encontro';const levels=players.map(v=>nd(v.fichaLevel??v.level)),cr=monsters.map(v=>nd(v.fichaLevel??v.level));if(levels.some(v=>!Number.isInteger(v)||v<1||v>20)||cr.some(v=>!Object.hasOwn(xp,v)))return 'Dados incompletos';const t=[0,0,0,0];for(const l of levels)thresholds[l-1].forEach((v,i)=>t[i]+=v);const n=monsters.length,m=[.5,1,1.5,2,2.5,3,4,5],i=n===1?1:n===2?2:n<=6?3:n<=10?4:n<=14?5:6,total=cr.reduce((a,v)=>a+xp[v],0)*m[i+(players.length<3?1:players.length>=6?-1:0)];return total>=t[3]?'Mortal':total>=t[2]?'Difícil':total>=t[1]?'Médio':total>=t[0]?'Fácil':'Trivial';}
-function variant(f,id,name,hpFactor,acBonus){const v=clone(f),factor=Number(hpFactor),bonus=Number(acBonus);if(!name.trim()||!Number.isFinite(factor)||factor<=0||factor>20||!Number.isInteger(bonus)||Math.abs(bonus)>20)fail('Modificadores inválidos.');v.id=id;v.name=name.trim();v.variantOf=f.id;v.combat=arr(v.combat).map(x=>x.id==='hpmax'||x.id==='hpcur'?{...x,val:Math.max(1,Math.round(Number(x.val||0)*factor))}:x.id==='ca'?{...x,val:Math.max(0,Number(x.val||0)+bonus)}:x);delete v.characterImg;delete v.fullBodyImg;return v;}
 function taskReferenced(w,kind,id){return taskRecords(w).some(x=>arr(x.dependencias).some(d=>d.tipo===kind&&d.id===id));}
-const api={arr,fold,taskReferenced,reorder,checkpoint,pack,calendar,stamp,advance,journal,sessionContext,reconcileJournal,dependencies,transition,similarNames,locations,encounterIds,difficulty,variant};
+const api={arr,fold,taskReferenced,reorder,checkpoint,pack,calendar,stamp,advance,journal,sessionContext,reconcileJournal,dependencies,transition,similarNames,locations,encounterIds,difficulty};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 function button(text,fn,icon=''){const b=el('button',undefined,'btn sm');b.type='button';if(icon){const i=el('i',undefined,'ti '+icon);i.setAttribute('aria-hidden','true');b.append(i,document.createTextNode(' '));}b.append(document.createTextNode(text));b.onclick=fn;return b;}
@@ -55,7 +54,41 @@ function modal(title){const d=el('dialog',undefined,'worldbook-dialog');d.setAtt
 function field(host,label,kind='text',value='',options=[]){const l=el('label',label),f=el(kind==='select'?'select':kind==='textarea'?'textarea':'input');if(kind==='select')for(const [v,t] of options){const o=el('option',t);o.value=v;f.append(o);}else if(kind!=='textarea')f.type=kind;f.setAttribute('aria-label',label);f.value=value??'';l.append(f);host.append(l);return f;}
 function download(value,name){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 async function update(c,fn){await RPGStorage.flush();await RPGStorage.mutate(['rpg_campanhas_v1','rpg_fichas_v1'],m=>{const cs=JSON.parse(m.get('rpg_campanhas_v1')||'[]'),fs=JSON.parse(m.get('rpg_fichas_v1')||'[]'),v=cs.find(x=>x.id===c.id);if(!v)fail('Campanha indisponível.');const result=fn(v,fs)||{};return [['rpg_campanhas_v1',JSON.stringify(cs)],...(result.sheets?[['rpg_fichas_v1',JSON.stringify(result.sheets)]]:[])];});const fresh=JSON.parse(RPGStorage.getItem('rpg_campanhas_v1')||'[]');Object.assign(c,fresh.find(v=>v.id===c.id));campanhas=fresh.map(v=>v.id===c.id?c:v);campanhasBase=JSON.stringify(campanhas);return c;}
-function monsterField(host,ids,label='Encontros comuns'){const selected=new Set(arr(ids)),wrap=el('section',undefined,'qol-encounter-editor'),summary=el('h4'),list=el('div',undefined,'qol-encounter-list'),search=el('input'),choices=el('div',undefined,'qol-encounter-choices');search.type='search';search.placeholder='Buscar criatura para adicionar…';search.setAttribute('aria-label','Buscar criatura para adicionar');const all=getFichasGerais().filter(f=>f.type==='monster').sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt-BR')),by=new Map(all.map(f=>[f.id,f]));wrap.append(summary,list,search,choices);host.append(wrap);function draw(){summary.textContent=label+' ('+selected.size+')';list.replaceChildren();for(const id of selected){const f=by.get(id),row=el('div',undefined,'qol-encounter-row'),info=el('div');info.append(el('strong',f?.name||id),el('small','ND '+(f?.level??'—')));row.append(info,button('Remover',()=>{selected.delete(id);draw();},'ti-x'));list.append(row);}if(!selected.size)list.append(el('p','Nenhum encontro vinculado.','worldbook-muted'));choices.replaceChildren();const q=fold(search.value);if(!q)return;for(const f of all.filter(f=>!selected.has(f.id)&&fold(f.name).includes(q)).slice(0,40)){const row=el('div',undefined,'qol-encounter-row');row.append(el('span',f.name+' · ND '+(f.level??'—')),button('Adicionar',()=>{selected.add(f.id);draw();},'ti-plus'));choices.append(row);}if(!choices.children.length)choices.append(el('p','Nenhuma criatura disponível.','worldbook-muted'));}search.oninput=draw;draw();return ()=>[...selected];}
+function monsterField(host,ids,label='Encontros comuns'){
+ const selected=new Set(arr(ids)),wrap=el('section',undefined,'qol-encounter-editor');
+ const summary=el('h4'),list=el('div',undefined,'qol-encounter-list');
+ const all=getFichasGerais().filter(f=>f?.type==='monster').sort((a,b)=>
+   String(a.name||a.nome||'').localeCompare(String(b.name||b.nome||''),'pt-BR'));
+ const by=new Map(all.map(f=>[f.id,f]));
+ const picker=root.CampaignWorldbook.createMonsterFolderPicker(all,f=>{
+   const b=button(selected.has(f.id)?'Vinculado':'Adicionar',()=>{
+     selected.add(f.id);
+     b.textContent='Vinculado';b.disabled=true;
+     drawSelected();
+   },selected.has(f.id)?'':'ti-plus');
+   b.disabled=selected.has(f.id);
+   return b;
+ },'Buscar criatura para adicionar');
+ wrap.append(summary,list,picker.search,picker.status,picker.list);
+ host.append(wrap);
+ function drawSelected(){
+   summary.textContent=label+' ('+selected.size+')';
+   list.replaceChildren();
+   for(const id of selected){
+     const f=by.get(id),row=el('div',undefined,'qol-encounter-row'),info=el('div');
+     info.append(el('strong',f?.name||f?.nome||id),el('small','ND '+(f?.level??'—')));
+     row.append(info,button('Remover',()=>{
+       selected.delete(id);
+       drawSelected();
+       picker.refresh();
+     },'ti-x'));
+     list.append(row);
+   }
+   if(!selected.size)list.append(el('p','Nenhum encontro vinculado.','worldbook-muted'));
+ }
+ drawSelected();
+ return ()=>[...selected];
+}
 
 Object.assign(api,{el,button,modal,field,download,update,monsterField});
 root.CampaignQoL=api;

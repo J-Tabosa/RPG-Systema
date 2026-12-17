@@ -121,10 +121,10 @@ function renderList(key,list){
      const name=f.name||f.nome||'Criatura';const title=el('h4','',name);title.title=name;top.append(title,el('span','worldbook-tag','ND '+(f.level??'—')));info.append(top);
      const race=el('p','worldbook-muted creature-line',f.race||'Criatura');race.title=race.textContent;info.append(race);
      const linked=array(current.sessoes).filter(s=>array(s.monstrosVinculados).includes(f.id));
-     const sessions=el('p','worldbook-muted creature-line',linked.length?'Sessões: '+linked.map(s=>s.titulo||'Sessão').join(', '):'Vínculo manual');sessions.title=sessions.textContent;info.append(sessions);const places=root.CampaignQoL.locations(current,f.id);if(places.length)info.append(el('p','worldbook-muted creature-line','Habitat: '+places.map(v=>v.name).join(', ')));if(f.variantOf)info.append(el('span','worldbook-tag','Variante'));
+     const sessions=el('p','worldbook-muted creature-line',linked.length?'Sessões: '+linked.map(s=>s.titulo||'Sessão').join(', '):'Vínculo manual');sessions.title=sessions.textContent;info.append(sessions);const places=root.CampaignQoL.locations(current,f.id);if(places.length)info.append(el('p','worldbook-muted creature-line','Habitat: '+places.map(v=>v.name).join(', ')));
      const actions=el('div','worldbook-actions creature-actions');
      actions.append(button('Ver ficha',()=>confirmarNavegacao(name,'monstros.html?'+new URLSearchParams({id:f.id})),'ti-external-link'));
-     actions.append(button('Variante',()=>root.CampaignBestiaryQoL.variant(current,f,render),'ti-copy'),button('Habitat',()=>root.CampaignBestiaryQoL.habitat(current,f,render),'ti-map-pin'));
+     actions.append(button('Habitat',()=>root.CampaignBestiaryQoL.habitat(current,f,render),'ti-map-pin'));
      if(manual.has(f.id)){const unlink=button('×',()=>{if(confirm('Remover vínculo manual? Ameaças das sessões serão preservadas.')&&change(key,records(key).filter(id=>id!==f.id)))render();});unlink.title='Desvincular';unlink.setAttribute('aria-label','Desvincular '+name);actions.append(unlink);}
      info.append(actions);
      const thumb=el('div','creature-thumb');thumb.append(el('i','ti ti-skull'));thumb.setAttribute('aria-label','Sem imagem');
@@ -177,25 +177,28 @@ function editRecord(key,r=null,pin=null){
  form.addEventListener('submit',async e=>{e.preventDefault();if(campaign!==current)return d.close();const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));if(!values.nome)return;const updated={...r,id:r?.id||uid(),...values,...(pin||{})};if(key==='diario'){if(!r){const context=root.CampaignQoL.sessionContext(current);if(values.sessao===context.sessao)updated.sessaoId=context.sessaoId||'';}else if(values.sessao!==r.sessao)updated.sessaoId='';if(r&&values.data!==String(r.data||'').split(' · ')[0]||!r)updated.horaMundo=null;if(r?.recuperado&&values.data&&values.data!=='Data não registrada')updated.recuperado=false;}const items=records(key);if(change(key,r?items.map(x=>x.id===r.id?updated:x):[...items,updated])){try{await RPGStorage.flush();}catch(err){toast(err.message);return;}d.close();render();}});
  d.append(form);d.showModal();
 }
-function pickMonster(){
- const d=dialog('Vincular criaturas do sistema'),search=el('input');search.type='search';search.placeholder='Pesquisar criatura em todas as pastas…';search.setAttribute('aria-label','Pesquisar criatura');
- const list=el('div','worldbook-picker monster-folder-picker'),campaign=current,expanded=new Set(),limits=new Map();
+function createMonsterFolderPicker(all, rowAction, searchLabel='Pesquisar criatura', extraMeta=()=>''){
+ const search=el('input');search.type='search';search.placeholder='Pesquisar criatura em todas as pastas…';search.setAttribute('aria-label',searchLabel);
+ const list=el('div','worldbook-picker monster-folder-picker'),expanded=new Set(),limits=new Map();
  let saved=[];try{const value=JSON.parse(RPGStorage.getItem('rpg_monstros_pastas')||'[]');saved=array(value).filter(f=>f&&typeof f.id==='string'&&typeof f.nome==='string');}catch(_){}
- const folders=root.RPGMonsterCollections.ensureFolders(saved),all=getFichasGerais(),pageSize=100;
- const status=el('p','worldbook-muted'),actions=el('div','worldbook-actions');
+ const folders=root.RPGMonsterCollections.ensureFolders(saved),pageSize=100;
+ const status=el('p','worldbook-muted');
  const originalFoldState=new Set();
  function draw(){
+   const scroll=list.scrollTop;
    list.replaceChildren();
-   const q=search.value.trim(),groups=monsterFolders(all,folders,q),existing=new Set(records('bestiario')),sessionIds=new Set(array(campaign.sessoes).flatMap(s=>array(s.monstrosVinculados)));
+   const q=search.value.trim(),groups=monsterFolders(all,folders,q);
    status.textContent=groups.reduce((n,g)=>n+g.monsters.length,0)+' criatura(s) '+(q?'encontrada(s)':'disponível(is)')+' · '+groups.length+' pasta(s)';
    for(const g of groups){
-     const folder=el('section','monster-picker-folder'),toggle=button('',()=>{expanded.has(g.id)?expanded.delete(g.id):expanded.add(g.id);draw();},null,'monster-picker-toggle'),open=expanded.has(g.id);
+     const folder=el('section','monster-picker-folder'),open=expanded.has(g.id);
+     const toggle=button('',()=>{open?expanded.delete(g.id):expanded.add(g.id);draw();list.querySelector('[data-folder-id="'+CSS.escape(g.id)+'"]')?.focus({preventScroll:true});},null,'monster-picker-toggle');
+     toggle.dataset.folderId=g.id;
      toggle.setAttribute('aria-expanded',String(open));toggle.append(el('i','ti '+(open?'ti-chevron-down':'ti-chevron-right')),el('i','ti '+(open?'ti-folder-open':'ti-folder')),el('strong','',g.nome),el('span','worldbook-muted',q?g.monsters.length+'/'+g.total:String(g.total)));folder.append(toggle);
      if(open){
        const body=el('div','monster-picker-body'),limit=limits.get(g.id)||pageSize;
        for(const f of g.monsters.slice(0,limit)){
-         const row=el('div','worldbook-picker-row'),info=el('div','monster-picker-name'),name=el('strong','',f.name||f.nome||'Criatura');info.append(name,el('span','worldbook-muted','ND '+(f.level??'—')+(sessionIds.has(f.id)?' · Vinculada à sessão':'')));
-         const linked=existing.has(f.id),b=button(linked?'Vinculado':sessionIds.has(f.id)?'Vincular também':'Vincular',()=>{if(campaign!==current||getCampanhaAtiva()!==campaign)return d.close();if(records('bestiario').includes(f.id))return;if(change('bestiario',[...records('bestiario'),f.id])){b.textContent='Vinculado';b.disabled=true;render();}},null,'btn sm');b.disabled=linked;row.append(info,b);body.append(row);
+         const row=el('div','worldbook-picker-row'),info=el('div','monster-picker-name'),name=el('strong','',f.name||f.nome||'Criatura');info.append(name,el('span','worldbook-muted','ND '+(f.level??'—')+extraMeta(f)));
+         row.append(info,rowAction(f));body.append(row);
        }
        if(!g.monsters.length)body.append(el('p','worldbook-muted','Nenhuma criatura nesta pasta.'));
        if(g.monsters.length>limit)body.append(button('Mostrar mais ('+Math.min(pageSize,g.monsters.length-limit)+')',()=>{limits.set(g.id,limit+pageSize);draw();},null,'btn sm monster-picker-more'));
@@ -204,16 +207,31 @@ function pickMonster(){
      list.append(folder);
    }
    if(!groups.length)list.append(el('p','worldbook-empty','Nenhuma criatura encontrada.'));
+   list.scrollTop=scroll;
  }
  let searching=false;
  search.addEventListener('input',()=>{const q=search.value.trim();limits.clear();if(q){if(!searching){originalFoldState.clear();expanded.forEach(id=>originalFoldState.add(id));}expanded.clear();monsterFolders(all,folders,q).forEach(g=>expanded.add(g.id));searching=true;}else if(searching){expanded.clear();originalFoldState.forEach(id=>expanded.add(id));searching=false;}draw();});
- actions.append(button('Expandir todas',()=>{monsterFolders(all,folders,search.value).forEach(g=>expanded.add(g.id));draw();},'ti-folder-open'),button('Recolher todas',()=>{expanded.clear();draw();},'ti-folder'),button('Fechar',()=>d.close()));
- d.append(search,status,actions,list);draw();d.showModal();
+ draw();
+ return {search,status,list,refresh:draw,expandAll:()=>{monsterFolders(all,folders,search.value).forEach(g=>expanded.add(g.id));draw();},collapseAll:()=>{expanded.clear();draw();}};
+}
+function pickMonster(){
+ const d=dialog('Vincular criaturas do sistema'),campaign=current,actions=el('div','worldbook-actions');
+ const existing=new Set(records('bestiario')),sessionIds=new Set(array(campaign.sessoes).flatMap(s=>array(s.monstrosVinculados)));
+ const picker=createMonsterFolderPicker(getFichasGerais(),f=>{
+   const b=button(existing.has(f.id)?'Vinculado':sessionIds.has(f.id)?'Vincular também':'Vincular',()=>{
+     if(campaign!==current||getCampanhaAtiva()!==campaign)return d.close();
+     if(records('bestiario').includes(f.id))return;
+     if(change('bestiario',[...records('bestiario'),f.id])){existing.add(f.id);b.textContent='Vinculado';b.disabled=true;render();}
+   });
+   b.disabled=existing.has(f.id);return b;
+ },'Pesquisar criatura',f=>sessionIds.has(f.id)?' · Vinculada à sessão':'');
+ actions.append(button('Expandir todas',picker.expandAll,'ti-folder-open'),button('Recolher todas',picker.collapseAll,'ti-folder'),button('Fechar',()=>d.close()));
+ d.append(picker.search,picker.status,actions,picker.list);d.showModal();
 }
 async function writeAtlas(id,image){
  const db=await openImagesDB();
  try{await new Promise((resolve,reject)=>{const tx=db.transaction(STORE_NAME,'readwrite');tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||Error('Falha ao salvar mapa.'));const store=tx.objectStore(STORE_NAME);if(image)store.put({id:atlasKey(id),image});else store.delete(atlasKey(id));});}finally{db.close();}
 }
 function openRecord(key,id){if(!current||key!=='sessoes'&&!schema[key])return;selectTab(key);if(key==='npcs'&&id){root.CampaignPeople.openProfile(current,id);return;}if(!id)return;const record=records(key).find(v=>v.id===id);if(!record)return;requestAnimationFrame(()=>{const element=[...content.querySelectorAll('[data-record-id]')].find(n=>n.dataset.recordId===id);if(element){const details=element.querySelector('details');if(details)details.open=true;const title=element.querySelector('.quest-title');if(title)title.click();else if(key==='eventos'){const toggle=element.querySelector('button[aria-expanded=false]');toggle?.click();}element.scrollIntoView({block:'center'});return;}const input=content.querySelector('input[type=search]');if(input){input.value=record.nome;input.dispatchEvent(new Event('input',{bubbles:true}));}});}
-root.CampaignWorldbook={mount,reset,atlasKey,writeAtlas,editNPC,openRecord};
+root.CampaignWorldbook={mount,reset,atlasKey,writeAtlas,editNPC,openRecord,createMonsterFolderPicker};
 })(typeof window==='undefined'?globalThis:window);

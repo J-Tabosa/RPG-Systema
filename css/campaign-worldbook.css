@@ -45,20 +45,23 @@
 @media(max-width:640px){.worldbook-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.worldbook-tab{flex:0 0 auto;font-size:11px;min-height:42px}.worldbook-content{padding:12px}.worldbook-head{align-items:flex-start}.worldbook-map img{max-height:55vh}}
 @media print{.worldbook-nav,.worldbook-actions,.worldbook-controls{display:none}}
 
-/* Bestiary: fixed cards, right-aligned portrait and stable footer. */
-.worldbook-list.worldbook-bestiary{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:stretch}
-.worldbook-card.creature-card{height:164px;min-height:164px;max-height:164px;display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;padding:12px;overflow:hidden}
-.creature-info{display:flex;flex-direction:column;min-width:0;min-height:0;gap:5px}
-.creature-title{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:start;min-height:38px}
-.creature-title h4{line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* Bestiary cards stretch the portrait to match the information and actions. */
+.worldbook-list.worldbook-bestiary{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:stretch}
+.worldbook-card.creature-card{min-height:190px;grid-template-columns:minmax(0,1fr) clamp(70px,29%,116px);gap:10px;padding:12px}
+.creature-info{display:flex;flex-direction:column;min-width:0;gap:6px;container-type:inline-size}
+.creature-title{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:start}
+.creature-title h4{line-height:1.2;overflow-wrap:anywhere}
 .creature-title .worldbook-tag{white-space:nowrap;padding:2px 5px}
-.creature-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
-.creature-actions{margin-top:auto;flex-wrap:nowrap;gap:4px}
-.creature-actions .btn{white-space:nowrap;font-size:10px;padding:5px 7px}
-.creature-thumb{width:92px;height:138px;position:relative;display:grid;place-items:center;overflow:hidden;border-radius:5px;border:1px solid var(--border);background:var(--card2);color:var(--muted)}
+.creature-line{line-height:1.4;overflow-wrap:anywhere;margin:0}
+.worldbook-actions.creature-actions{margin-top:auto;flex-wrap:nowrap;gap:4px;padding-top:6px}
+.worldbook-actions.creature-actions .btn{white-space:nowrap;font-size:10px;letter-spacing:.04em;min-height:28px;padding:5px 7px}
+.creature-thumb{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:5px;border:1px solid var(--border);background:var(--card2);color:var(--muted)}
 .creature-thumb i{font-size:27px;opacity:.45}
 .creature-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
-@media(max-width:360px){.worldbook-card.creature-card{grid-template-columns:minmax(0,1fr) 76px}.creature-thumb{width:76px}}
+@container (max-width:180px){
+ .worldbook-actions.creature-actions .btn{padding-inline:4px}
+ .creature-actions .btn i{display:none}
+}
 /* Graph: only one viewport; world coordinates are not bounded by the screen. */
 .atlas-shell{margin-top:14px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface);color:var(--text)}
 .atlas-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:9px;border-bottom:1px solid var(--border)}
