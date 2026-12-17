@@ -10,6 +10,7 @@ function sheetReferences(c,scenes=[]){
    references.get(id).push({label,session});
  }
  for(const id of arr(c.participantes))add(id,'Participantes da campanha');
+ for(const token of arr(c.worldbook?.base?.tokens))if(token?.kind==='player')add(token.refId,'Personagem no mapa da base');
  for(const id of arr(c.worldbook?.bestiario))add(id,'Bestiário da campanha');
  for(const n of arr(c.worldbook?.atlasNodes||c.worldbook?.atlas)){for(const id of arr(n.encontros))add(id,'Encontro comum: '+n.nome);for(const p of arr(n.pontosInteresse))for(const id of arr(p.encontros))add(id,'Encontro comum: '+n.nome+' / '+p.nome);}
  for(const key of ['quests','eventos'])for(const q of arr(c.worldbook?.[key]))for(const id of arr(q.monstrosVinculados))add(id,(key==='quests'?'Quest ':'Evento ')+q.nome);
@@ -39,6 +40,7 @@ function remap(c,states,ids,newId){
  campaign.id=newId();campaign.participantes=arr(campaign.participantes).map(map);
  for(const s of arr(campaign.sessoes)){s.id=newId();s.monstrosVinculados=arr(s.monstrosVinculados).map(map);if(typeof s.texto==='string')s.texto=s.texto.replace(/data-rpg-ref="sheet:([A-Za-z0-9_-]{1,160})"/g,(_,id)=>'data-rpg-ref="sheet:'+map(id)+'"');for(const v of arr(s.historico))if(typeof v.texto==='string')v.texto=v.texto.replace(/data-rpg-ref="sheet:([A-Za-z0-9_-]{1,160})"/g,(_,id)=>'data-rpg-ref="sheet:'+map(id)+'"');for(const scene of arr(s.cenarios)){const old=scene.id;scene.id=newId();sceneIds.set(old,scene.id);}}
  if(campaign.worldbook){const w=campaign.worldbook;for(const n of arr(w.atlasNodes||w.atlas)){if(Array.isArray(n.encontros))n.encontros=n.encontros.map(map);for(const p of arr(n.pontosInteresse))if(Array.isArray(p.encontros))p.encontros=p.encontros.map(map);}for(const key of ['quests','eventos'])for(const q of arr(w[key]))if(Array.isArray(q.monstrosVinculados))q.monstrosVinculados=q.monstrosVinculados.map(map);if(Array.isArray(w.bestiario))w.bestiario=w.bestiario.map(map);for(const r of arr(w.npcs)){if(r.fichaId)r.fichaId=map(r.fichaId);if(r.leaderType==='sheet'&&r.leaderId)r.leaderId=map(r.leaderId);for(const t of arr(r.loja?.transacoes))if(t.jogadorId)t.jogadorId=map(t.jogadorId);}}
+ for(const token of arr(campaign.worldbook?.base?.tokens))if(token?.kind==='player')token.refId=map(token.refId);
  for(const s of states)for(const v of arr(s.state.combatants))if(v.fichaId)v.fichaId=map(v.fichaId);
  return {campaign,sceneIds};
 }
@@ -62,7 +64,7 @@ async function batch(dbFn,store,rows,remove=false){if(!rows.length)return;const 
 async function checkMap(source,meta){const owns=source instanceof Blob,url=owns?URL.createObjectURL(source):source;try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(Error('Imagem de mapa corrompida.'));i.src=url;});if(img.naturalWidth!==meta.w||img.naturalHeight!==meta.h)throw Error('Dimensões do mapa não correspondem ao arquivo.');}finally{if(owns)URL.revokeObjectURL(url);}}
 const readPhoto=async key=>(await get(openImagesDB,STORE_NAME,key))?.image;
 function campaignPhotoKeys(c){
- const keys=[c.id,'campaign-atlas:'+c.id];
+ const keys=[c.id,'campaign-atlas:'+c.id,'campaign-atlas:'+c.id+':base:map'];
  for(const n of root.CampaignAtlas.graphFor(c).nodes){keys.push(root.CampaignAtlas.imageKey(c.id,n.id));for(const p of root.CampaignAtlas.pointsOf(n))keys.push(root.CampaignAtlas.poiImageKey(c.id,n.id,p.id));}
  for(const r of root.CampaignPeople.records(c))keys.push(root.CampaignPeople.photoKey(c.id,r.id));return [...new Set(keys)];
 }

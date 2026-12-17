@@ -564,12 +564,37 @@ async function importarCampanhaJSON(e) {
 async function initCampanhas() {
   applyGlobalTheme();
   const q=new URLSearchParams(location.search),id=q.get('id'),c=campanhas.find(v=>v.id===id);
+  if(q.get('view')==='base'){renderBasePortal(c);return;}
   if(!c){await renderHubCampanhas();return;}
   const chapter=q.get('chapter');if(c.sessoes?.some(v=>v.id===chapter))sessaoAtivaId=chapter;
   await abrirCampanha(id);
   const npc=q.get('npc'),tab=q.get('tab'),record=q.get('record');
   if(npc&&c.worldbook?.npcs?.some(v=>v.id===npc)){window.CampaignWorldbook?.openRecord('npcs',npc);return;}
-  if(['quests','eventos','atlas','diario'].includes(tab))window.CampaignWorldbook?.openRecord(tab,record);
+  if(['quests','eventos','atlas','diario','base'].includes(tab))window.CampaignWorldbook?.openRecord(tab,record);
+}
+
+function renderBasePortal(c){
+  if(window.getAppScope?.()!=='player')window.setAppScope?.('player');
+  campanhaAtivaId=c?.id??null;
+  applyCampanhaColors();
+  const {el}=window.CampaignQoL,host=document.getElementById('campanhaMainApp'),head=el('div',undefined,'worldbook-head');
+  head.append(el('h2',c?.nome||'Bases das campanhas'));
+  if(c){
+    const back=el('a','Escolher campanha','btn sm');
+    back.href='campanha.html?view=base';head.append(back);
+    const content=el('section',undefined,'worldbook-content');
+    host.replaceChildren(head,content);
+    window.CampaignBase.mount(content,c,true);
+    return;
+  }
+  const links=el('div',undefined,'base-portal-links');
+  for(const campaign of campanhas){
+    const link=el('a',campaign.nome,'btn');
+    link.href='campanha.html?'+new URLSearchParams({view:'base',id:campaign.id});
+    links.append(link);
+  }
+  if(!links.children.length)links.append(el('p','Nenhuma campanha está disponível neste navegador.','worldbook-muted'));
+  host.replaceChildren(head,links);
 }
 
 // ── TELA 1: HUB DE CAMPANHAS ──────────────────────────────────────────────────
@@ -803,6 +828,7 @@ async function excluirCampanha(id) {
   for(const r of window.CampaignPeople.records(removedCampaign))await deleteImageFromDB(window.CampaignPeople.photoKey(id,r.id));
   await deleteImageFromDB(id);
   await deleteImageFromDB("campaign-atlas:"+id);
+  await deleteImageFromDB(window.CampaignBase.imageKey(id));
   toast("Campanha excluída.");
   renderHubCampanhas();
 }

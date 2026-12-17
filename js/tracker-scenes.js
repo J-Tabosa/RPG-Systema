@@ -73,6 +73,26 @@
    finally{writing=null;if(version!==revision&&dirty&&!timer)timer=setTimeout(()=>{timer=null;void flushAutosave();},1500);}})();await writing;
  }
  const observer=new MutationObserver(schedule);observer.observe(map.svg,{subtree:true,childList:true,attributes:true,attributeFilter:['d','transform','href','fill','opacity','display','points','width','height']});
+ const baseFile=el('baseMapFile');
+ if(baseFile)baseFile.onchange=async()=>{
+   const file=baseFile.files[0];baseFile.value='';
+   if(!file||busy||baseFile.disabled)return;
+   baseFile.disabled=true;
+   try{
+     RPGSecurity.file(file);
+     const layout=await RPGBaseMap.read(RPGSecurity.parse(await file.text()),RPGSecurity);
+     if(!await RPGDialog.confirm('Substituir o mapa atual pelo mapa da base? Os combatentes serão mantidos e reposicionados.'))return;
+     if(busy)return;
+     await flushAutosave();
+     if(dirty)throw Error('O mapa atual ainda não foi salvo.');
+     const previous=await map.snapshot();
+     try{map.restore(RPGBaseMap.trackerState(layout,previous));}
+     catch(error){map.restore(previous);throw error;}
+     schedule();await flushAutosave();
+     if(!dirty)status.textContent='Mapa da base importado e salvo';
+   }catch(error){alert('Não foi possível importar o mapa da base. '+error.message);}
+   finally{baseFile.disabled=false;}
+ };
  for(const event of ['rpg-combat-state-change','advanced-map-tokens','advanced-movement-change'])window.addEventListener(event,schedule);
  document.addEventListener('change',e=>{if(e.target.closest('#mapViewport')||e.target.id==='freePlacement')schedule();});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)void flushAutosave();});

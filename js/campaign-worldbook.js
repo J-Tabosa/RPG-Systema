@@ -40,7 +40,7 @@ function monsterFolders(fichas,folders,query=''){
 function atlasKey(id){return 'campaign-atlas:'+id;}
 if(typeof module!=='undefined'&&module.exports){module.exports={normalize,collectBestiary,atlasKey,monsterFolders};return;}
 let bestiarySort='name',bestiaryLocation='';const journalSync=new Set();
-let portraitObserver=null,disposeAtlas=null,peopleView=null,disposeQuests=null;
+let portraitObserver=null,disposeAtlas=null,peopleView=null,disposeQuests=null,disposeBase=null;
 let current=null,active='sessoes',host=null,workspace=null,content=null,nav=null,version=0,query='',filter='Todos';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function button(label,fn,icon,cls='btn sm'){const b=el('button',cls);b.type='button';if(icon){const i=el('i','ti '+icon);i.setAttribute('aria-hidden','true');b.append(i,document.createTextNode(' '));}b.append(document.createTextNode(label));b.addEventListener('click',fn);return b;}
@@ -51,7 +51,7 @@ function persist(next){
 }
 function change(key,items){return persist({...normalize(current),[key]:items});}
 function records(key){return normalize(current)[key];}
-function reset(){disposeQuests?.();disposeQuests=null;peopleView?.dispose();peopleView=null;disposeAtlas?.();disposeAtlas=null;portraitObserver?.disconnect();portraitObserver=null;current=null;active='sessoes';query='';filter='Todos';version++;}
+function reset(){disposeQuests?.();disposeQuests=null;peopleView?.dispose();peopleView=null;disposeAtlas?.();disposeAtlas=null;disposeBase?.();disposeBase=null;portraitObserver?.disconnect();portraitObserver=null;current=null;active='sessoes';query='';filter='Todos';version++;}
 function selectTab(key){active=key;query='';filter='Todos';render();}
 function editNPC(c,id){
  if(current!==c||!host?.isConnected)return;
@@ -71,7 +71,7 @@ function mount(c){
 }
 function render(){
  if(!current||!host?.isConnected)return;
- disposeQuests?.();disposeQuests=null;peopleView?.dispose();peopleView=null;disposeAtlas?.();disposeAtlas=null;
+ disposeQuests?.();disposeQuests=null;peopleView?.dispose();peopleView=null;disposeAtlas?.();disposeAtlas=null;disposeBase?.();disposeBase=null;
  portraitObserver?.disconnect();portraitObserver=null;
  const ticket=++version;workspace.hidden=active!=='sessoes';content.hidden=active==='sessoes';
  for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.worldTab===active));
@@ -89,7 +89,7 @@ function render(){
    t.addEventListener('change',()=>{const old=current.descricao;current.descricao=t.value;try{saveCampanhas();toast('Resumo salvo.');}catch(e){current.descricao=old;t.value=old||'';toast('Não foi possível salvar o resumo.');}});
    content.append(t);return;
  }
- if(active==='base'){root.CampaignBase.mount(content,current,render);return;}
+ if(active==='base'){disposeBase=root.CampaignBase.mount(content,current);return;}
  if(active==='diario'){root.CampaignCalendar.mount(content,current,render);const c=current;if(!c.worldbook?.diarioReconciliado&&!journalSync.has(c.id)){journalSync.add(c.id);void root.CampaignQoL.update(c,v=>{v.worldbook={...root.CampaignQoL.reconcileJournal(v.worldbook||{}),diarioReconciliado:true};}).then(()=>{if(current===c&&active==='diario')render();}).catch(e=>toast(e.message)).finally(()=>journalSync.delete(c.id));}}
  const key=active,cfg=schema[key],head=el('div','worldbook-head'),titles=el('div');
  titles.append(el('h3','',cfg.label),el('p','worldbook-muted',cfg.hint));head.append(titles);

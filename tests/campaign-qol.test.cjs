@@ -11,3 +11,21 @@ test('negotiated shop purchase and player sale in platinum conserve quantities a
 test('base chest transfer is reversible, rejects stale or insufficient inventory and shrinking occupied grid',()=>{const c={participantes:['p'],worldbook:{base:{cols:6,rows:4,salas:[{id:'r',x:5,y:3}],baus:[{id:'b',roomId:'r',itens:[]}]}}},fs=[{id:'p',type:'player',equipment:[{name:'Poção',qty:3,cat:'consumivel',weight:1}]}];const a=B.transfer(c,fs,{chestId:'b',playerId:'p',index:0,qty:2,direction:'deposit'});assert.equal(a.sheets[0].equipment[0].qty,1);assert.equal(a.worldbook.base.baus[0].itens[0].qty,2);const b=B.transfer({...c,worldbook:a.worldbook},a.sheets,{chestId:'b',playerId:'p',index:0,qty:2,direction:'withdraw'});assert.equal(b.sheets[0].equipment[0].qty,3);assert.equal(b.worldbook.base.baus[0].itens.length,0);assert.throws(()=>B.resize(c.worldbook.base,4,4));assert.throws(()=>B.transfer(c,fs,{chestId:'b',playerId:'p',index:0,qty:4,direction:'deposit'}));assert.equal(fs[0].equipment[0].qty,3);});
 
 test('recover terminal quests without inventing date or duplicating existing records',()=>{let w={quests:[{id:'q',nome:'Missão A',status:'Concluída',notas:'Observação'}],eventos:[{id:'e',nome:'Evento B',status:'Fracassada'}],diario:[]};let n=Q.reconcileJournal(w);assert.equal(n.diario.length,2);assert.equal(n.diario[0].data,'Data não registrada');assert.equal(n.diario[0].horaMundo,null);assert.equal(n.diario[0].origemId,'q');assert.equal(Q.reconcileJournal(n).diario.length,2);let x=Q.transition(w,'quests',{...w.quests[0],status:'Fracassada'},w.quests[0],{sessao:'Capítulo 9',sessaoId:'s'});assert.equal(x.diario[0].sessao,'Capítulo 9');assert.equal(x.diario[0].origemStatus,'Fracassada');});
+
+test('base chest moves each currency atomically and cannot create items or coins',()=>{
+  const camp={participantes:['p'],worldbook:{base:{baus:[{id:'b',itens:[],moedas:{prata:2}}]}}};
+  const sheets=[{id:'p',type:'player',equipment:[],moedas:{prata:10,platina:1}}];
+  const move=(c,fs,options)=>B.transfer(c,fs,{chestId:'b',playerId:'p',direction:'deposit',qty:4,...options});
+  assert.throws(()=>move(camp,sheets,{index:0}),/inventário/);
+  assert.throws(()=>move(camp,sheets,{currency:'platina'}),/Saldo/);
+  assert.throws(()=>move(camp,sheets,{currency:'prata',direction:'withdraw'}),/Saldo/);
+  assert.throws(()=>move(camp,sheets,{currency:'prata',expected:9}),/Saldo/);
+  const deposit=move(camp,sheets,{currency:'prata',expected:10});
+  assert.equal(deposit.sheets[0].moedas.prata,6);
+  assert.equal(deposit.worldbook.base.baus[0].moedas.prata,6);
+  const revert=move({...camp,worldbook:deposit.worldbook},deposit.sheets,{currency:'prata',direction:'withdraw',expected:6});
+  assert.equal(revert.sheets[0].moedas.prata,10);
+  assert.equal(revert.worldbook.base.baus[0].moedas.prata,2);
+  assert.equal(sheets[0].moedas.prata,10);
+  assert.equal(camp.worldbook.base.baus[0].moedas.prata,2);
+});

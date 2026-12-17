@@ -18,6 +18,7 @@
     player: [
       { file: 'index.html', label: 'Início', icon: 'ti-home' },
       { file: 'ficha.html', label: 'Fichas de Personagem', svg: sheetIcon },
+      { file: 'campanha.html', query: '?view=base', label: 'Base da Campanha', icon: 'ti-home-2' },
       { file: 'gerador.html', label: 'Gerador de Personagens', icon: 'ti-sparkles' },
       { file: 'itens.html', label: 'Glossário de Itens', icon: 'ti-backpack' },
       { file: 'magias.html', label: 'Glossário de Magias', icon: 'ti-wand' }
@@ -92,9 +93,9 @@
     }
 
     return MENUS[scope].map(item => {
-      const active = item.file === currentFile;
+      const active = item.file === currentFile&&(!item.query||new URLSearchParams(location.search).get('view')==='base');
       return `
-        <a class="app-drawer-link ${active ? 'active' : ''}" href="${hrefFor(item.file)}">
+        <a class="app-drawer-link ${active ? 'active' : ''}" href="${hrefFor(item.file)}${item.query||''}">
           ${item.svg||'<i class="ti '+item.icon+'" aria-hidden="true"></i>'}
           <span>${item.label}</span>
           ${active ? '<i class="ti ti-point-filled app-current-dot" aria-hidden="true"></i>' : ''}

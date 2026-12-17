@@ -1,29 +1,340 @@
-/* One expandable fixed base per campaign. Items move atomically between player inventory and chests. */
+/* Base da campanha: mapa compartilhado e transferências de inventário. */
 (function(root){
 'use strict';
-const arr=v=>Array.isArray(v)?v:[],clone=v=>JSON.parse(JSON.stringify(v)),fail=m=>{throw Error(m);};
-function normalize(raw={}){const dim=(v,d)=>Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=30?Number(v):d;return {...raw,nome:String(raw.nome||'Base de operações'),localId:String(raw.localId||''),local:String(raw.local||''),cols:dim(raw.cols,6),rows:dim(raw.rows,4),salas:arr(raw.salas),baus:arr(raw.baus)};}
-function resize(raw,cols,rows){const base=normalize(raw);if(!Number.isInteger(cols)||!Number.isInteger(rows)||cols<1||rows<1||cols>30||rows>30)fail('O grid aceita de 1 a 30 células por eixo.');if(base.salas.some(v=>v.x>=cols||v.y>=rows))fail('O novo grid excluiria salas existentes. Mova ou remova as salas primeiro.');return {...base,cols,rows};}
-function signature(item){const v={...item};delete v.qty;delete v.id;return JSON.stringify(Object.keys(v).sort().map(k=>[k,v[k]]));}
-function transfer(c,fs,{chestId,playerId,index,qty,direction,expected}){if(!['deposit','withdraw'].includes(direction))fail('Operação inválida.');if(!arr(c.participantes).includes(playerId))fail('O jogador não participa da campanha.');const player=arr(fs).find(f=>f.id===playerId&&(!f.type||f.type==='player'));if(!player)fail('Ficha indisponível.');
- const base=clone(normalize(c.worldbook?.base)),chest=base.baus.find(v=>v.id===chestId);if(!chest)fail('Baú indisponível.');const equipment=clone(arr(player.equipment)),items=clone(arr(chest.itens)),source=direction==='deposit'?equipment:items,target=direction==='deposit'?items:equipment,item=source[index],count=Number(qty),have=Number(item?.qty??1);
- if(!item||expected!==undefined&&JSON.stringify(item)!==expected)fail('O inventário mudou. Selecione o item novamente.');
- if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(have)||have<count)fail('Quantidade inválida ou indisponível.');
- const match=target.find(v=>signature(v)===signature(item));if(match){const next=Number(match.qty??1)+count;if(!Number.isSafeInteger(next))fail('Quantidade acima do limite.');match.qty=next;}else target.push({...clone(item),qty:count});
- if(have===count)source.splice(index,1);else item.qty=have-count;chest.itens=items;
- return {worldbook:{...c.worldbook,base},sheets:fs.map(v=>v.id===playerId?{...v,equipment}:v)};
+const node=typeof module!=='undefined'&&module.exports;
+const MapFormat=node?require('./base-map-format.js'):root.RPGBaseMap;
+const {inside,cleanSegments,roomWalls,MAX_DIMENSION}=MapFormat;
+const arr=v=>Array.isArray(v)?v:[],clone=v=>JSON.parse(JSON.stringify(v)),fail=message=>{throw Error(message);};
+const currencies={bronze:'Bronze (PB)',prata:'Prata (PP)',ouro:'Ouro (PO)',platina:'Platina (PL)'};
+
+function normalize(raw={}){
+ raw=raw||{};
+ const dim=(value,fallback)=>Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=MAX_DIMENSION?Number(value):fallback;
+ const cols=dim(raw.cols,16),rows=dim(raw.rows,12),salas=arr(raw.salas).filter(Boolean);
+ const oldNpcs=salas.flatMap(room=>arr(room.npcIds).map(refId=>({kind:'npc',refId,x:room.x,y:room.y})));
+ const tokens=arr(raw.tokens??oldNpcs).filter(t=>t&&['npc','player'].includes(t.kind)&&typeof t.refId==='string');
+ const offeredNpcs=Array.isArray(raw.offeredNpcs)?raw.offeredNpcs:[...new Set(oldNpcs.map(t=>t.refId))];
+ const baus=arr(raw.baus).filter(Boolean).map(chest=>{
+   if(!chest.roomId||Number.isInteger(chest.x)||Number.isInteger(chest.y))return chest;
+   const room=salas.find(v=>v.id===chest.roomId);
+   return room?{...chest,x:room.x,y:room.y}:chest;
+ });
+ const legacyWalls=()=>salas.flatMap((s,i)=>inside(s,cols,rows)?roomWalls({x:s.x,y:s.y},{x:s.x+1,y:s.y+1},'sala_antiga_'+i):[]);
+ const segments=cleanSegments(raw.segments??legacyWalls(),cols,rows);
+ return {...raw,nome:String(raw.nome||'Base de operações'),cols,rows,salas,baus,tokens,offeredNpcs,segments};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={normalize,resize,signature,transfer};return;}
+function resize(raw,cols,rows){
+ const base=normalize(raw);
+ if(![cols,rows].every(v=>Number.isInteger(v)&&v>=1&&v<=MAX_DIMENSION))fail('O grid aceita de 1 a '+MAX_DIMENSION+' quadrados por eixo.');
+ const placed=[...base.salas,...base.tokens,...base.baus.filter(b=>Number.isInteger(b.x)&&Number.isInteger(b.y))];
+ if(placed.some(p=>!inside(p,cols,rows))||cleanSegments(base.segments,cols,rows).length!==base.segments.length)fail('O novo grid cortaria a construção. Reposicione os elementos antes de reduzir.');
+ return {...base,cols,rows};
+}
+function signature(item){
+ const value={...item};delete value.qty;delete value.id;
+ return JSON.stringify(Object.keys(value).sort().map(key=>[key,value[key]]));
+}
+function quantity(value){const n=Number(value);return Number.isSafeInteger(n)&&n>=0?n:null;}
+function transfer(c,fs,{chestId,playerId,index,qty,direction,expected,currency}){
+ if(!['deposit','withdraw'].includes(direction))fail('Operação inválida.');
+ if(!arr(c.participantes).includes(playerId))fail('O jogador não participa da campanha.');
+ const player=arr(fs).find(f=>f?.id===playerId&&(!f.type||f.type==='player'));
+ if(!player)fail('Ficha indisponível.');
+ const base=clone(normalize(c.worldbook?.base)),chest=base.baus.find(v=>v.id===chestId);
+ if(!chest)fail('Baú indisponível.');
+ const count=quantity(qty),deposit=direction==='deposit',next={...player};
+ if(!count)fail('Informe uma quantidade inteira maior que zero.');
+ if(currency!==undefined){
+   if(!Object.hasOwn(currencies,currency))fail('Moeda inválida.');
+   const ficha=quantity(player.moedas?.[currency]??0),bau=quantity(chest.moedas?.[currency]??0);
+   const have=deposit?ficha:bau;
+   if(ficha===null||bau===null||have<count||expected!==undefined&&have!==expected)fail('Saldo insuficiente ou atualizado. Selecione a moeda novamente.');
+   const nextFicha=ficha+(deposit?-count:count),nextBau=bau+(deposit?count:-count);
+   if(quantity(nextFicha)===null||quantity(nextBau)===null)fail('Quantidade acima do limite.');
+   next.moedas={...player.moedas,[currency]:nextFicha};
+   chest.moedas={...chest.moedas,[currency]:nextBau};
+ }else{
+   const equipment=clone(arr(player.equipment)),items=clone(arr(chest.itens));
+   const source=deposit?equipment:items,target=deposit?items:equipment,item=source[index],have=quantity(item?.qty??1);
+   if(!item||expected!==undefined&&JSON.stringify(item)!==expected)fail('O inventário mudou. Selecione o item novamente.');
+   if(have===null||have<count)fail('Quantidade indisponível.');
+   const match=target.find(v=>signature(v)===signature(item));
+   if(match){
+     const previous=quantity(match.qty??1);
+     if(previous===null||quantity(previous+count)===null)fail('Quantidade acima do limite.');
+     match.qty=previous+count;
+   }else target.push({...item,qty:count});
+   if(have===count)source.splice(index,1);
+   else item.qty=have-count;
+   next.equipment=equipment;chest.itens=items;
+ }
+ return {worldbook:{...c.worldbook,base},sheets:fs.map(v=>v.id===playerId?next:v)};
+}
+if(node){module.exports={normalize,resize,signature,transfer};return;}
+
 const Q=root.CampaignQoL,{el,button,modal,field}=Q;
-function mount(host,c,refresh){const base=normalize(c.worldbook?.base),head=el('div',undefined,'worldbook-head'),title=el('div');title.append(el('h3',base.nome),el('p',base.local||arr(c.worldbook?.atlasNodes).find(n=>n.id===base.localId)?.nome||'Localização não definida','worldbook-muted'));head.append(title,button('Configurar base',()=>configure(c,refresh),'ti-settings'));host.append(head);
- const gridWrap=el('div',undefined,'qol-base-scroll'),grid=el('div',undefined,'qol-base-grid');grid.style.gridTemplateColumns='repeat('+base.cols+',minmax(104px,1fr))';for(let y=0;y<base.rows;y++)for(let x=0;x<base.cols;x++){const room=base.salas.find(v=>v.x===x&&v.y===y),cell=button('',()=>editRoom(c,x,y,refresh));cell.className='qol-base-cell'+(room?' occupied':'');cell.append(el('small',(x+1)+' · '+(y+1)),el('strong',room?.nome||'+ Sala'));if(room){const chests=base.baus.filter(v=>v.roomId===room.id);cell.append(el('small',room.tipo||'Sala'),el('small',chests.length+' baú(s) · '+arr(room.npcIds).length+' NPC(s)'));}grid.append(cell);}gridWrap.append(grid);host.append(gridWrap);
- const boxes=el('div',undefined,'qol-grid');for(const chest of base.baus){const card=el('article',undefined,'qol-box'),room=base.salas.find(v=>v.id===chest.roomId);card.append(el('h4',chest.nome),el('p',(room?.nome||'Sala indisponível')+' · '+arr(chest.itens).length+' tipo(s) de item'),button('Abrir baú',()=>openChest(c,chest.id,refresh),'ti-box'));boxes.append(card);}host.append(el('h3','Baús e armazenamento'),boxes);if(!boxes.children.length)boxes.append(el('p','Crie uma sala e adicione um baú.'));
+const imageKey=id=>'campaign-atlas:'+id+':base:map';
+const playerSheets=c=>getFichasGerais().filter(f=>f&&(!f.type||f.type==='player')&&arr(c.participantes).includes(f.id));
+const campaignNpcs=c=>arr(c.worldbook?.npcs).filter(n=>n?.tipo==='NPC');
+const id=()=>crypto.randomUUID();
+
+async function update(c,change){
+ await Q.update(c,(fresh,fs)=>{
+   const base=normalize(fresh.worldbook?.base);
+   fresh.worldbook={...fresh.worldbook,base:change(base,fresh,fs)||base};
+ });
 }
-function configure(c,refresh){const base=normalize(c.worldbook?.base),d=modal('Configurar base'),f=el('form',undefined,'worldbook-form'),name=field(f,'Nome','text',base.nome),loc=field(f,'Local no Atlas','select',base.localId,[['','Localização manual'],...arr(root.CampaignAtlas.graphFor(c).nodes).map(n=>[n.id,n.nome])]),manual=field(f,'Localização','text',base.local),cols=field(f,'Colunas','number',base.cols),rows=field(f,'Linhas','number',base.rows);cols.min=rows.min='1';cols.max=rows.max='30';const save=el('button','Salvar','btn primary');save.type='submit';f.append(button('Cancelar',()=>d.close()),save);f.onsubmit=async e=>{e.preventDefault();try{await Q.update(c,v=>{const next=resize(v.worldbook?.base,Number(cols.value),Number(rows.value));v.worldbook={...v.worldbook,base:{...next,nome:name.value.trim()||next.nome,localId:loc.value,local:manual.value.trim()}};});d.close();refresh();}catch(err){alert(err.message);}};d.append(f);d.showModal();}
-function editRoom(c,x,y,refresh){const base=normalize(c.worldbook?.base),room=base.salas.find(v=>v.x===x&&v.y===y),d=modal(room?.nome||'Nova sala'),f=el('form',undefined,'worldbook-form'),name=field(f,'Nome da sala','text',room?.nome||''),type=field(f,'Tipo','select',room?.tipo||'Sala',['Sala','Quarto','Depósito','Oficina','Forja','Biblioteca','Estábulo','Jardim','Outro'].map(v=>[v,v])),note=field(f,'Descrição','textarea',room?.notas||''),npcs=el('details');name.required=true;npcs.append(el('summary','NPCs esperando nesta sala'));const inputs=[];for(const n of arr(c.worldbook?.npcs).filter(v=>v.tipo==='NPC')){const l=el('label',undefined,'people-checkbox'),cb=el('input');cb.type='checkbox';cb.checked=arr(room?.npcIds).includes(n.id);inputs.push([n.id,cb]);l.append(cb,document.createTextNode(n.nome));npcs.append(l);}f.append(npcs);
- const actions=el('div',undefined,'qol-actions'),save=el('button','Salvar sala','btn primary');save.type='submit';actions.append(button('Cancelar',()=>d.close()),save);
- if(room){for(const chest of base.baus.filter(v=>v.roomId===room.id))actions.append(button(chest.nome,()=>openChest(c,chest.id,refresh),'ti-box'));actions.append(button('Criar baú',async()=>{const n=await RPGDialog.prompt('Nome do baú','Baú');if(n===null)return;try{await Q.update(c,v=>{const b=normalize(v.worldbook.base);if(!b.salas.some(v=>v.id===room.id))fail('Sala removida.');b.baus.push({id:uid(),nome:n.trim()||'Baú',roomId:room.id,itens:[]});v.worldbook.base=b;});d.close();refresh();}catch(e){alert(e.message);}},'ti-plus'),button('Excluir sala',async()=>{if(!await RPGDialog.confirm('Excluir esta sala vazia?'))return;try{await Q.update(c,v=>{const b=normalize(v.worldbook.base);if(b.baus.some(v=>v.roomId===room.id))fail('Remova os baús antes de excluir a sala.');b.salas=b.salas.filter(v=>v.id!==room.id);v.worldbook.base=b;});d.close();refresh();}catch(e){alert(e.message);}},'ti-trash'));}
- f.append(actions);f.onsubmit=async e=>{e.preventDefault();try{await Q.update(c,v=>{const b=normalize(v.worldbook.base);if(x>=b.cols||y>=b.rows)fail('O grid foi alterado.');const id=room?.id||uid(),ids=inputs.filter(([,cb])=>cb.checked).map(([id])=>id),entry={id,x,y,nome:name.value.trim(),tipo:type.value,notas:note.value,npcIds:ids};if(!entry.nome)fail('Informe um nome.');b.salas=b.salas.filter(v=>v.x!==x||v.y!==y).map(v=>({...v,npcIds:arr(v.npcIds).filter(id=>!ids.includes(id))}));b.salas.push(entry);v.worldbook={...v.worldbook,base:b};});d.close();refresh();}catch(err){alert(err.message);}};d.append(f);d.showModal();}
-function openChest(c,id,refresh){const chest=normalize(c.worldbook?.base).baus.find(v=>v.id===id);if(!chest)return;const d=modal(chest.nome),table=el('div',undefined,'qol-box');for(const v of arr(chest.itens))table.append(el('p',(v.name||v.nome)+' × '+(v.qty??1)));if(!table.children.length)table.append(el('p','Baú vazio.'));const f=el('form',undefined,'worldbook-form'),players=getFichasGerais().filter(v=>arr(c.participantes).includes(v.id)&&(!v.type||v.type==='player')),player=field(f,'Jogador','select','',[['','Selecione'],...players.map(v=>[v.id,v.name])]),direction=field(f,'Operação','select','deposit',[['deposit','Guardar no baú'],['withdraw','Retirar do baú']]),item=field(f,'Item','select',''),qty=field(f,'Quantidade','number',1);qty.min='1';let source=[];function fill(){source=direction.value==='deposit'?arr(players.find(v=>v.id===player.value)?.equipment):arr(chest.itens);item.replaceChildren();for(const [i,v] of source.entries()){const o=el('option',(v.name||v.nome)+' × '+(v.qty??1));o.value=String(i);item.append(o);}submit.disabled=!source.length||!player.value;}const submit=el('button','Transferir','btn primary');submit.type='submit';f.append(submit);player.onchange=direction.onchange=fill;fill();f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const index=Number(item.value),expected=JSON.stringify(source[index]);await Q.update(c,(v,fs)=>{const res=transfer(v,fs,{chestId:id,playerId:player.value,index,qty:Number(qty.value),direction:direction.value,expected});v.worldbook=res.worldbook;return {sheets:res.sheets};});d.close();refresh();openChest(c,id,refresh);}catch(err){alert(err.message);submit.disabled=false;}};const remove=button('Excluir baú vazio',async()=>{if(!await RPGDialog.confirm('Excluir este baú?'))return;try{await Q.update(c,v=>{const b=normalize(v.worldbook.base),current=b.baus.find(x=>x.id===id);if(arr(current?.itens).length)fail('Esvazie o baú antes de excluir.');b.baus=b.baus.filter(x=>x.id!==id);v.worldbook.base=b;});d.close();refresh();}catch(e){alert(e.message);}},'ti-trash');d.append(table,f,remove,button('Fechar',()=>d.close()));d.showModal();}
-root.CampaignBase={mount,normalize,resize,transfer};
+function candidates(c,base){
+ const offered=new Set(base.offeredNpcs);
+ return [
+   ...playerSheets(c).map(f=>({kind:'player',refId:f.id,name:f.name||f.nome||'Personagem',portrait:f.id})),
+   ...campaignNpcs(c).filter(n=>offered.has(n.id)).map(n=>({kind:'npc',refId:n.id,name:n.nome,portrait:root.CampaignPeople.photoKey(c.id,n.id),sheet:n.fichaId})),
+   ...base.baus.map(b=>({kind:'chest',refId:b.id,name:b.nome||'Baú'}))
+ ];
+}
+function positionOf(base,kind,refId){
+ return kind==='chest'?base.baus.find(b=>b.id===refId):base.tokens.find(t=>t.kind===kind&&t.refId===refId);
+}
+function placed(c,base){
+ const offered=candidates(c,base),known=new Set(offered.map(f=>f.kind+':'+f.refId));
+ const legacy=base.tokens.filter(t=>t.kind==='npc'&&!known.has(t.kind+':'+t.refId)).flatMap(t=>{
+   const n=campaignNpcs(c).find(v=>v.id===t.refId);
+   return n?[{kind:'npc',refId:n.id,name:n.nome,portrait:root.CampaignPeople.photoKey(c.id,n.id),sheet:n.fichaId}]:[];
+ });
+ return [...offered,...legacy].flatMap(record=>{
+   const point=positionOf(base,record.kind,record.refId);
+   return inside(point,base.cols,base.rows)?[{...record,x:point.x,y:point.y}]:[];
+ });
+}
+function put(base,c,sheets,record,point){
+ const {kind,refId}=record;
+ if(!inside(point,base.cols,base.rows))fail('Escolha um quadrado dentro do mapa.');
+ if(kind==='chest'){
+   const chest=base.baus.find(b=>b.id===refId);
+   if(!chest)fail('Este baú não está disponível.');
+   Object.assign(chest,point);
+   return;
+ }
+ const existing=positionOf(base,kind,refId);
+ const allowed=kind==='npc'
+   ?campaignNpcs(c).some(n=>n.id===refId)&&(base.offeredNpcs.includes(refId)||existing)
+   :arr(c.participantes).includes(refId)&&sheets.some(f=>f?.id===refId&&(!f.type||f.type==='player'));
+ if(!allowed)fail('Esta ficha ou NPC não está disponível na base.');
+ if(existing)Object.assign(existing,point);
+ else base.tokens.push({kind,refId,...point});
+}
+function chestEmpty(chest){return !arr(chest.itens).length&&!Object.keys(currencies).some(key=>Number(chest.moedas?.[key])>0);}
+function removePlacement(base,record){
+ if(record.kind==='chest'){
+   const chest=base.baus.find(b=>b.id===record.refId);
+   if(!chest)return;
+   if(!chestEmpty(chest))fail('Esvazie o baú antes de retirar do mapa.');
+   delete chest.x;delete chest.y;delete chest.roomId;
+ }else base.tokens=base.tokens.filter(t=>t.kind!==record.kind||t.refId!==record.refId);
+}
+async function decodeImage(url){
+ if(!RPGSecurity.image(url))return null;
+ const image=new Image();image.src=url;await image.decode();
+ return {url,w:image.naturalWidth,h:image.naturalHeight};
+}
+async function importImage(c,file){
+ RPGSecurity.imageFile(file);
+ const url=URL.createObjectURL(file),image=new Image();image.src=url;
+ try{
+   await image.decode();
+   const width=image.naturalWidth,height=image.naturalHeight;
+   if(!width||!height||width*height>64000000)fail('A imagem precisa ter até 64 megapixels.');
+   const scale=Math.min(1,3200/Math.max(width,height)),canvas=el('canvas');
+   canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+   canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+   const data=canvas.toDataURL('image/webp',.9);
+   if(!RPGSecurity.image(data))fail('Não foi possível preparar a imagem.');
+   await root.CampaignWorldbook.writeAtlas(c.id+':base:map',data);
+   return {url:data,w:canvas.width,h:canvas.height};
+ }finally{URL.revokeObjectURL(url);}
+}
+
+function configure(base,saveMap,refresh){
+ const d=modal('Configurar mapa'),form=el('form',undefined,'worldbook-form');
+ const name=field(form,'Nome','text',base.nome),cols=field(form,'Colunas','number',base.cols),rows=field(form,'Linhas','number',base.rows);
+ cols.min=rows.min='1';cols.max=rows.max=String(MAX_DIMENSION);name.maxLength=160;
+ const save=el('button','Salvar','btn primary');save.type='submit';
+ const actions=el('div',undefined,'worldbook-actions');actions.append(button('Cancelar',()=>d.close()),save);form.append(actions);
+ form.onsubmit=async e=>{
+   e.preventDefault();save.disabled=true;
+   try{
+     await saveMap(b=>({...resize(b,Number(cols.value),Number(rows.value)),nome:name.value.trim()||b.nome}));
+     d.close();refresh();
+   }catch(err){alert(err.message);}finally{save.disabled=false;}
+ };
+ d.append(form);d.showModal();
+}
+function offerPieces(c,base,saveMap,refresh){
+ const d=modal('Oferecer peças da base'),form=el('form',undefined,'worldbook-form');
+ const npcs=el('section',undefined,'qol-box'),selected=new Set(base.offeredNpcs);
+ npcs.append(el('h4','NPCs disponíveis'));
+ for(const npc of campaignNpcs(c)){
+   const line=el('label',undefined,'people-checkbox'),check=el('input');check.type='checkbox';check.checked=selected.has(npc.id);
+   check.onchange=()=>{if(check.checked)selected.add(npc.id);else selected.delete(npc.id);};
+   line.append(check,document.createTextNode(npc.nome));npcs.append(line);
+ }
+ if(npcs.children.length===1)npcs.append(el('p','Nenhum NPC cadastrado.','worldbook-muted'));
+ const chests=el('section',undefined,'qol-box'),offered=base.baus.filter(b=>!inside(b,base.cols,base.rows)),cancelled=new Set();
+ chests.append(el('h4','Baús disponíveis para colocar'));
+ for(const chest of offered){
+   const line=el('label',undefined,'people-checkbox'),check=el('input');check.type='checkbox';check.checked=true;
+   check.onchange=()=>{if(check.checked)cancelled.delete(chest.id);else cancelled.add(chest.id);};
+   line.append(check,document.createTextNode(chest.nome));chests.append(line);
+ }
+ if(!offered.length)chests.append(el('p','Nenhum baú disponível.','worldbook-muted'));
+ const name=field(chests,'Oferecer um baú vazio','text');name.maxLength=120;
+ const actions=el('div',undefined,'worldbook-actions'),save=el('button','Salvar ofertas','btn primary');save.type='submit';
+ actions.append(button('Cancelar',()=>d.close()),save);form.append(npcs,chests,actions);
+ form.onsubmit=async e=>{
+   e.preventDefault();save.disabled=true;
+   try{
+     await saveMap((b,fresh)=>{
+       b.offeredNpcs=campaignNpcs(fresh).filter(n=>selected.has(n.id)).map(n=>n.id);
+       b.baus=b.baus.filter(chest=>!cancelled.has(chest.id)||inside(chest,b.cols,b.rows)||!chestEmpty(chest));
+       if(name.value.trim())b.baus.push({id:id(),nome:name.value.trim(),itens:[],moedas:{}});
+     });
+     d.close();refresh();
+   }catch(err){alert(err.message);}finally{save.disabled=false;}
+ };
+ d.append(form);d.showModal();
+}
+
+const itemName=value=>value.name||value.nome||'Item';
+function chestTable(host,chest){
+ const table=el('table',undefined,'qol-table'),thead=el('thead'),tr=el('tr'),body=el('tbody');
+ for(const label of ['Item ou moeda','Quantidade','Descrição']){
+   const th=el('th',label);th.scope='col';tr.append(th);
+ }
+ thead.append(tr);table.append(thead,body);
+ function row(name,quantity,notes){
+   const tr=el('tr');tr.append(el('td',name),el('td',String(quantity)),el('td',notes||'—'));body.append(tr);
+ }
+ for(const item of arr(chest.itens))row(itemName(item),item.qty??1,item.desc||item.descricao);
+ for(const [key,label] of Object.entries(currencies))if(Number(chest.moedas?.[key])>0)row(label,chest.moedas[key]);
+ if(!body.rows.length){const td=el('td','Baú vazio.');td.colSpan=3;const tr=el('tr');tr.append(td);body.append(tr);}
+ host.replaceChildren(table);
+}
+function openChest(c,id,editable,data,onChange){
+ const find=()=>data().baus.find(v=>v.id===id),chest=find();
+ if(!chest)return;
+ const d=modal(chest.nome||'Baú'),storage=el('div',undefined,'qol-table-wrap'),actions=el('div',undefined,'worldbook-actions');
+ chestTable(storage,chest);
+ d.append(storage);
+ if(editable){
+   const form=el('form',undefined,'worldbook-form'),controls=el('div',undefined,'worldbook-actions');
+   let direction='deposit',busy=false,source=[];
+   const deposit=button('Guardar item',()=>setDirection('deposit'),'ti-arrow-down');
+   const withdraw=button('Retirar item',()=>setDirection('withdraw'),'ti-arrow-up');
+   controls.append(deposit,withdraw);form.append(controls);
+   const players=playerSheets(c),player=field(form,'Jogador','select',players.length===1?players[0].id:'',
+     [['','Selecione sua ficha'],...players.map(v=>[v.id,v.name||v.nome||'Personagem'])]);
+   const item=field(form,'Item ou moeda','select',''),qty=field(form,'Quantidade','number',1);
+   qty.min='1';qty.step='1';qty.required=true;
+   const status=el('p','', 'worldbook-muted');status.setAttribute('role','status');
+   const submit=el('button','Guardar','btn primary');submit.type='submit';
+   form.append(status,submit);d.append(form);
+   function updateQuantity(){
+     const option=source[Number(item.value)];
+     qty.max=option?String(option.have):'1';
+     qty.value=String(Math.max(1,Math.min(Number(qty.value)||1,Number(qty.max))));
+     submit.disabled=busy||!option||!player.value;
+   }
+   function fill(){
+     const selectedPlayer=playerSheets(c).find(v=>v.id===player.value),current=find();
+     if(!current){d.close();return;}
+     chestTable(storage,current);
+     const from=direction==='deposit'?selectedPlayer:current;
+     const items=arr(direction==='deposit'?from?.equipment:from?.itens);
+     source=items.map((v,index)=>({index,have:quantity(v.qty??1),name:itemName(v),expected:JSON.stringify(v)}));
+     for(const [currency,name] of Object.entries(currencies)){
+       const have=quantity(from?.moedas?.[currency]??0);
+       if(have)source.push({currency,name,have,expected:have});
+     }
+     source=source.filter(v=>v.have);
+     item.replaceChildren(...source.map((v,i)=>{const o=el('option',v.name+' × '+v.have);o.value=String(i);return o;}));
+     status.textContent=!player.value?'Selecione sua ficha.':source.length?'':direction==='deposit'?'Seu inventário está vazio.':'O baú está vazio.';
+     updateQuantity();
+   }
+   function setDirection(next){
+     if(busy)return;
+     direction=next;
+     deposit.setAttribute('aria-pressed',String(next==='deposit'));withdraw.setAttribute('aria-pressed',String(next==='withdraw'));
+     submit.textContent=next==='deposit'?'Guardar':'Retirar';
+     qty.value='1';fill();
+   }
+   player.onchange=fill;item.onchange=updateQuantity;setDirection('deposit');
+   form.onsubmit=async e=>{
+     e.preventDefault();
+     const choice=source[Number(item.value)];
+     if(!choice||busy)return;
+     busy=true;submit.disabled=player.disabled=item.disabled=qty.disabled=true;
+     try{
+       await Q.update(c,(v,fs)=>{
+         const result=transfer(v,fs,{...choice,chestId:id,playerId:player.value,qty:qty.value,direction});
+         v.worldbook=result.worldbook;return {sheets:result.sheets};
+       });
+       onChange();fill();
+       status.textContent=direction==='deposit'?'Guardado no baú.':'Transferido para o inventário.';
+     }catch(err){fill();status.textContent=err.message;}
+     finally{busy=false;player.disabled=item.disabled=qty.disabled=false;updateQuantity();}
+   };
+ }
+ actions.append(button('Fechar',()=>d.close()));
+ d.append(actions);d.showModal();
+}
+
+function mount(host,c,editable=false){
+ let viewBase=normalize(c.worldbook?.base),image=null,imageRevision=0;
+ const data=()=>viewBase,head=el('div',undefined,'base-map-head'),title=el('div');
+ const heading=el('h3',viewBase.nome);
+ title.append(heading,el('p',editable?'Construção da base':'Visão do mestre','worldbook-muted'));
+ const refresh=()=>{if(!host.isConnected)return;heading.textContent=data().nome;board.draw();board.fit();};
+ const saveMap=async change=>{await update(c,change);viewBase=normalize(c.worldbook?.base);};
+ const actions=el('div',undefined,'worldbook-actions');
+ const download=button('Exportar mapa',()=>{const b=data();Q.download(MapFormat.pack(b,image,placed(c,b)),(b.nome.replace(/[^\p{L}\p{N} _-]/gu,'')||'Base')+'_mapa.json');},'ti-download');
+ download.disabled=true;
+ actions.append(download);
+ if(editable)actions.append(button('Configurar mapa',()=>configure(data(),saveMap,refresh),'ti-settings'));
+ else actions.append(button('Oferecer peças',()=>offerPieces(c,data(),saveMap,refresh),'ti-package'));
+ head.append(title,actions);host.append(head);
+ const board=root.CampaignBaseEditor.mount(host,{
+   editable,data,getPieces:()=>candidates(c,data()),getMarkers:()=>placed(c,data()),
+   getImage:()=>image,save:saveMap,
+   place:(piece,point)=>saveMap((b,v,fs)=>put(b,v,fs,piece,point)),
+   remove:piece=>saveMap(b=>removePlacement(b,piece)),
+   open(piece){
+     if(piece.kind==='chest')openChest(c,piece.refId,editable,data,()=>{viewBase=normalize(c.worldbook?.base);board.draw();});
+     else if(piece.kind==='npc'&&!editable)root.CampaignPeople.openProfile(c,piece.refId);
+     else if(piece.kind==='player')window.open('ficha.html?'+new URLSearchParams({id:piece.refId}),'_blank','noopener');
+   },
+   async importImage(file){image=await importImage(c,file);imageRevision++;download.disabled=false;},
+   async removeImage(){await root.CampaignWorldbook.writeAtlas(c.id+':base:map',null);image=null;imageRevision++;},
+   portrait:async record=>{
+     const first=await loadImageFromDB(record.portrait);
+     return RPGSecurity.image(first)?first:record.sheet?loadImageFromDB(record.sheet):null;
+   }
+ });
+ const sync=e=>{
+   if(!board.element.isConnected){root.removeEventListener('rpg-storage-sync',sync);return;}
+   if(e.detail.keys.includes('rpg_campanhas_v1')&&!RPGStorage.pending){
+     const fresh=loadCampanhas().find(v=>v.id===c.id);
+     if(fresh){
+       viewBase=normalize(fresh.worldbook?.base);
+       heading.textContent=viewBase.nome;
+       board.draw();
+     }
+   }
+ };
+ root.addEventListener('rpg-storage-sync',sync);
+ void loadImageFromDB(imageKey(c.id)).then(decodeImage).then(src=>{
+   if(board.element.isConnected&&!imageRevision){image=src;download.disabled=false;board.draw();}
+ }).catch(err=>{toast(err.message);download.disabled=false;});
+ return ()=>root.removeEventListener('rpg-storage-sync',sync);
+}
+root.CampaignBase={mount,normalize,resize,transfer,imageKey};
 })(typeof window==='undefined'?globalThis:window);
