@@ -111,6 +111,26 @@ if(typeof module!=='undefined'&&module.exports){module.exports={create,KEYS,merg
 let channel;try{channel=new BroadcastChannel('rpg_records_updates');}catch(_){}
 function notify(e){console.error(e);const n=document.createElement('div');n.setAttribute('role','alert');n.style.cssText='position:fixed;bottom:16px;right:16px;max-width:420px;z-index:2147483647;background:#702b2b;color:white;padding:14px;font:14px sans-serif;border-radius:6px';n.textContent='Não foi possível salvar: '+e.message+' ';const b=document.createElement('button');b.textContent='Fechar';b.onclick=()=>n.remove();n.append(b);if(api.failedDrafts().length){const download=document.createElement('button');download.textContent='Baixar rascunho';download.onclick=()=>{const blob=new Blob([JSON.stringify({format:'RPG-Systema-recovery-draft',version:1,records:api.failedDrafts()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='RPG-rascunho-recuperacao.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);};const discard=document.createElement('button');discard.textContent='Descartar rascunhos';discard.onclick=()=>{if(confirm('Descartar todas as alterações não gravadas desta aba?')){api.discardDrafts();n.remove();}};n.append(download,discard);}document.body.append(n);}
 const api=create({indexedDB:root.indexedDB,legacy:root.localStorage,notify,synced:keys=>{root.dispatchEvent(new CustomEvent('rpg-storage-sync',{detail:{keys}}));},changed:keys=>{try{channel?.postMessage(keys);}catch(_){}}});
+
+// Check active tabs before a local reset. A restored page must not save its old state.
+const resetKey='rpg_bestiary_initialized_v1';
+const resetStamp=()=>{const value=root.localStorage.getItem(resetKey);return value?.startsWith('reset-')?value:null;};
+const openedAt=resetStamp();
+root.addEventListener('pageshow',e=>{if(e.persisted&&openedAt!==resetStamp())root.location.reload();});
+let presence;
+try{presence=new BroadcastChannel('rpg-systema-profile-presence');}catch(_){}
+presence?.addEventListener('message',e=>{if(e.data==='probe')presence.postMessage('active');});
+api.requireSingleTab=async()=>{
+  if(!presence)return;
+  let active=false;
+  const onReply=e=>{if(e.data==='active'||e.data==='probe')active=true;};
+  presence.addEventListener('message',onReply);
+  try{
+    presence.postMessage('probe');
+    await new Promise(resolve=>setTimeout(resolve,450));
+    if(active)throw Error('Feche as outras abas e janelas do RPG Systema e tente novamente.');
+  }finally{presence.removeEventListener('message',onReply);}
+};
 root.RPGStorage=api;
 channel?.addEventListener('message',()=>api.refresh().catch(notify));
 root.addEventListener('focus',()=>api.refresh().catch(notify));

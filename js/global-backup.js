@@ -54,5 +54,47 @@ async function restore(file){
  catch(e){if(sc)await write(sceneDb,scenes,true);if(img)await write(imageDb,images,true);throw e;}
  for(const [k,v] of Object.entries(m.prefs||{}))try{localStorage.setItem(k,v);}catch(e){console.warn('Preferência não restaurada',k,e);}
 }
-root.RPGGlobalBackup={exportAll,restore};
+
+// Clear only the stores owned by RPG Systema. Other sites may share the origin.
+async function clearStore(db,name){
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction(name,'readwrite');
+    tx.onabort=()=>reject(tx.error||Error('Falha ao limpar '+name));
+    tx.oncomplete=()=>resolve();
+    tx.objectStore(name).clear();
+  });
+}
+async function resetLocal(){
+  await RPGStorage.flush();
+  if(RPGStorage.failedDrafts().length)throw Error('Há alterações não salvas. Resolva os avisos de gravação antes de resetar.');
+  await RPGStorage.requireSingleTab();
+  await RPGStorage.refresh();
+  const previous=KEYS.map(key=>[key,RPGStorage.getItem(key)]);
+  const keys=new Set([...KEYS,...PREF,'rpg_active_preset_id_v1','rpg_items_view','rpg_spells_view',
+    'rpg_tracker_sidebar_width','rpg_room_security_audit']);
+  const images=await open(imageDb);
+  let scenes,started=false;
+  try{
+    scenes=await open(sceneDb);
+    // Preflight both connections before committing the empty collections.
+    if(!images.objectStoreNames.contains(imageDb[1])||!scenes.objectStoreNames.contains(sceneDb[1]))
+      throw Error('Armazenamento de mídia indisponível.');
+    await RPGStorage.commit(KEYS.map(key=>[key,null]),previous);
+    started=true;
+    // Suppress the automatic sample monsters on the next visit to the bestiary.
+    for(const key of keys){
+      if(key!=='rpg_bestiary_initialized_v1')localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    }
+    localStorage.setItem('rpg_bestiary_initialized_v1','reset-'+Date.now());
+    await clearStore(images,imageDb[1]);
+    await clearStore(scenes,sceneDb[1]);
+    await RPGStorage.refresh();
+    if(KEYS.some(key=>RPGStorage.getItem(key)!==null))throw Error('Outra aba gravou dados.');
+  }catch(error){
+    if(started)throw Error('Limpeza incompleta. Feche as outras abas e tente novamente antes de importar. '+error.message);
+    throw error;
+  }finally{images.close();scenes?.close();}
+}
+root.RPGGlobalBackup={exportAll,restore,resetLocal};
 })(typeof window==='undefined'?globalThis:window);

@@ -10,4 +10,30 @@ const out=$('backupStatus'),exp=$('globalExport'),imp=$('globalImport');let busy
 async function run(fn){if(busy)return;busy=true;exp.disabled=imp.disabled=true;try{await fn();}catch(e){out.textContent='Falha: '+e.message;}finally{busy=false;exp.disabled=imp.disabled=false;await storage();}}
 exp.onclick=()=>run(async()=>{out.textContent='Preparando backup…';const blob=await RPGGlobalBackup.exportAll();const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download='RPG-Systema_Backup_'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);out.textContent='Backup gerado ('+(blob.size/1048576).toFixed(2)+' MB). Guarde o arquivo em local seguro.';});
 imp.onchange=()=>{const f=imp.files[0];imp.value='';if(f&&confirm('Restaurar o backup geral? Esta operação só permite um perfil vazio. Feche as outras abas antes de continuar.'))void run(async()=>{out.textContent='Validando backup…';await RPGGlobalBackup.restore(f);out.textContent='Backup restaurado. Abra as ferramentas para conferir os dados.';read();RPGShell.applyPrefs();});};
+
+// A separate destructive action, never triggered by restoring a backup or pressing Enter.
+const resetButton=$('resetAccount'),dialog=$('resetDialog'),word=$('resetWord');
+const erase=$('confirmReset'),cancel=$('cancelReset'),progress=$('resetProgress');
+function updateReset(){erase.disabled=busy||word.value!=='RESETAR';}
+resetButton.onclick=()=>{
+  if(busy)return;
+  word.value='';progress.textContent='';$('resetStatus').textContent='';
+  updateReset();dialog.showModal();
+};
+word.oninput=updateReset;
+cancel.onclick=()=>{if(!busy)dialog.close();};
+dialog.oncancel=e=>{if(busy)e.preventDefault();};
+erase.onclick=async()=>{
+  if(busy||!dialog.open||word.value!=='RESETAR')return;
+  busy=true;cancel.disabled=word.disabled=erase.disabled=true;
+  progress.textContent='Limpando dados locais…';
+  try{
+    await RPGGlobalBackup.resetLocal();
+    dialog.close();out.textContent='';
+    window.dispatchEvent(new StorageEvent("storage",{key:null}));
+    $('resetStatus').textContent='Conta local zerada. Para importar um ZIP de campanha, abra Backups por campanha.';
+    void storage();
+  }catch(e){progress.textContent=e.message;}
+  finally{busy=false;word.value='';cancel.disabled=word.disabled=false;updateReset();}
+};
 })();
