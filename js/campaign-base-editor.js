@@ -17,9 +17,9 @@ const samePiece=(a,b)=>a&&b&&a.kind===b.kind&&a.refId===b.refId;
 const markerLabel={player:'Personagem',npc:'NPC',chest:'Baú'};
 function mount(host,options){
  const initial=options.data(),id='grid-'+crypto.randomUUID();
- let view={x:0,y:0,w:initial.cols,h:initial.rows},tool=options.editable?'select':'hand';
+ let view={x:0,y:0,w:initial.cols,h:initial.rows},tool='select';
  let dragging=null,busy=false,selected=null,placement=null,renderVersion=0;
- const poses=new Map(),portraits=new Map(),toolButtons=new Map();
+ const portraits=new Map(),toolButtons=new Map(),pieceButtons=new Map();
  const element=el('section',undefined,'base-map-editor');
  const bar=el('div',undefined,'base-map-tools'),pieces=el('div',undefined,'base-map-tools');
  const surface=el('div',undefined,'base-map-viewport');
@@ -31,18 +31,15 @@ function mount(host,options){
  const lines=shape('g'),labels=shape('g'),markers=shape('g'),preview=shape('g',{'pointer-events':'none'});
  svg.append(defs,backdrop,background,grid,lines,labels,markers,preview);
  surface.append(svg);
- const toolbar=options.editable?tools:tools.slice(0,2);
- for(const [key,name,icon] of toolbar){
+ for(const [key,name,icon] of tools){
    const b=button(name,()=>setTool(key),icon);
    toolButtons.set(key,b);bar.append(b);
  }
  bar.append(button('Afastar',()=>zoom(.8),'ti-minus'),button('Aproximar',()=>zoom(1.25),'ti-plus'),button('Enquadrar mapa',fit,'ti-maximize'));
- const picker=el('select'),placeLabel=el('label','Adicionar ao mapa');
- placeLabel.append(picker);
- picker.onchange=()=>{
-   const piece=poses.get(picker.value);
-   setTool(piece?'place':'select',piece);
- };
+ const palette=el('section',undefined,'base-piece-palette'),pieceList=el('div',undefined,'base-piece-list');
+ const heading=el('h4','Peças disponíveis');
+ palette.setAttribute('aria-label','Peças disponíveis');
+ palette.append(heading,pieceList);
  const remove=button('Retirar do mapa',async()=>{
    const piece=selected;
    if(piece&&await run(()=>options.remove(piece))){selected=null;draw();}
@@ -55,9 +52,9 @@ function mount(host,options){
    if(file&&await run(()=>options.importImage(file)))fit();
  };
  const removeImage=button('Retirar imagem',async()=>{if(await RPGDialog.confirm('Retirar o fundo do mapa?'))await run(options.removeImage);},'ti-photo-off');
- if(options.editable)pieces.append(placeLabel,remove,input,importButton,removeImage);
+ pieces.append(importButton,removeImage,remove,input);
  const status=el('p','','base-map-status');status.setAttribute('role','status');
- element.append(bar,pieces,surface,status);host.append(element);
+ element.append(bar,pieces,palette,status,surface);host.append(element);
 
  function hint(message){
    status.textContent=message||({
@@ -74,9 +71,10 @@ function mount(host,options){
    tool=next;placement=piece;
    for(const [key,b] of toolButtons)b.setAttribute('aria-pressed',String(key===tool));
    svg.dataset.tool=tool;
-   if(tool!=='place')picker.value='';
+   for(const [key,b] of pieceButtons)b.setAttribute('aria-pressed',String(key===pieceKey(placement)));
    hint();
  }
+ function pieceKey(piece){return piece?piece.kind+':'+piece.refId:'';}
  function renderView(){svg.setAttribute('viewBox',[view.x,view.y,view.w,view.h].join(' '));}
  function fit(){
    const base=options.data();
@@ -99,20 +97,26 @@ function mount(host,options){
      class:'base-map-segment '+(segment.kind==='door'?(segment.open?'is-open':'is-door'):'is-wall')});
  }
  function drawPieces(records,placed){
-   const previous=placement&&placement.kind+':'+placement.refId;
-   poses.clear();picker.replaceChildren(el('option','Escolha uma peça'));
-   picker.firstChild.value='';
+   const previous=pieceKey(placement);
+   const focused=document.activeElement?.dataset.basePiece;
+   pieceButtons.clear();pieceList.replaceChildren();
    for(const record of records){
-     const key=record.kind+':'+record.refId;
-     poses.set(key,record);
+     const key=pieceKey(record);
      const alreadyPlaced=placed.has(key);
-     const option=el('option',markerLabel[record.kind]+' · '+record.name+(alreadyPlaced?' (no mapa)':''));
-     option.value=key;picker.append(option);
+     const label=(alreadyPlaced?'Reposicionar ':'Posicionar ')+markerLabel[record.kind]+' '+record.name;
+     const action=button('',()=>setTool('place',record),record.kind==='chest'?'ti-box':record.kind==='npc'?'ti-user':'ti-id');
+     action.classList.add('base-piece');
+     action.setAttribute('aria-label',label);action.title=label;
+     action.setAttribute('aria-pressed',String(key===previous));
+     action.dataset.basePiece=key;
+     action.append(el('span',record.name),el('small',alreadyPlaced?'No mapa':markerLabel[record.kind]));
+     pieceList.append(action);pieceButtons.set(key,action);
    }
-   if(previous&&poses.has(previous))picker.value=previous;
-   else if(tool==='place')setTool('select');
-   remove.hidden=!selected||!options.editable;
+   if(!records.length)pieceList.append(el('p','Os personagens da campanha e os NPCs e baús liberados aparecem aqui.','worldbook-muted'));
+   if(tool==='place'&&!pieceButtons.has(previous))setTool('select');
+   remove.hidden=!selected;
    lockTools();
+   if(focused&&!busy)pieceButtons.get(focused)?.focus({preventScroll:true});
  }
  function drawMarker(record,position,count,version){
    const x=record.x+.5,y=record.y+.5;
@@ -169,7 +173,8 @@ function mount(host,options){
  }
  function lockTools(){
    for(const b of toolButtons.values())b.disabled=busy;
-   picker.disabled=remove.disabled=importButton.disabled=busy;
+   for(const b of pieceButtons.values())b.disabled=busy;
+   remove.disabled=importButton.disabled=busy;
    removeImage.disabled=busy||!options.getImage();
  }
  async function run(action){
@@ -242,7 +247,7 @@ function mount(host,options){
    const transform=svg.getScreenCTM()?.inverse(),start=point(e,transform);
    if(!start)return;
    const record=e.target.closest('.base-map-marker')?.basePiece;
-   const key=e.button!==0||tool==='hand'?'pan':tool==='select'&&record&&options.editable?'marker':tool;
+   const key=e.button!==0||tool==='hand'?'pan':tool==='select'&&record?'marker':tool;
    dragging={key,start,record,transform,view:{...view},id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
    svg.setPointerCapture(e.pointerId);e.preventDefault();
  });
@@ -265,7 +270,7 @@ function mount(host,options){
    if(record&&!moved&&['marker','select','pan'].includes(key)){
      selected=record;draw();options.open(record);return;
    }
-   if(!options.editable||key==='pan')return;
+   if(key==='pan')return;
    if(key==='place'||key==='marker'){
      const piece=key==='place'?placement:record;
      if(piece&&format.inside(cell(p),options.data().cols,options.data().rows))void run(async()=>{
@@ -282,12 +287,12 @@ function mount(host,options){
    e.preventDefault();if(!dragging)zoom(Math.exp(-e.deltaY*(e.deltaMode===1?.04:.0018)),point(e)||undefined);
  },{passive:false});
  svg.addEventListener('keydown',e=>{
-   if(e.key==='Escape')setTool(options.editable?'select':'hand');
+   if(e.key==='Escape')setTool('select');
    if(e.key==='+'||e.key==='=')zoom(1.25);
    if(e.key==='-')zoom(.8);
  });
  setTool(tool);fit();draw();
- return {element,draw,fit};
+ return {element,draw,fit,showPieces:hint};
 }
 root.CampaignBaseEditor={mount};
 })(window);

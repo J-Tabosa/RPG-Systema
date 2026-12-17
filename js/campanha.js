@@ -584,7 +584,7 @@ function renderBasePortal(c){
     back.href='campanha.html?view=base';head.append(back);
     const content=el('section',undefined,'worldbook-content');
     host.replaceChildren(head,content);
-    window.CampaignBase.mount(content,c,true);
+    window.CampaignBase.mount(content,c);
     return;
   }
   const links=el('div',undefined,'base-portal-links');
@@ -1927,5 +1927,11 @@ window.addEventListener("rpg-storage-loaded",initCampanhas,{once:true});
 
 function sessaoCenariosAtual(){return getCampanhaAtiva()?.sessoes.find(x=>x.id===sessaoAtivaId);}
 async function criarCenarioSessao(){const s=sessaoCenariosAtual();if(!s)return;const nome=await RPGDialog.prompt("Nome do cenário:");if(!nome?.trim())return;(s.cenarios||=[]).push({id:uid(),nome:nome.trim()});await saveCampanhas();abrirCenarioSessao(s.cenarios.length-1,"prepare");}
-function abrirCenarioSessao(i,mode){const scene=sessaoCenariosAtual()?.cenarios?.[i];if(scene)location.href="tracker-advanced.html?"+new URLSearchParams({scene:scene.id,mode});}
+function abrirCenarioSessao(i,mode){
+ const scene=sessaoCenariosAtual()?.cenarios?.[i];
+ if(!scene)return;
+ const query=new URLSearchParams({scene:scene.id,mode});
+ if(mode==='run')query.set('start','choose');
+ location.href='tracker-advanced.html?'+query;
+}
 async function excluirCenarioSessao(i){const s=sessaoCenariosAtual();if(!s||!confirm("Excluir este cenário da sessão?"))return;s.cenarios.splice(i,1);try{await saveCampanhas();}catch(e){toast(e.message);return;}selecionarSessao(sessaoAtivaId);}

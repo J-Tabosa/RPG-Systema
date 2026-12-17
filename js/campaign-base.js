@@ -172,13 +172,19 @@ function configure(base,saveMap,refresh){
 function offerPieces(c,base,saveMap,refresh){
  const d=modal('Oferecer peças da base'),form=el('form',undefined,'worldbook-form');
  const npcs=el('section',undefined,'qol-box'),selected=new Set(base.offeredNpcs);
- npcs.append(el('h4','NPCs disponíveis'));
+ const npcList=el('div',undefined,'base-offer-npcs'),npcFields=[];
+ const count=el('h4'),search=field(npcs,'Buscar NPC','search');
+ const updateCount=()=>{count.textContent='NPCs disponíveis · '+selected.size+' selecionado(s)';};
+ npcs.prepend(count);npcs.append(npcList);
  for(const npc of campaignNpcs(c)){
    const line=el('label',undefined,'people-checkbox'),check=el('input');check.type='checkbox';check.checked=selected.has(npc.id);
-   check.onchange=()=>{if(check.checked)selected.add(npc.id);else selected.delete(npc.id);};
-   line.append(check,document.createTextNode(npc.nome));npcs.append(line);
+   check.onchange=()=>{if(check.checked)selected.add(npc.id);else selected.delete(npc.id);updateCount();};
+   line.append(check,document.createTextNode(npc.nome));npcList.append(line);
+   npcFields.push([line,Q.fold(npc.nome)]);
  }
- if(npcs.children.length===1)npcs.append(el('p','Nenhum NPC cadastrado.','worldbook-muted'));
+ if(!npcFields.length)npcList.append(el('p','Nenhum NPC cadastrado.','worldbook-muted'));
+ search.oninput=()=>{for(const [line,name] of npcFields)line.hidden=!name.includes(Q.fold(search.value));};
+ updateCount();
  const chests=el('section',undefined,'qol-box'),offered=base.baus.filter(b=>!inside(b,base.cols,base.rows)),cancelled=new Set();
  chests.append(el('h4','Baús disponíveis para colocar'));
  for(const chest of offered){
@@ -188,7 +194,7 @@ function offerPieces(c,base,saveMap,refresh){
  }
  if(!offered.length)chests.append(el('p','Nenhum baú disponível.','worldbook-muted'));
  const name=field(chests,'Oferecer um baú vazio','text');name.maxLength=120;
- const actions=el('div',undefined,'worldbook-actions'),save=el('button','Salvar ofertas','btn primary');save.type='submit';
+ const actions=el('div',undefined,'worldbook-actions base-offer-actions'),save=el('button','Salvar ofertas','btn primary');save.type='submit';
  actions.append(button('Cancelar',()=>d.close()),save);form.append(npcs,chests,actions);
  form.onsubmit=async e=>{
    e.preventDefault();save.disabled=true;
@@ -219,97 +225,98 @@ function chestTable(host,chest){
  if(!body.rows.length){const td=el('td','Baú vazio.');td.colSpan=3;const tr=el('tr');tr.append(td);body.append(tr);}
  host.replaceChildren(table);
 }
-function openChest(c,id,editable,data,onChange){
+function openChest(c,id,data,onChange){
  const find=()=>data().baus.find(v=>v.id===id),chest=find();
  if(!chest)return;
  const d=modal(chest.nome||'Baú'),storage=el('div',undefined,'qol-table-wrap'),actions=el('div',undefined,'worldbook-actions');
  chestTable(storage,chest);
  d.append(storage);
- if(editable){
-   const form=el('form',undefined,'worldbook-form'),controls=el('div',undefined,'worldbook-actions');
-   let direction='deposit',busy=false,source=[];
-   const deposit=button('Guardar item',()=>setDirection('deposit'),'ti-arrow-down');
-   const withdraw=button('Retirar item',()=>setDirection('withdraw'),'ti-arrow-up');
-   controls.append(deposit,withdraw);form.append(controls);
-   const players=playerSheets(c),player=field(form,'Jogador','select',players.length===1?players[0].id:'',
-     [['','Selecione sua ficha'],...players.map(v=>[v.id,v.name||v.nome||'Personagem'])]);
-   const item=field(form,'Item ou moeda','select',''),qty=field(form,'Quantidade','number',1);
-   qty.min='1';qty.step='1';qty.required=true;
-   const status=el('p','', 'worldbook-muted');status.setAttribute('role','status');
-   const submit=el('button','Guardar','btn primary');submit.type='submit';
-   form.append(status,submit);d.append(form);
-   function updateQuantity(){
-     const option=source[Number(item.value)];
-     qty.max=option?String(option.have):'1';
-     qty.value=String(Math.max(1,Math.min(Number(qty.value)||1,Number(qty.max))));
-     submit.disabled=busy||!option||!player.value;
-   }
-   function fill(){
-     const selectedPlayer=playerSheets(c).find(v=>v.id===player.value),current=find();
-     if(!current){d.close();return;}
-     chestTable(storage,current);
-     const from=direction==='deposit'?selectedPlayer:current;
-     const items=arr(direction==='deposit'?from?.equipment:from?.itens);
-     source=items.map((v,index)=>({index,have:quantity(v.qty??1),name:itemName(v),expected:JSON.stringify(v)}));
-     for(const [currency,name] of Object.entries(currencies)){
-       const have=quantity(from?.moedas?.[currency]??0);
-       if(have)source.push({currency,name,have,expected:have});
-     }
-     source=source.filter(v=>v.have);
-     item.replaceChildren(...source.map((v,i)=>{const o=el('option',v.name+' × '+v.have);o.value=String(i);return o;}));
-     status.textContent=!player.value?'Selecione sua ficha.':source.length?'':direction==='deposit'?'Seu inventário está vazio.':'O baú está vazio.';
-     updateQuantity();
-   }
-   function setDirection(next){
-     if(busy)return;
-     direction=next;
-     deposit.setAttribute('aria-pressed',String(next==='deposit'));withdraw.setAttribute('aria-pressed',String(next==='withdraw'));
-     submit.textContent=next==='deposit'?'Guardar':'Retirar';
-     qty.value='1';fill();
-   }
-   player.onchange=fill;item.onchange=updateQuantity;setDirection('deposit');
-   form.onsubmit=async e=>{
-     e.preventDefault();
-     const choice=source[Number(item.value)];
-     if(!choice||busy)return;
-     busy=true;submit.disabled=player.disabled=item.disabled=qty.disabled=true;
-     try{
-       await Q.update(c,(v,fs)=>{
-         const result=transfer(v,fs,{...choice,chestId:id,playerId:player.value,qty:qty.value,direction});
-         v.worldbook=result.worldbook;return {sheets:result.sheets};
-       });
-       onChange();fill();
-       status.textContent=direction==='deposit'?'Guardado no baú.':'Transferido para o inventário.';
-     }catch(err){fill();status.textContent=err.message;}
-     finally{busy=false;player.disabled=item.disabled=qty.disabled=false;updateQuantity();}
-   };
- }
+  const form=el('form',undefined,'worldbook-form'),controls=el('div',undefined,'worldbook-actions');
+  let direction='deposit',busy=false,source=[];
+  const deposit=button('Guardar item',()=>setDirection('deposit'),'ti-arrow-down');
+  const withdraw=button('Retirar item',()=>setDirection('withdraw'),'ti-arrow-up');
+  controls.append(deposit,withdraw);form.append(controls);
+  const players=playerSheets(c),player=field(form,'Jogador','select',players.length===1?players[0].id:'',
+    [['','Selecione sua ficha'],...players.map(v=>[v.id,v.name||v.nome||'Personagem'])]);
+  const item=field(form,'Item ou moeda','select',''),qty=field(form,'Quantidade','number',1);
+  qty.min='1';qty.step='1';qty.required=true;
+  const status=el('p','', 'worldbook-muted');status.setAttribute('role','status');
+  const submit=el('button','Guardar','btn primary');submit.type='submit';
+  form.append(status,submit);d.append(form);
+  function updateQuantity(){
+    const option=source[Number(item.value)];
+    qty.max=option?String(option.have):'1';
+    qty.value=String(Math.max(1,Math.min(Number(qty.value)||1,Number(qty.max))));
+    submit.disabled=busy||!option||!player.value;
+  }
+  function fill(){
+    const selectedPlayer=playerSheets(c).find(v=>v.id===player.value),current=find();
+    if(!current){d.close();return;}
+    chestTable(storage,current);
+    const from=direction==='deposit'?selectedPlayer:current;
+    const items=arr(direction==='deposit'?from?.equipment:from?.itens);
+    source=items.map((v,index)=>({index,have:quantity(v.qty??1),name:itemName(v),expected:JSON.stringify(v)}));
+    for(const [currency,name] of Object.entries(currencies)){
+      const have=quantity(from?.moedas?.[currency]??0);
+      if(have)source.push({currency,name,have,expected:have});
+    }
+    source=source.filter(v=>v.have);
+    item.replaceChildren(...source.map((v,i)=>{const o=el('option',v.name+' × '+v.have);o.value=String(i);return o;}));
+    status.textContent=!player.value?'Selecione sua ficha.':source.length?'':direction==='deposit'?'Seu inventário está vazio.':'O baú está vazio.';
+    updateQuantity();
+  }
+  function setDirection(next){
+    if(busy)return;
+    direction=next;
+    deposit.setAttribute('aria-pressed',String(next==='deposit'));withdraw.setAttribute('aria-pressed',String(next==='withdraw'));
+    submit.textContent=next==='deposit'?'Guardar':'Retirar';
+    qty.value='1';fill();
+  }
+  player.onchange=fill;item.onchange=updateQuantity;setDirection('deposit');
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const choice=source[Number(item.value)];
+    if(!choice||busy)return;
+    busy=true;submit.disabled=player.disabled=item.disabled=qty.disabled=true;
+    try{
+      await Q.update(c,(v,fs)=>{
+        const result=transfer(v,fs,{...choice,chestId:id,playerId:player.value,qty:qty.value,direction});
+        v.worldbook=result.worldbook;return {sheets:result.sheets};
+      });
+      onChange();fill();
+      status.textContent=direction==='deposit'?'Guardado no baú.':'Transferido para o inventário.';
+    }catch(err){fill();status.textContent=err.message;}
+    finally{busy=false;player.disabled=item.disabled=qty.disabled=false;updateQuantity();}
+  };
  actions.append(button('Fechar',()=>d.close()));
  d.append(actions);d.showModal();
 }
 
-function mount(host,c,editable=false){
+function mount(host,c,canOffer=false){
  let viewBase=normalize(c.worldbook?.base),image=null,imageRevision=0;
  const data=()=>viewBase,head=el('div',undefined,'base-map-head'),title=el('div');
  const heading=el('h3',viewBase.nome);
- title.append(heading,el('p',editable?'Construção da base':'Visão do mestre','worldbook-muted'));
+ title.append(heading);
  const refresh=()=>{if(!host.isConnected)return;heading.textContent=data().nome;board.draw();board.fit();};
  const saveMap=async change=>{await update(c,change);viewBase=normalize(c.worldbook?.base);};
  const actions=el('div',undefined,'worldbook-actions');
  const download=button('Exportar mapa',()=>{const b=data();Q.download(MapFormat.pack(b,image,placed(c,b)),(b.nome.replace(/[^\p{L}\p{N} _-]/gu,'')||'Base')+'_mapa.json');},'ti-download');
  download.disabled=true;
  actions.append(download);
- if(editable)actions.append(button('Configurar mapa',()=>configure(data(),saveMap,refresh),'ti-settings'));
- else actions.append(button('Oferecer peças',()=>offerPieces(c,data(),saveMap,refresh),'ti-package'));
+ actions.append(button('Configurar mapa',()=>configure(data(),saveMap,refresh),'ti-settings'));
+ if(canOffer)actions.append(button('Oferecer peças',()=>offerPieces(c,data(),saveMap,()=>{
+   board.draw();
+   board.showPieces('Peças liberadas. Selecione uma e clique no grid para posicionar.');
+ }),'ti-package'));
  head.append(title,actions);host.append(head);
  const board=root.CampaignBaseEditor.mount(host,{
-   editable,data,getPieces:()=>candidates(c,data()),getMarkers:()=>placed(c,data()),
+   data,getPieces:()=>candidates(c,data()),getMarkers:()=>placed(c,data()),
    getImage:()=>image,save:saveMap,
    place:(piece,point)=>saveMap((b,v,fs)=>put(b,v,fs,piece,point)),
    remove:piece=>saveMap(b=>removePlacement(b,piece)),
    open(piece){
-     if(piece.kind==='chest')openChest(c,piece.refId,editable,data,()=>{viewBase=normalize(c.worldbook?.base);board.draw();});
-     else if(piece.kind==='npc'&&!editable)root.CampaignPeople.openProfile(c,piece.refId);
+     if(piece.kind==='chest')openChest(c,piece.refId,data,()=>{viewBase=normalize(c.worldbook?.base);board.draw();});
+     else if(piece.kind==='npc'&&canOffer)root.CampaignPeople.openProfile(c,piece.refId);
      else if(piece.kind==='player')window.open('ficha.html?'+new URLSearchParams({id:piece.refId}),'_blank','noopener');
    },
    async importImage(file){image=await importImage(c,file);imageRevision++;download.disabled=false;},

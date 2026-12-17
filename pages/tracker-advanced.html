@@ -450,7 +450,7 @@
         >
           Resetar Combate
         </h3>
-        <p style="font-size: 13px; color: var(--muted); margin-bottom: 20px">
+        <p id="advancedResetMessage" style="font-size: 13px; color: var(--muted); margin-bottom: 20px">
           Tem certeza de que deseja resetar o combate? Todos os combatentes e
           históricos de ações atuais serão removidos.
         </p>
@@ -458,7 +458,7 @@
           <button class="btn" onclick="closeModal('resetModal')">
             <i class="ti ti-x" aria-hidden="true"></i> Cancelar
           </button>
-          <button class="btn danger" onclick="resetCombat()">
+          <button class="btn danger" type="button" id="advancedResetConfirm">
             Sim, Resetar
           </button>
         </div>
@@ -504,7 +504,7 @@
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-tv.js?v=stability-2"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-room-core.js?v=stability-2"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-room-host.js?v=stability-2"></script>
-  <script type="application/x-rpg-script" data-rpg-src="../js/tracker-scenes.js?v=base-map1"></script>
+  <script type="application/x-rpg-script" data-rpg-src="../js/tracker-scenes.js?v=base-cenarios1"></script>
   <script type="application/x-rpg-script" data-rpg-src="../js/navigation.js?v=base-map1"></script>
   <script type="application/x-rpg-script" data-rpg-src="../js/atmosphere.js?v=stability-2"></script>
   <script type="application/x-rpg-script" data-rpg-src="../js/shell.js?v=habitats1"></script>

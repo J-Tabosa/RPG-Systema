@@ -10,7 +10,7 @@ const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new
    {...monster,id:'espectro',name:'Espectro da torre abandonada das ruínas',folder:'ruinas',level:2,variantOf:'m'},
    ...Array.from({length:115},(_,i)=>({...monster,id:'z'+i,name:'Zumbi das ruínas '+(i+1),folder:'ruinas'})),
    {...monster,id:'manual',name:'Criatura do Manual',folder:'manual_monstros_expanded'}
- ]));localStorage.setItem('rpg_monstros_pastas',JSON.stringify([{id:'ruinas',nome:'Criaturas das ruínas'}]));localStorage.setItem('rpg_campanhas_v1',JSON.stringify([{id:'c',nome:'Teste QoL',descricao:'',participantes:['p'],sessoes:[{id:'s1',titulo:'Capítulo 1',subtitulo:'',texto:'<p>Original Sephiro</p>',monstrosVinculados:['m'],cenarios:[]},{id:'s2',titulo:'Capítulo 2',subtitulo:'',texto:'<p>Segunda sessão</p>',monstrosVinculados:[],cenarios:[]}],worldbook:{npcs:[{id:'n',nome:'Sephiro',tipo:'NPC',loja:{ativa:true,itens:[{nome:'Poção',preco:'10 PO',quantidade:'3',descricao:'',cat:'consumivel',weight:1}]}}],quests:[{id:'legacy_done',nome:'Missão antiga',tipo:'Principal',status:'Concluída',notas:'Já concluída'},{id:'new_q',nome:'Missão em teste',tipo:'Principal',status:'Em andamento'}],eventos:[],diario:[],bestiario:['m'],atlasNodes:[{id:'town',nome:'Beliham',tipo:'Cidade',x:0,y:0,encontros:['m'],pontosInteresse:[{id:'tower',nome:'Torre',encontros:['espectro']}]}],base:{nome:'Casa',cols:3,rows:3,salas:[{id:'room',nome:'Depósito',x:0,y:0,npcIds:['n']}],baus:[{id:'chest',nome:'Baú de teste',roomId:'room',itens:[]}]}}}]));});
+ ]));localStorage.setItem('rpg_monstros_pastas',JSON.stringify([{id:'ruinas',nome:'Criaturas das ruínas'}]));localStorage.setItem('rpg_campanhas_v1',JSON.stringify([{id:'c',nome:'Teste QoL',descricao:'',participantes:['p'],sessoes:[{id:'s1',titulo:'Capítulo 1',subtitulo:'',texto:'<p>Original Sephiro</p>',monstrosVinculados:['m'],cenarios:[{id:'scene_qol',nome:'Ensaio de cenário'}]},{id:'s2',titulo:'Capítulo 2',subtitulo:'',texto:'<p>Segunda sessão</p>',monstrosVinculados:[],cenarios:[]}],worldbook:{npcs:[{id:'n',nome:'Sephiro',tipo:'NPC',loja:{ativa:true,itens:[{nome:'Poção',preco:'10 PO',quantidade:'3',descricao:'',cat:'consumivel',weight:1}]}},{id:'n2',nome:'Renata',tipo:'NPC'}],quests:[{id:'legacy_done',nome:'Missão antiga',tipo:'Principal',status:'Concluída',notas:'Já concluída'},{id:'new_q',nome:'Missão em teste',tipo:'Principal',status:'Em andamento'}],eventos:[],diario:[],bestiario:['m'],atlasNodes:[{id:'town',nome:'Beliham',tipo:'Cidade',x:0,y:0,encontros:['m'],pontosInteresse:[{id:'tower',nome:'Torre',encontros:['espectro']}]}],base:{nome:'Casa',cols:3,rows:3,salas:[{id:'room',nome:'Depósito',x:0,y:0,npcIds:['n']}],baus:[{id:'chest',nome:'Baú de teste',roomId:'room',itens:[]}]}}}]));});
  await page.locator('#homeGlobalQuery').fill('Sephiro');await page.locator('#globalSearchResults').getByRole('link',{name:/Sephiro/}).waitFor();
  const globalFilter=page.getByRole('combobox',{name:'Tipo de resultado'});
  assert.equal(await globalFilter.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 20, 20)');
@@ -32,20 +32,18 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
  await page.locator('[data-world-tab="diario"]').click();await page.locator('.qol-diary-entry').getByText('Missão antiga — Concluída',{exact:true}).waitFor();await page.getByText('Data não registrada',{exact:false}).first().waitFor();await page.getByRole('button',{name:/Descanso curto/}).click();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.calendario?.hours===1);await page.getByText('Descanso curto',{exact:true}).waitFor();
  await page.locator('[data-world-tab="quests"]').click();await page.getByRole('button',{name:'Editar Missão em teste',exact:true}).click();const quest=page.locator('dialog[open]').last();await quest.getByLabel('Status',{exact:true}).selectOption('Concluída');await quest.getByRole('button',{name:'Salvar',exact:true}).click();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.diario.some(v=>v.origemId==='new_q'&&v.sessaoId==='s1'));await page.locator('[data-world-tab="diario"]').click();await page.locator('.qol-diary-entry').getByText('Missão em teste — Concluída',{exact:true}).waitFor();assert.equal(await page.locator('.qol-diary-entry').getByText('Missão antiga — Concluída',{exact:true}).count(),1);console.log('Chapter, calendar and quest journal UI passed.');
  await page.locator('[data-world-tab="base"]').click();
- assert.equal(await page.getByRole('button',{name:'Sala retangular',exact:true}).count(),0);
+ await page.getByRole('button',{name:'Sala retangular',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Importar imagem',exact:true}).waitFor();
  await page.getByRole('button',{name:'Oferecer peças'}).click();
  const offers=page.getByRole('dialog',{name:'Oferecer peças da base'});
- await offers.getByRole('checkbox',{name:'Sephiro'}).check();
+ await offers.getByRole('checkbox',{name:'Renata'}).check();
  await offers.getByLabel('Oferecer um baú vazio').fill('Baú novo');
  await offers.getByRole('button',{name:'Salvar ofertas'}).click();
  await offers.waitFor({state:'hidden'});
- await page.getByRole('button',{name:'Abrir navegação'}).click();
- await page.locator('#appDrawer').getByRole('button',{name:'Jogador',exact:true}).click();
- await page.getByRole('link',{name:'Base da Campanha',exact:true}).click();
- await page.getByRole('link',{name:'Teste QoL',exact:true}).click();
+ await page.getByRole('button',{name:'Posicionar NPC Renata',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Posicionar Baú Baú novo',exact:true}).waitFor();
  const map=page.getByRole('group',{name:'Mapa da base',exact:true});
  await map.waitFor();
- assert.equal(await page.getByRole('button',{name:'Oferecer peças',exact:true}).count(),0);
  await page.getByRole('button',{name:'Configurar mapa'}).click();
  const settings=page.getByRole('dialog',{name:'Configurar mapa'});
  await settings.getByLabel('Colunas').fill('9');await settings.getByLabel('Linhas').fill('7');
@@ -72,10 +70,10 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
  await page.getByRole('button',{name:'Selecionar',exact:true}).click();
  await clickPoint(3,1);
  await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.base.segments.some(s=>s.kind==='door'&&s.open));
- const pieces=page.getByRole('combobox',{name:'Adicionar ao mapa'});
  const chest=(await baseRecord()).baus.find(b=>b.nome==='Baú novo');
- for(const [key,x,y,label] of [['npc:n',2.5,2.5,'NPC: Sephiro'],['player:p',3.5,2.5,'Personagem: Herói'],['chest:'+chest.id,4.5,2.5,'Baú: Baú novo']]){
-   await pieces.selectOption(key);await clickPoint(x,y);await map.getByRole('button',{name:label,exact:true}).waitFor();
+ for(const [piece,x,y,label] of [['NPC Renata',2.5,2.5,'NPC: Renata'],['Personagem Herói',3.5,2.5,'Personagem: Herói'],['Baú Baú novo',4.5,2.5,'Baú: Baú novo']]){
+   await page.getByRole('button',{name:'Posicionar '+piece,exact:true}).click();
+   await clickPoint(x,y);await map.getByRole('button',{name:label,exact:true}).waitFor();
    await page.waitForFunction(()=>!document.querySelector('.base-map-editor').hasAttribute('aria-busy'));
  }
  await dragBase(3.5,2.5,3.5,3.5);
@@ -102,8 +100,9 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
  await chestDialog.getByRole('button',{name:'Retirar',exact:true}).click();
  await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_fichas_v1')).find(f=>f.id==='p').equipment[0].qty===2);
  await chestDialog.getByRole('button',{name:'Fechar',exact:true}).click();
- await page.reload();
+ await open('pages/campanha.html?view=base&id=c');
  await page.getByRole('group',{name:'Mapa da base'}).getByRole('button',{name:'Baú: Baú novo',exact:true}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Oferecer peças',exact:true}).count(),0);
  assert.equal((await baseRecord()).baus.find(b=>b.id===chest.id).moedas.ouro,7);
  const mapDownload=page.waitForEvent('download');
  await page.getByRole('button',{name:'Exportar mapa',exact:true}).click();
@@ -113,13 +112,84 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
  assert.ok(portable.markers.some(m=>m.name==='Baú novo'&&m.kind==='chest'));
  assert.equal(portable.itens,undefined);
  await open('pages/tracker-advanced.html');
- await page.waitForFunction(()=>RPGSceneAutosave.ready);
+ await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
  await page.locator('#baseMapFile').setInputFiles({name:'base_mapa.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(portable))});
  await page.getByRole('dialog',{name:'Confirmar ação'}).getByRole('button',{name:'Confirmar',exact:true}).click();
  await page.waitForFunction(async()=>{const s=await AdvancedMap.snapshot();return s.settings.cols===9&&s.image?.blob&&s.dungeon.segments.some(v=>v.kind==='door'&&v.open)&&s.baseMarkers.some(m=>m.name==='Baú novo')&&s.combatants.length===0;});
  await page.locator('#baseMapLandmarks').getByText('Baú novo',{exact:true}).last().waitFor();
  await open('pages/campanha.html?id=c&chapter=s1');
  console.log('Base map construction, chest transactions and Tracker import passed.');
+ const scenario=page.locator('#sceneList tr').filter({hasText:'Ensaio de cenário'});
+ await scenario.getByRole('button',{name:'Editar',exact:true}).click();
+ await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
+ const snapshot=async()=>page.evaluate(async()=>{
+   const s=await AdvancedMap.snapshot(),f=s.combatants[0];
+   return {hp:f?.hpCur,round:s.round,position:f?s.positions.find(v=>v[0]===f.id)?.[1]:null,fog:s.fog};
+ });
+ const dbState=key=>page.evaluate(key=>new Promise((ok,no)=>{
+   const request=indexedDB.open('rpg_scenarios',1);request.onerror=no;
+   request.onsuccess=()=>{const db=request.result,tx=db.transaction('scenes','readonly'),r=tx.objectStore('scenes').get(key);
+     tx.oncomplete=()=>{db.close();ok(r.result?{hp:r.result.combatants?.[0]?.hpCur,round:r.result.round,resume:r.result.resumeAvailable}:null);};
+     tx.onerror=no;
+   };
+ }),key);
+ await page.evaluate(()=>{
+   importFicha('m','monster');const mob=combatants[0];mob.hpMax=20;mob.hpCur=20;round=1;
+   AdvancedMap.positions.set(mob.id,{col:2,row:3});AdvancedMap.setFogCell({col:3,row:3},true);AdvancedMap.drawTokens();
+ });
+ await page.getByRole('button',{name:'Salvar cenário',exact:true}).click();
+ await page.getByText('✓ Cenário salvo',{exact:true}).waitFor();
+ const preset={hp:20,round:1,position:{col:2,row:3},fog:['3,3']};
+ assert.deepEqual(await snapshot(),preset);
+ await page.evaluate(async()=>{combatants[0].hpCur=19;AdvancedMap.drawTokens();await RPGSceneAutosave.flush();});
+ assert.equal(await dbState('scene_qol:prepare-auto'),null);
+ assert.equal((await dbState('scene_qol:template')).hp,20);
+ await open('pages/campanha.html?id=c&chapter=s1');
+ await scenario.getByRole('button',{name:'Jogar',exact:true}).click();
+ await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
+ assert.deepEqual(await snapshot(),preset);
+ await page.evaluate(async()=>{
+   const mob=combatants[0];mob.hpCur=8;round=4;
+   AdvancedMap.positions.set(mob.id,{col:5,row:3});AdvancedMap.setFogCell({col:3,row:3},false);AdvancedMap.drawTokens();await RPGSceneAutosave.flush();
+ });
+ assert.equal((await dbState('scene_qol:template')).hp,20);
+ assert.equal((await dbState('scene_qol:run')).hp,8);
+ await page.reload();await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
+ assert.deepEqual(await snapshot(),{hp:8,round:4,position:{col:5,row:3},fog:[]});
+
+ const tester=await ctx.newPage();
+ await tester.goto(url+'/pages/tracker-advanced.html?scene=scene_qol&mode=run');
+ await tester.waitForFunction(()=>window.RPGSceneAutosave?.ready);
+ async function resetScenario(){
+   await page.getByRole('button',{name:'Resetar',exact:true}).click();
+   await page.getByText('Restaurar o mapa, os combatentes e a rodada da última versão salva deste cenário?',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Sim, Resetar',exact:true}).click();
+   await page.getByText('✓ Cenário restaurado ao último salvamento',{exact:true}).waitFor();
+ }
+ await resetScenario();
+ assert.deepEqual(await snapshot(),preset);
+ assert.equal((await dbState('scene_qol:run')).resume,false);
+ await tester.evaluate(async()=>{combatants[0].hpCur=2;AdvancedMap.drawTokens();await RPGSceneAutosave.flush();});
+ await tester.getByText('Este combate foi reiniciado em outra aba.',{exact:true}).waitFor();
+ assert.equal((await dbState('scene_qol:run')).hp,20);
+ await tester.close();
+
+ await page.evaluate(()=>{combatants[0].hpCur=15;AdvancedMap.drawTokens();});
+ await page.getByRole('button',{name:'Salvar estado no cenário',exact:true}).click();
+ await page.getByRole('dialog',{name:'Confirmar ação'}).getByRole('button',{name:'Confirmar',exact:true}).click();
+ await page.getByText('✓ Cenário salvo',{exact:true}).waitFor();
+ assert.equal((await dbState('scene_qol:template')).hp,15);
+ await page.evaluate(async()=>{combatants[0].hpCur=6;AdvancedMap.drawTokens();await RPGSceneAutosave.flush();});
+ await open('pages/campanha.html?id=c&chapter=s1');
+ await scenario.getByRole('button',{name:'Jogar',exact:true}).click();
+ await page.getByRole('dialog',{name:'Jogar cenário'}).getByRole('button',{name:'Jogar do cenário salvo'}).click();
+ await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
+ assert.deepEqual(await snapshot(),{...preset,hp:15});
+ await resetScenario();
+ assert.equal((await snapshot()).hp,15);
+ await open('pages/campanha.html?id=c&chapter=s1');
+ console.log('Saved scenery, optional combat resume and reset passed.');
+
  await page.locator('[data-world-tab="eventos"]').click();await page.getByRole('columnheader',{name:'Prazo'}).waitFor();await page.getByRole('button',{name:/Novo evento/}).click();const ev=page.locator('dialog[open]').last();await ev.getByLabel('Título',{exact:true}).fill('Rumor');await ev.getByLabel('Gatilho de ativação',{exact:true}).fill('Chegar ao porto');await ev.getByLabel('Status',{exact:true}).selectOption('Concluída');await ev.getByRole('button',{name:'Salvar',exact:true}).click();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.diario.some(v=>v.nome==='Rumor — Concluída'));
  await page.locator('.qol-event-story').waitFor();await page.locator('.qol-event-side').waitFor();
  const storyBox=await page.locator('.qol-event-story').boundingBox(),sideBox=await page.locator('.qol-event-side').boundingBox();
