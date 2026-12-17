@@ -5,7 +5,7 @@ const schema={
  quests:{label:'Quests',icon:'ti-flag',single:'quest',hint:'Organize objetivos, recompensas e o progresso das missões.',fields:[['nome','Título'],['status','Status',['Disponível','Em andamento','Concluída','Fracassada']],['tipo','Tipo',['Principal','Secundária','Pessoal']],['objetivo','Objetivo','area'],['recompensa','Recompensa'],['notas','Anotações','area']]},
  eventos:{label:'Eventos',icon:'ti-calendar-event',single:'evento',hint:'Rumores e acontecimentos opcionais.'},
  atlas:{label:'Atlas Mundial',icon:'ti-map',single:'local',hint:'Construa seu mundo conectando cidades, regiões e áreas por direção.',fields:[['nome','Nome do local'],['tipo','Tipo',['Cidade','Região','Vila','Masmorra','Ponto de interesse','Outro']],['regiao','Região / território'],['notas','Descrição','area']]},
- diario:{label:'Diário da Campanha',icon:'ti-book',single:'registro',hint:'Registre os acontecimentos da campanha em ordem cronológica.',fields:[['nome','Título'],['data','Data no universo / sessão'],['notas','Acontecimentos','area']]},
+ diario:{label:'Diário da Campanha',icon:'ti-book',single:'registro',hint:'Registre os acontecimentos da campanha em ordem cronológica.',fields:[['nome','Título'],['data','Data no universo'],['sessao','Sessão / capítulo'],['horario','Horário (HH:MM)'],['notas','Acontecimentos','area']]},
  npcs:{label:'NPCs e Grupos',icon:'ti-users',single:'registro',hint:'Organize personagens, organizações, facções e suas relações.',fields:[['nome','Nome'],['tipo','Tipo',['NPC','Grupo','Facção','Organização']],['relacao','Relação',['Aliado','Neutro','Hostil','Desconhecido']],['local','Localização'],['grupo','Afiliação / grupo'],['notas','Descrição e relações','area']]},
  base:{label:'Base',icon:'ti-home-2',single:'base',hint:'Base de operações'},
  bestiario:{label:'Bestiário',icon:'ti-skull',single:'criatura',hint:'Catálogo de criaturas desta campanha, incluindo ameaças vinculadas aos capítulos.'}
@@ -39,7 +39,7 @@ function monsterFolders(fichas,folders,query=''){
 }
 function atlasKey(id){return 'campaign-atlas:'+id;}
 if(typeof module!=='undefined'&&module.exports){module.exports={normalize,collectBestiary,atlasKey,monsterFolders};return;}
-let bestiarySort='name',bestiaryLocation='';
+let bestiarySort='name',bestiaryLocation='';const journalSync=new Set();
 let portraitObserver=null,disposeAtlas=null,peopleView=null,disposeQuests=null;
 let current=null,active='sessoes',host=null,workspace=null,content=null,nav=null,version=0,query='',filter='Todos';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -90,7 +90,7 @@ function render(){
    content.append(t);return;
  }
  if(active==='base'){root.CampaignBase.mount(content,current,render);return;}
- if(active==='diario')root.CampaignCalendar.mount(content,current,render);
+ if(active==='diario'){root.CampaignCalendar.mount(content,current,render);const c=current;if(!c.worldbook?.diarioReconciliado&&!journalSync.has(c.id)){journalSync.add(c.id);void root.CampaignQoL.update(c,v=>{v.worldbook={...root.CampaignQoL.reconcileJournal(v.worldbook||{}),diarioReconciliado:true};}).then(()=>{if(current===c&&active==='diario')render();}).catch(e=>toast(e.message)).finally(()=>journalSync.delete(c.id));}}
  const key=active,cfg=schema[key],head=el('div','worldbook-head'),titles=el('div');
  titles.append(el('h3','',cfg.label),el('p','worldbook-muted',cfg.hint));head.append(titles);
  head.append(button(key==='bestiario'?'Vincular criatura':'+ Novo '+cfg.single,()=>key==='bestiario'?pickMonster():editRecord(key),key==='bestiario'?'ti-plus':null,'btn primary'));
@@ -124,7 +124,7 @@ function renderList(key,list){
      const sessions=el('p','worldbook-muted creature-line',linked.length?'Sessões: '+linked.map(s=>s.titulo||'Sessão').join(', '):'Vínculo manual');sessions.title=sessions.textContent;info.append(sessions);const places=root.CampaignQoL.locations(current,f.id);if(places.length)info.append(el('p','worldbook-muted creature-line','Habitat: '+places.map(v=>v.name).join(', ')));if(f.variantOf)info.append(el('span','worldbook-tag','Variante'));
      const actions=el('div','worldbook-actions creature-actions');
      actions.append(button('Ver ficha',()=>confirmarNavegacao(name,'monstros.html?'+new URLSearchParams({id:f.id})),'ti-external-link'));
-     actions.append(button('Variante',()=>root.CampaignBestiaryQoL.variant(current,f,render),'ti-copy'));
+     actions.append(button('Variante',()=>root.CampaignBestiaryQoL.variant(current,f,render),'ti-copy'),button('Habitat',()=>root.CampaignBestiaryQoL.habitat(current,f,render),'ti-map-pin'));
      if(manual.has(f.id)){const unlink=button('×',()=>{if(confirm('Remover vínculo manual? Ameaças das sessões serão preservadas.')&&change(key,records(key).filter(id=>id!==f.id)))render();});unlink.title='Desvincular';unlink.setAttribute('aria-label','Desvincular '+name);actions.append(unlink);}
      info.append(actions);
      const thumb=el('div','creature-thumb');thumb.append(el('i','ti ti-skull'));thumb.setAttribute('aria-label','Sem imagem');
@@ -134,6 +134,8 @@ function renderList(key,list){
      if(portraitObserver){jobs.set(thumb,load);portraitObserver.observe(thumb);}else load();
 
    }
+ }else if(key==='diario'){
+   renderDiary(list,records(key).filter(r=>matches(Object.values(r))));
  }else{
    const cfg=schema[key],items=records(key).filter(r=>matches(Object.values(r))&&(filter==='Todos'||(key==='quests'?r.status:r.tipo)===filter));
    for(const r of (key==='diario'?[...items].reverse():items)){
@@ -147,6 +149,16 @@ function renderList(key,list){
  }
  if(!list.children.length)list.append(el('p','worldbook-empty',query?'Nenhum resultado encontrado.':'Nenhum registro nesta seção.'));
 }
+function renderDiary(list,items){
+ const Q=root.CampaignQoL,groups=new Map(),time=r=>r.horario||(Number.isInteger(r.horaMundo)?String(r.horaMundo%24).padStart(2,'0')+':00':String(r.data||'').match(/ · (\d{2}:\d{2})$/)?.[1]||'—');
+ for(const r of items){const date=String(r.data||'Data não registrada').replace(/ · \d{2}:\d{2}$/,'');if(!groups.has(date))groups.set(date,[]);groups.get(date).push(r);}
+ const wrapper=el('div','qol-diary');const dayKey=rows=>{const hs=rows.map(r=>r.horaMundo).filter(Number.isInteger);return hs.length?Math.floor(Math.min(...hs)/24):null;};
+ const days=[...groups.entries()].sort((a,b)=>{const x=dayKey(a[1]),y=dayKey(b[1]);if(x!==null&&y!==null)return y-x;if(x!==null)return -1;if(y!==null)return 1;const parse=s=>{const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?Number(m[3])*10000+Number(m[2])*100+Number(m[1]):0;};return parse(b[0])-parse(a[0]);});
+ for(const [date,rows] of days){const day=el('section','qol-diary-day'),label=el('header','qol-diary-date',date),body=el('div','qol-diary-entries');label.append(el('div','worldbook-muted',rows.length+' registro(s)'));day.append(label,body);
+ for(const r of [...rows].sort((a,b)=>time(a).localeCompare(time(b)))){const item=el('article','qol-diary-entry');item.dataset.recordId=r.id;const main=el('div'),actions=el('div','qol-actions');main.append(el('h4','',r.nome));if(r.sessao||r.sessaoId)main.append(el('small','qol-diary-session','Sessão: '+(array(current.sessoes).find(s=>s.id===r.sessaoId)?.titulo||r.sessao||'Não informada')));if(r.tipo)main.append(el('span','worldbook-tag',r.tipo));if(r.recuperado)main.append(el('small','qol-diary-session','Registro recuperado de uma missão/evento anterior.'));if(r.notas)main.append(el('p','',r.notas));actions.append(button('Editar',()=>editRecord('diario',r),'ti-pencil'),button('Excluir',async()=>{if(await RPGDialog.confirm('Excluir este registro do diário?')&&change('diario',records('diario').filter(x=>x.id!==r.id))){try{await RPGStorage.flush();render();}catch(e){toast(e.message);}}},'ti-trash','btn sm danger'));item.append(el('time','qol-diary-time',time(r)),main,actions);body.append(item);}
+ wrapper.append(day);}
+ if(days.length)list.append(wrapper);
+}
 function dialog(title){
  const d=el('dialog','worldbook-dialog');d.append(el('h3','',title));document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});return d;
 }
@@ -157,12 +169,12 @@ function editRecord(key,r=null,pin=null){
    if(Array.isArray(kind))for(const v of kind){const o=el('option','',v);o.value=v;input.append(o);}
    else input.maxLength=kind==='area'?20000:240;
    if(field==='nome')input.required=true;
-   if(r?.[field]!==undefined)input.value=r[field];inputs[field]=input;l.append(input);form.append(l);
+   if(r?.[field]!==undefined)input.value=r[field];if(key==='diario'){const cal=root.CampaignQoL.calendar(current.worldbook?.calendario),stamp=root.CampaignQoL.stamp(cal);if(field==='data')input.value=r?String(r.data||'').replace(/ · \\d{2}:\\d{2}$/,''):stamp.split(' · ')[0];if(field==='sessao')input.value=r?.sessao||(!r?root.CampaignQoL.sessionContext(current).sessao||'':'');if(field==='horario'){input.type='time';input.value=r?.horario||(Number.isInteger(r?.horaMundo)?String(r.horaMundo%24).padStart(2,'0')+':00':!r?stamp.split(' · ')[1]:'');}}inputs[field]=input;l.append(input);form.append(l);
  }
  const actions=el('div','worldbook-actions');actions.append(button('Cancelar',()=>d.close()));
  const save=el('button','btn primary','Salvar');save.type='submit';actions.append(save);form.append(actions);
  const campaign=current;
- form.addEventListener('submit',async e=>{e.preventDefault();if(campaign!==current)return d.close();const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));if(!values.nome)return;const updated={...r,id:r?.id||uid(),...values,...(pin||{})};const items=records(key);if(change(key,r?items.map(x=>x.id===r.id?updated:x):[...items,updated])){try{await RPGStorage.flush();}catch(err){toast(err.message);return;}d.close();render();}});
+ form.addEventListener('submit',async e=>{e.preventDefault();if(campaign!==current)return d.close();const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));if(!values.nome)return;const updated={...r,id:r?.id||uid(),...values,...(pin||{})};if(key==='diario'){if(!r){const context=root.CampaignQoL.sessionContext(current);if(values.sessao===context.sessao)updated.sessaoId=context.sessaoId||'';}else if(values.sessao!==r.sessao)updated.sessaoId='';if(r&&values.data!==String(r.data||'').split(' · ')[0]||!r)updated.horaMundo=null;if(r?.recuperado&&values.data&&values.data!=='Data não registrada')updated.recuperado=false;}const items=records(key);if(change(key,r?items.map(x=>x.id===r.id?updated:x):[...items,updated])){try{await RPGStorage.flush();}catch(err){toast(err.message);return;}d.close();render();}});
  d.append(form);d.showModal();
 }
 function pickMonster(){
