@@ -40,20 +40,166 @@ function monsterField(form,ids){
  search.oninput=draw;draw();return ()=>[...selected];
 }
 function mountEvents(host,c,persist){
- let disposed=false,searchText='';const expanded=new Set(),states=['Disponível','Em andamento','Concluída','Fracassada','Não ocorreu'];
+ const expanded=new Set(),states=['Disponível','Em andamento','Concluída','Fracassada','Não ocorreu'];
+ const Q=root.CampaignQoL,calendar=root.CampaignCalendar;
+ let disposed=false,editing=null,saving=false;
+ const alive=()=>!disposed&&host.isConnected&&getCampanhaAtiva()===c;
  const records=()=>arr(c.worldbook?.eventos).filter(e=>e&&typeof e.id==='string'&&typeof e.nome==='string');
- const save=next=>!disposed&&host.isConnected&&getCampanhaAtiva()===c&&persist({...c.worldbook,eventos:next});
- const head=el('div','worldbook-head'),titles=el('div');titles.append(el('h3','','Eventos'),el('p','worldbook-muted','Rumores e acontecimentos opcionais: só ocorrem se forem acionados na mesa.'));head.append(titles,btn('+ Novo evento',()=>edit(),'btn primary','ti-plus'));const search=el('input');search.type='search';search.placeholder='Pesquisar eventos…';const controls=el('div','worldbook-controls');controls.append(search);const body=el('div','qol-table-wrap');host.append(head,controls,body);
- search.oninput=()=>{searchText=search.value.toLocaleLowerCase('pt-BR');draw();};
- function draw(){body.replaceChildren();const table=el('table','qol-table'),thead=el('thead'),hr=el('tr');for(const v of ['Evento','Status','Prazo','Ameaças','Ações'])hr.append(el('th','',v));thead.append(hr);const tbody=el('tbody');table.append(thead,tbody);for(const e of records().filter(e=>[e.nome,e.objetivo,e.notas,e.recompensa,e.gatilho].some(v=>String(v||'').toLocaleLowerCase('pt-BR').includes(searchText)))){
- const row=el('tr');row.dataset.recordId=e.id;const name=el('td'),toggle=btn(e.nome,()=>{expanded.has(e.id)?expanded.delete(e.id):expanded.add(e.id);draw();},'btn sm',expanded.has(e.id)?'ti-chevron-down':'ti-chevron-right');toggle.setAttribute('aria-expanded',String(expanded.has(e.id)));name.append(toggle);const actions=el('td','qol-actions');actions.append(btn('Editar',()=>edit(e),'btn sm','ti-pencil'),btn('Excluir',async()=>{if(root.CampaignQoL.taskReferenced?.(c.worldbook,'eventos',e.id)){alert('Evento vinculado a uma dependência.');return;}if(await RPGDialog.confirm('Excluir '+e.nome+'?')&&save(records().filter(v=>v.id!==e.id))){try{await RPGStorage.flush();draw();}catch(err){toast(err.message);}}},'btn sm danger','ti-trash'));let state=e.status||'Disponível';try{if(root.CampaignQoL.dependencies(c.worldbook,e,'eventos').length&&state==='Disponível')state='Bloqueado';}catch(_){}row.append(name,el('td','',state),el('td','',Number.isInteger(e.prazoHora)?root.CampaignQoL.stamp(c.worldbook.calendario,e.prazoHora):'—'),el('td','',String(arr(e.monstrosVinculados).length)),actions);tbody.append(row);
- if(expanded.has(e.id)){const tr=el('tr'),td=el('td');td.colSpan=5;const grid=el('div','qol-event-layout'),story=el('section','qol-box qol-event-story'),side=el('aside','qol-event-side');story.append(el('h4','','Acontecimentos e testes'),el('p','worldbook-detail qol-event-text',e.notas||'—'));for(const [key,label] of [['objetivo','Objetivo'],['recompensa','Recompensas']]){const section=el('section','qol-box');section.append(el('h4','',label),el('p','worldbook-detail',e[key]||'—'));side.append(section);}root.CampaignCalendar.details(side,c.worldbook,e,'eventos');const threats=el('section','qol-box qol-event-threats');monsterLinks(threats,e.monstrosVinculados);side.append(threats);grid.append(story,side);td.append(grid);tr.append(td);tbody.append(tr);}}
- if(!tbody.children.length){const tr=el('tr'),td=el('td','','Nenhum evento encontrado.');td.colSpan=5;tr.append(td);tbody.append(tr);}body.append(table);}
+ const head=el('div','worldbook-head'),titles=el('div'),create=btn('Novo evento',()=>begin(null),'btn primary','ti-plus');
+ titles.append(el('h3','','Eventos'),el('p','worldbook-muted','Rumores e acontecimentos opcionais que podem ser acionados na mesa.'));
+ head.append(titles,create);
+ const search=el('input'),controls=el('div','worldbook-controls'),body=el('div','qol-table-wrap event-table-wrap');
+ search.type='search';search.placeholder='Pesquisar eventos…';search.setAttribute('aria-label','Pesquisar eventos');
+ controls.append(search);host.append(head,controls,body);
+ search.oninput=draw;
+ const matches=e=>[e.nome,e.objetivo,e.notas,e.recompensa,e.gatilho].some(v=>
+   String(v||'').toLocaleLowerCase('pt-BR').includes(search.value.trim().toLocaleLowerCase('pt-BR')));
+ const stamp=hour=>Number.isInteger(hour)?Q.stamp(c.worldbook.calendario,hour):'—';
 
- function edit(e=null){const d=modal(e?'Editar evento':'Novo evento'),form=el('form','worldbook-form'),name=field(form,'Título','text',e?.nome||'');name.required=true;const state=field(form,'Status','select',e?.status||'Disponível',states.map(v=>[v,v])),objective=field(form,'Gatilho / objetivo','area',e?.objetivo||''),notes=field(form,'Acontecimentos e testes','area',e?.notas||''),reward=field(form,'Recompensas','area',e?.recompensa||''),links=monsterField(form,e?.monstrosVinculados),extra=root.CampaignCalendar.fields(form,c.worldbook,e,'eventos');const bar=el('div','worldbook-actions'),submit=el('button','btn primary','Salvar');submit.type='submit';bar.append(btn('Cancelar',()=>d.close()),submit);form.append(bar);form.onsubmit=async ev=>{ev.preventDefault();if(!name.value.trim())return;try{const v={...e,id:e?.id||uid(),nome:name.value.trim(),status:state.value,objetivo:objective.value.trim(),notas:notes.value.trim(),recompensa:reward.value.trim(),monstrosVinculados:links(),...extra()};await root.CampaignQoL.update(c,fresh=>{const old=arr(fresh.worldbook?.eventos).find(x=>x.id===v.id);fresh.worldbook=root.CampaignQoL.transition(fresh.worldbook,'eventos',v,old,root.CampaignQoL.sessionContext(fresh));});expanded.add(v.id);d.close();draw();}catch(err){toast(err.message);}};d.append(form);d.showModal();}
+ function begin(original){
+   if(editing||!alive())return;
+   const entry=original||{id:uid(),nome:'',status:'Disponível'};
+   editing={entry,original,snapshot:JSON.stringify(original)};
+   draw();
+   editing.title.focus({preventScroll:true});
+   editing.title.scrollIntoView({block:'nearest'});
+ }
+
+ function finish(saved){
+   const {entry,original}=editing;
+   editing=null;saving=false;
+   if(saved){
+     expanded.add(entry.id);
+     if(!matches(saved))search.value='';
+   }
+   draw();
+   const row=Array.from(body.querySelectorAll('[data-record-id]')).find(r=>r.dataset.recordId===entry.id);
+   const target=row?.querySelector('button')||create;
+   target.focus({preventScroll:true});
+   if(saved||original)target.scrollIntoView({block:'nearest'});
+ }
+
+ async function submit(){
+   if(!editing||saving||!alive())return;
+   const draft=editing;
+   const {entry,title,status,objective,notes,reward,links,readCalendar}=draft;
+   title.setCustomValidity(title.value.trim()?'':'Informe o título do evento.');
+   if(!title.reportValidity()||!draft.grid.reportValidity())return;
+   try{
+     const next={...entry,nome:title.value.trim(),status:status.value,objetivo:objective.value,
+       notas:notes.value,recompensa:reward.value,monstrosVinculados:links(),...readCalendar()};
+     saving=true;draft.row.inert=true;draft.grid.inert=true;
+     await Q.update(c,fresh=>{
+       const old=arr(fresh.worldbook?.eventos).find(v=>v.id===entry.id);
+       if(JSON.stringify(old||null)!==draft.snapshot)
+         throw Error('O evento foi alterado em outra aba. Confira a versão atual antes de salvar.');
+       fresh.worldbook=Q.transition(fresh.worldbook,'eventos',next,old,Q.sessionContext(fresh));
+     });
+     if(alive())finish(next);
+   }catch(err){
+     saving=false;draft.row.inert=false;draft.grid.inert=false;
+     draft.error.textContent=err.message;draft.error.scrollIntoView({block:'nearest'});
+   }
+ }
+
+ function editorActions(){
+   const bar=el('div','qol-actions');
+   bar.append(btn('Salvar',submit,'btn sm primary','ti-check'),btn('Cancelar',()=>{if(!saving)finish(null);},'btn sm'));
+   return bar;
+ }
+
+ function cell(text,label){
+   const td=el('td','',text);
+   if(label)td.dataset.label=label;
+   return td;
+ }
+
+ function detailsRow(grid){
+   const tr=el('tr','event-details'),td=cell();td.colSpan=5;td.append(grid);tr.append(td);return tr;
+ }
+
+ function buildEditor(draft){
+   const e=draft.entry,row=el('tr','event-row event-editing'),count=cell('','Ameaças'),due=cell(stamp(e.prazoHora),'Prazo');
+   row.dataset.recordId=e.id;
+   const name=cell(),state=cell(),actions=cell();
+   const title=field(name,'Título','text',e.nome),status=field(state,'Status','select',e.status||'Disponível',states.map(v=>[v,v]));
+   title.required=true;title.oninput=()=>title.setCustomValidity('');
+   actions.append(editorActions());row.append(name,state,due,count,actions);
+   const grid=el('form','qol-event-layout event-editor'),story=el('section','qol-box qol-event-story'),side=el('aside','qol-event-side');
+   grid.onsubmit=ev=>ev.preventDefault();
+   function area(parent,label,value){
+     const wrap=el('section','qol-box');parent.append(wrap);
+     return field(wrap,label,'area',value||'');
+   }
+   const notes=field(story,'Acontecimentos e testes','area',e.notas||'');
+   const objective=area(side,'Objetivo',e.objetivo),reward=area(side,'Recompensas',e.recompensa);
+   const readCalendar=calendar.fields(side,c.worldbook,e,'eventos');
+   side.addEventListener('input',()=>{
+     try{due.textContent=stamp(readCalendar().prazoHora);}catch(_){due.textContent='Prazo inválido';}
+   });
+   const links=Q.monsterField(side,e.monstrosVinculados,'Fichas de monstros',{
+     compact:true,onCount:n=>{count.textContent=String(n);}
+   });
+   const footer=el('div','event-editor-footer'),error=el('span','event-error');error.setAttribute('role','alert');
+   footer.append(error,editorActions());grid.append(story,side,footer);
+   Object.assign(draft,{row,grid,title,status,notes,objective,reward,links,readCalendar,error,detail:detailsRow(grid)});
+ }
+
+ function readDetails(e){
+   const grid=el('div','qol-event-layout'),story=el('section','qol-box qol-event-story'),side=el('aside','qol-event-side');
+   story.append(el('h4','','Acontecimentos e testes'),el('p','worldbook-detail qol-event-text',e.notas||'—'));
+   for(const [key,label] of [['objetivo','Objetivo'],['recompensa','Recompensas']]){
+     const section=el('section','qol-box');
+     section.append(el('h4','',label),el('p','worldbook-detail',e[key]||'—'));side.append(section);
+   }
+   calendar.details(side,c.worldbook,e,'eventos');
+   const threats=el('section','qol-box qol-event-threats');
+   monsterLinks(threats,e.monstrosVinculados);side.append(threats);grid.append(story,side);
+   return detailsRow(grid);
+ }
+
+ async function erase(e){
+   if(editing||!alive())return;
+   if(Q.taskReferenced?.(c.worldbook,'eventos',e.id)){alert('Evento vinculado a uma dependência.');return;}
+   if(!await RPGDialog.confirm('Excluir '+e.nome+'?')||!alive()||editing)return;
+   if(persist({...c.worldbook,eventos:records().filter(v=>v.id!==e.id)})){
+     try{await RPGStorage.flush();expanded.delete(e.id);draw();}catch(err){toast(err.message);}
+   }
+ }
+
+ function draw(){
+   create.disabled=!!editing;
+   const table=el('table','qol-table event-table'),thead=el('thead'),hr=el('tr'),tbody=el('tbody');
+   for(const v of ['Evento','Status','Prazo','Ameaças','Ações'])hr.append(el('th','',v));
+   thead.append(hr);table.append(thead,tbody);
+   const items=records();
+   if(editing&&!editing.original)items.unshift(editing.entry);
+   for(const e of items){
+     if(editing?.entry.id===e.id){
+       if(!editing.row)buildEditor(editing);
+       tbody.append(editing.row,editing.detail);continue;
+     }
+     if(!matches(e))continue;
+     const row=el('tr','event-row'),name=cell(),actions=cell(),bar=el('div','qol-actions');
+     row.dataset.recordId=e.id;
+     const open=expanded.has(e.id);
+     const toggle=btn(e.nome,()=>{open?expanded.delete(e.id):expanded.add(e.id);draw();},'btn sm',open?'ti-chevron-down':'ti-chevron-right');
+     toggle.setAttribute('aria-expanded',String(open));name.append(toggle);
+     const edit=btn('Editar',()=>begin(e),'btn sm','ti-pencil'),del=btn('Excluir',()=>erase(e),'btn sm danger','ti-trash');
+     edit.disabled=del.disabled=!!editing;
+     bar.append(edit,del);actions.append(bar);
+     let state=e.status||'Disponível';
+     try{if(state==='Disponível'&&Q.dependencies(c.worldbook,e,'eventos').length)state='Bloqueado';}catch(_){}
+     row.append(name,cell(state,'Status'),cell(stamp(e.prazoHora),'Prazo'),cell(String(arr(e.monstrosVinculados).length),'Ameaças'),actions);
+     tbody.append(row);if(open)tbody.append(readDetails(e));
+   }
+   if(!tbody.children.length){
+     const tr=el('tr'),td=cell('Nenhum evento encontrado.');td.colSpan=5;tr.append(td);tbody.append(tr);
+   }
+   body.replaceChildren(table);
+ }
  draw();return ()=>{disposed=true;};
 }
-
 function mount(host,c,persist){
  let list=normalize(c),disposed=false,query='',status='Todos';const collapsed=new Set();
  const alive=()=>!disposed&&host.isConnected&&getCampanhaAtiva()===c;

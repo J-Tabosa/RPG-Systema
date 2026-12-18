@@ -54,7 +54,7 @@ function modal(title){const d=el('dialog',undefined,'worldbook-dialog');d.setAtt
 function field(host,label,kind='text',value='',options=[]){const l=el('label',label),f=el(kind==='select'?'select':kind==='textarea'?'textarea':'input');if(kind==='select')for(const [v,t] of options){const o=el('option',t);o.value=v;f.append(o);}else if(kind!=='textarea')f.type=kind;f.setAttribute('aria-label',label);f.value=value??'';l.append(f);host.append(l);return f;}
 function download(value,name){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 async function update(c,fn){await RPGStorage.flush();await RPGStorage.mutate(['rpg_campanhas_v1','rpg_fichas_v1'],m=>{const cs=JSON.parse(m.get('rpg_campanhas_v1')||'[]'),fs=JSON.parse(m.get('rpg_fichas_v1')||'[]'),v=cs.find(x=>x.id===c.id);if(!v)fail('Campanha indisponível.');const result=fn(v,fs)||{};return [['rpg_campanhas_v1',JSON.stringify(cs)],...(result.sheets?[['rpg_fichas_v1',JSON.stringify(result.sheets)]]:[])];});const fresh=JSON.parse(RPGStorage.getItem('rpg_campanhas_v1')||'[]');Object.assign(c,fresh.find(v=>v.id===c.id));campanhas=fresh.map(v=>v.id===c.id?c:v);campanhasBase=JSON.stringify(campanhas);return c;}
-function monsterField(host,ids,label='Encontros comuns'){
+function monsterField(host,ids,label='Encontros comuns',{compact=false,onCount}={}){
  const selected=new Set(arr(ids)),wrap=el('section',undefined,'qol-encounter-editor');
  const summary=el('h4'),list=el('div',undefined,'qol-encounter-list');
  const all=getFichasGerais().filter(f=>f?.type==='monster').sort((a,b)=>
@@ -82,22 +82,45 @@ function monsterField(host,ids,label='Encontros comuns'){
    }
    return b;
  },'Buscar criatura para adicionar');
- wrap.append(summary,list,picker.search,picker.status,picker.list);
+ if(compact){
+   const heading=el('div',undefined,'event-threat-heading'),panel=el('div',undefined,'event-picker');
+   const toggle=button('+',()=>{
+     panel.hidden=!panel.hidden;
+     toggle.setAttribute('aria-expanded',String(!panel.hidden));
+     toggle.textContent=panel.hidden?'+':'−';
+     toggle.title=panel.hidden?'Vincular ficha de monstro':'Fechar seleção de monstros';
+     toggle.setAttribute('aria-label',toggle.title);
+     if(!panel.hidden)picker.search.focus();
+   });
+   toggle.title='Vincular ficha de monstro';
+   toggle.setAttribute('aria-label',toggle.title);
+   toggle.setAttribute('aria-expanded','false');
+   panel.hidden=true;
+   panel.append(picker.search,picker.status,picker.list);
+   heading.append(summary,toggle);
+   wrap.append(heading,list,panel);
+ }else wrap.append(summary,list,picker.search,picker.status,picker.list);
  host.append(wrap);
  function drawSelected(){
+   onCount?.(selected.size);
    summary.textContent=label+' ('+selected.size+')';
    list.replaceChildren();
    for(const id of selected){
      const f=by.get(id),row=el('div',undefined,'qol-encounter-row'),info=el('div');
      info.append(el('strong',f?.name||f?.nome||id),el('small','ND '+(f?.level??'—')));
-     row.append(info,button('Remover',()=>{
+     const remove=button(compact?'':'Remover',()=>{
        selected.delete(id);
        drawSelected();
        picker.refresh();
-     },'ti-x'));
+     },'ti-x');
+     if(compact){
+       remove.title='Desvincular '+(f?.name||f?.nome||id);
+       remove.setAttribute('aria-label',remove.title);
+     }
+     row.append(info,remove);
      list.append(row);
    }
-   if(!selected.size)list.append(el('p','Nenhum encontro vinculado.','worldbook-muted'));
+   if(!selected.size)list.append(el('p',compact?'Nenhuma ficha vinculada.':'Nenhum encontro vinculado.','worldbook-muted'));
  }
  drawSelected();
  return ()=>[...selected];
