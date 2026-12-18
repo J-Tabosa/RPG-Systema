@@ -222,6 +222,65 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
  await page.locator('.qol-event-story').waitFor();await page.locator('.qol-event-side').waitFor();
  const storyBox=await page.locator('.qol-event-story').boundingBox(),sideBox=await page.locator('.qol-event-side').boundingBox();
  assert.ok(Math.abs(storyBox.height-sideBox.height)<=1);
+ // References in read mode persist immediately. Editor links remain part of the draft.
+ {
+   const pick=async(type,name)=>{
+     await page.locator('.session-link-menu').getByRole('button',{name:/^Vincular/}).click();
+     const dialog=page.locator('.session-link-dialog[open]');
+     await dialog.getByLabel('Tipo de referência').selectOption(type);
+     await dialog.getByRole('searchbox').fill(name);
+     await dialog.locator('.worldbook-picker-row').filter({hasText:name}).getByRole('button',{name:'Vincular'}).click();
+   };
+   const right=async node=>{
+     await node.selectText();
+     await node.click({button:'right',position:{x:12,y:12}});
+   };
+   const objective=ev.getByText('Explorar as docas',{exact:true}).first();
+   await right(objective);
+   await pick('npc','Sephiro');
+   const npc=ev.locator('[data-rpg-ref="npc:n"]');
+   await npc.click();
+   const profile=page.locator('.npc-profile-dialog[open]');
+   await profile.getByRole('heading',{name:'Sephiro'}).waitFor();
+   await profile.getByRole('button',{name:'Fechar',exact:true}).click();
+   await ev.getByRole('button',{name:'Editar',exact:true}).click();
+   const objectiveInput=ev.getByLabel('Objetivo',{exact:true});
+   await objectiveInput.press('Control+Home');
+   await page.keyboard.insertText('Primeiro: ');
+   await ev.locator('.event-editing').getByRole('button',{name:'Salvar',exact:true}).click();
+   await ev.locator('p [data-rpg-ref="npc:n"]').waitFor();
+   assert.equal(await npc.innerText(),'Explorar as docas');
+   await page.locator('[data-world-tab="quests"]').click();
+   await page.getByRole('button',{name:'Editar Missão em teste'}).click();
+   const form=page.locator('.quest-dialog[open]');
+   const notes=form.getByLabel('Anotações',{exact:true});
+   await notes.fill('O guardião');
+   await right(notes);
+   await pick('monster','Lobo');
+   await form.locator('[data-rpg-ref="sheet:m"]').waitFor();
+   await form.getByRole('button',{name:'Salvar',exact:true}).click();
+   await page.locator('.quest-title').filter({hasText:'Missão em teste'}).click();
+   const monster=form.locator('[data-rpg-ref="sheet:m"]');
+   assert.equal(await monster.innerText(),'O guardião');
+   const [sheet]=await Promise.all([page.waitForEvent('popup'),monster.click()]);
+   assert.ok(sheet.url().endsWith('/monstros.html?id=m'));
+   await sheet.close();
+   await form.getByRole('button',{name:'Fechar',exact:true}).click();
+   await page.locator('[data-world-tab="diario"]').click();
+   const entry=page.locator('.qol-diary-entry').filter({hasText:'Missão antiga — Concluída'});
+   await right(entry.locator('p'));
+   await pick('sheet','Herói');
+   await entry.locator('[data-rpg-ref="sheet:p"]').waitFor();
+   await open('pages/campanha.html?id=c&chapter=s1');
+   await page.locator('[data-world-tab="diario"]').click();
+   const hero=entry.locator('[data-rpg-ref="sheet:p"]');
+   await hero.click({button:'right'});
+   await page.locator('.session-link-menu').getByText('Remover vínculo').click();
+   await page.waitForFunction(()=>!JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.diario.some(v=>v.vinculosTexto?.some(x=>x.ref==='sheet:p')));
+   await entry.getByText('Já concluída',{exact:true}).waitFor();
+   assert.equal(await hero.count(),0);
+   console.log('Event, quest and journal text references passed.');
+ }
  await page.locator('[data-world-tab="atlas"]').click();
  await page.getByRole('button',{name:'Encontros de Beliham (2)',exact:true}).click();
  let encounters=page.locator('dialog[open]');

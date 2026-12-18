@@ -4,8 +4,13 @@
 const arr=v=>Array.isArray(v)?v:[];
 const C='rpg_campanhas_v1',F='rpg_fichas_v1';
 function narrativeHas(text,kind,id){const pattern=/data-rpg-ref\s*=\s*["'](npc|sheet):([A-Za-z0-9_-]{1,160})["']/gi;return [...String(text||'').matchAll(pattern)].some(m=>m[1]===kind&&m[2]===id);}
+function linkedRecords(world,ref){
+ return ['quests','eventos','diario'].flatMap(key=>arr(world?.[key])
+   .filter(row=>arr(row?.vinculosTexto).some(x=>x?.ref===ref)).map(row=>row.nome));
+}
 function sheetReferences(campaigns,id,scenes=[]){
  const refs=[];for(const c of arr(campaigns)){const prefix=(c.nome||c.id)+': ',w=c.worldbook||{};
+ for(const name of linkedRecords(w,'sheet:'+id))refs.push(prefix+name);
  if(arr(c.participantes).includes(id))refs.push(prefix+'Participantes');
  if(arr(w.base?.tokens).some(t=>t?.kind==='player'&&t.refId===id))refs.push(prefix+'Base');
  if(arr(w.bestiario).includes(id))refs.push(prefix+'Bestiário');
@@ -17,7 +22,7 @@ function sheetReferences(campaigns,id,scenes=[]){
  for(const [key,s] of scenes)if(arr(s?.combatants).some(v=>v.fichaId===id))refs.push('Cenário/combate salvo: '+key);
  return [...new Set(refs)];
 }
-function npcReferences(c,id){const refs=[],match=typeof root.npcMentionIndex==='function'?root.npcMentionIndex(arr(c.worldbook?.npcs)):null;for(const s of arr(c.sessoes)){let mentioned=false;if(match&&typeof DOMParser==='function'){const doc=new DOMParser().parseFromString(String(s.texto||''),'text/html');mentioned=match(doc.body.textContent).some(v=>v.id===id);}if(narrativeHas(s.texto,'npc',id)||arr(s.historico).some(v=>narrativeHas(v.texto,'npc',id))||mentioned)refs.push(s.titulo||s.id);}for(const n of arr(c.worldbook?.npcs))if(n.id!==id&&(n.groupId===id||n.leaderType==='npc'&&n.leaderId===id||arr(n.relacoes).some(r=>r.npcId===id)))refs.push(n.nome);for(const key of ['quests','eventos'])for(const v of arr(c.worldbook?.[key]))if(v.npcId===id)refs.push(v.nome);const base=c.worldbook?.base;if(Array.isArray(base?.tokens)){if(base.tokens.some(t=>t?.kind==='npc'&&t.refId===id)||arr(base.offeredNpcs).includes(id))refs.push('Base');}else for(const room of arr(base?.salas))if(arr(room.npcIds).includes(id))refs.push('Base: '+room.nome);return [...new Set(refs)];}
+function npcReferences(c,id){const refs=linkedRecords(c.worldbook,'npc:'+id),match=typeof root.npcMentionIndex==='function'?root.npcMentionIndex(arr(c.worldbook?.npcs)):null;for(const s of arr(c.sessoes)){let mentioned=false;if(match&&typeof DOMParser==='function'){const doc=new DOMParser().parseFromString(String(s.texto||''),'text/html');mentioned=match(doc.body.textContent).some(v=>v.id===id);}if(narrativeHas(s.texto,'npc',id)||arr(s.historico).some(v=>narrativeHas(v.texto,'npc',id))||mentioned)refs.push(s.titulo||s.id);}for(const n of arr(c.worldbook?.npcs))if(n.id!==id&&(n.groupId===id||n.leaderType==='npc'&&n.leaderId===id||arr(n.relacoes).some(r=>r.npcId===id)))refs.push(n.nome);for(const key of ['quests','eventos'])for(const v of arr(c.worldbook?.[key]))if(v.npcId===id)refs.push(v.nome);const base=c.worldbook?.base;if(Array.isArray(base?.tokens)){if(base.tokens.some(t=>t?.kind==='npc'&&t.refId===id)||arr(base.offeredNpcs).includes(id))refs.push('Base');}else for(const room of arr(base?.salas))if(arr(room.npcIds).includes(id))refs.push('Base: '+room.nome);return [...new Set(refs)];}
 function ensureFree(refs){if(refs.length)throw Error('Registro vinculado. Remova os vínculos antes de excluir:\n'+refs.slice(0,15).join('\n')+(refs.length>15?'\n… e outros vínculos.':''));}
 if(typeof module!=='undefined'&&module.exports){module.exports={sheetReferences,npcReferences,ensureFree};return;}
 async function readScenes(){const d=await new Promise((ok,no)=>{const q=indexedDB.open('rpg_scenarios',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('scenes'))q.result.createObjectStore('scenes');};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});try{return await new Promise((ok,no)=>{const t=d.transaction('scenes'),rows=[],q=t.objectStore('scenes').openCursor();q.onsuccess=()=>{const c=q.result;if(c){rows.push([c.key,c.value]);c.continue();}};t.oncomplete=()=>ok(rows);t.onabort=t.onerror=()=>no(t.error);});}finally{d.close();}}

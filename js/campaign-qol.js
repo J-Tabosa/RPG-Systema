@@ -28,7 +28,18 @@ function stamp(raw,hours){const c=calendar(raw),h=hours===undefined?c.hours:Numb
 function advance(raw,hours){const c=calendar(raw),n=Number(hours);if(!Number.isInteger(n)||n<1||c.hours+n>100000000)fail('Informe um número inteiro positivo de horas.');return {...c,hours:c.hours+n};}
 function journal(w,kind,name,notes='',id,meta={}){const c=calendar(w.calendario);return {...w,diario:[...arr(w.diario),{id:id||'journal_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2),nome:name,tipo:kind,data:stamp(c).split(' · ')[0],horaMundo:c.hours,notas:notes,...meta}]};}
 function sessionContext(c){const id=typeof sessaoAtivaId!=='undefined'?sessaoAtivaId:'';const s=arr(c.sessoes).find(v=>v.id===id);return s?{sessaoId:s.id,sessao:s.titulo||''}:{};}
-function taskJournal(w,kind,t,meta={},legacy=false){const name=t.nome+' — '+t.status,notes=[t.notas,t.recompensa?'Recompensa: '+t.recompensa:''].filter(Boolean).join('\n');return journal(w,kind==='quests'?'Missão':'Evento',name,notes,undefined,{...meta,origemTipo:kind,origemId:t.id,origemStatus:t.status,...(legacy?{data:'Data não registrada',horaMundo:null,recuperado:true}:{})});}
+function taskJournal(w,kind,t,meta={},legacy=false){
+ const name=t.nome+' — '+t.status,notes=[t.notas,t.recompensa?'Recompensa: '+t.recompensa:''].filter(Boolean).join('\n');
+ const links=[];
+ for(const x of arr(t.vinculosTexto)){
+   if(!['nome','notas','recompensa'].includes(x?.campo)||!Number.isInteger(x.inicio)||!Number.isInteger(x.fim))continue;
+   const shift=x.campo==='recompensa'?notes.length-String(t.recompensa||'').length:0;
+   const campo=x.campo==='nome'?'nome':'notas';
+   if((campo==='nome'?name:notes).slice(x.inicio+shift,x.fim+shift)===x.texto)
+     links.push({...x,campo,inicio:x.inicio+shift,fim:x.fim+shift});
+ }
+ return journal(w,kind==='quests'?'Missão':'Evento',name,notes,undefined,{...meta,origemTipo:kind,origemId:t.id,origemStatus:t.status,...(links.length?{vinculosTexto:links}:{}),...(legacy?{data:'Data não registrada',horaMundo:null,recuperado:true}:{})});
+}
 function reconcileJournal(w){let out=w;for(const kind of ['quests','eventos'])for(const t of arr(w?.[kind])){if(!['Concluída','Fracassada'].includes(t.status))continue;const name=t.nome+' — '+t.status;if(arr(out.diario).some(v=>v.origemTipo===kind&&v.origemId===t.id&&v.origemStatus===t.status||!v.origemId&&v.nome===name))continue;out=taskJournal(out,kind,t,{},true);}return out;}
 function taskRecords(w){return ['quests','eventos'].flatMap(tipo=>arr(w?.[tipo]).map(v=>({...v,taskType:tipo})));}
 function dependencies(w,task,kind){const all=taskRecords(w),key=x=>x.tipo+':'+x.id,own=kind+':'+task.id,ds=arr(task.dependencias);

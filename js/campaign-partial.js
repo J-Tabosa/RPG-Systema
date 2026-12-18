@@ -69,7 +69,13 @@ function plan(campaign,sheets,folders,pack,{mode='new',targetId='',sanitize=s=>s
   }
   if(key==='quests')for(const q of added){if(q.parentId){q.parentId=questMap.get(q.parentId)||q.parentId;const parent=w.quests.find(v=>v.id===q.parentId);if(q.parentId===q.id||!parent||!(q.tipo==='Secundária'?parent.tipo==='Principal':q.tipo==='Subquest'&&['Principal','Secundária','Pessoal'].includes(parent.tipo)))fail('Quest superior inválida: '+q.parentId);}}
  }
- for(const [key,n] of addedTasks){if(n.npcId)n.npcId=npcId(n.npcId);if(Array.isArray(n.dependencias))n.dependencias=n.dependencias.map(d=>({...d,id:(d.tipo==='quests'?questMap:eventMap).get(d.id)||d.id}));if(n.dependencias?.some(d=>!['quests','eventos'].includes(d.tipo)||!w[d.tipo].some(v=>v.id===d.id)))fail('Dependência ausente na importação: '+n.nome);}
+ for(const [key,n] of addedTasks){
+  for(const x of arr(n.vinculosTexto)){
+    if(typeof x?.ref!=='string'||!/^(npc|sheet):[A-Za-z0-9_-]{1,160}$/.test(x.ref))fail('Referência de texto inválida.');
+    const [kind,id]=x.ref.split(':');
+    x.ref=kind+':'+(kind==='npc'?npcId(id):sheetId(id));
+  }
+  if(n.npcId)n.npcId=npcId(n.npcId);if(Array.isArray(n.dependencias))n.dependencias=n.dependencias.map(d=>({...d,id:(d.tipo==='quests'?questMap:eventMap).get(d.id)||d.id}));if(n.dependencias?.some(d=>!['quests','eventos'].includes(d.tipo)||!w[d.tipo].some(v=>v.id===d.id)))fail('Dependência ausente na importação: '+n.nome);}
  function narrative(text){return sanitize(text).replace(/data-rpg-ref="(npc|sheet):([A-Za-z0-9_-]{1,160})"/g,(_,kind,id)=>'data-rpg-ref="'+kind+':'+(kind==='npc'?npcId(id):sheetId(id))+'"');}
  const ss=arr(pack.sessoes);
  if(mode==='new'){

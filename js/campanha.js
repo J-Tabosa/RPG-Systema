@@ -1349,31 +1349,39 @@ function sessionLinkClick(e){
 function sessionContext(e){
   const editor=getRichTextEditor(),selection=window.getSelection(),range=selection?.rangeCount?selection.getRangeAt(0):null,existing=e.target.closest?.('[data-rpg-ref]'),mention=existing?null:mentionAtEvent(e);
   if(!editor||(!existing&&!mention&&(!range||range.collapsed||!selecaoPertenceAoEditor(range,editor))))return;
-  e.preventDefault();sessionHistory(editor);document.querySelector('.session-link-menu')?.remove();
-  const saved=(mention?.range||range)?.cloneRange(),menu=document.createElement('div');menu.className='session-link-menu';
-  const dismiss=()=>{menu.remove();document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escapeMenu,true);};
+  e.preventDefault();sessionHistory(editor);
+  const saved=(mention?.range||range)?.cloneRange();
+  const linkRange=()=>{if(existing){const r=document.createRange();r.selectNode(existing);return r;}return saved;};
+  referenceMenu(e,existing?.dataset.rpgRef||mention?.ref,()=>sessionLinkPicker(editor,linkRange(),existing),
+    existing?()=>{existing.replaceWith(...existing.childNodes);atualizarDadosSessao();}:null);
+}
+let dismissReferenceMenu;
+function referenceMenu(e,ref,pick,remove){
+  dismissReferenceMenu?.();
+  const menu=document.createElement('div'),owner=e.target.closest('dialog[open]')||document.body;
+  menu.className='session-link-menu';
+  const dismiss=()=>{
+    menu.remove();document.removeEventListener('pointerdown',outside,true);
+    document.removeEventListener('keydown',escapeMenu,true);
+    owner.removeEventListener('close',dismiss);dismissReferenceMenu=null;
+  };
+  dismissReferenceMenu=dismiss;
+  owner.addEventListener('close',dismiss,{once:true});
   const outside=ev=>{if(!menu.contains(ev.target))dismiss();};
   const escapeMenu=ev=>{if(ev.key==='Escape'){ev.preventDefault();dismiss();}};
   const button=(label,fn)=>{const n=document.createElement('button');n.type='button';n.className='btn sm';n.textContent=label;n.onclick=()=>{dismiss();fn();};menu.append(n);};
-  const linkRange=()=>{if(existing){const r=document.createRange();r.selectNode(existing);return r;}return saved;};
-  if(existing||mention)button('Abrir ficha / NPC',()=>openSessionReference(existing?.dataset.rpgRef||mention.ref));
-  button(existing||mention?'Alterar vínculo':'Vincular ficha ou NPC',()=>sessionLinkPicker(editor,linkRange(),existing));
-  if(existing)button('Remover vínculo',()=>{existing.replaceWith(...existing.childNodes);atualizarDadosSessao();});
-  button('Cancelar',()=>{});document.body.append(menu);
+  if(ref)button('Abrir ficha / NPC',()=>openSessionReference(ref));
+  button(ref?'Alterar vínculo':e.target.closest('#richTextEditor')?'Vincular ficha ou NPC':'Vincular NPC, ficha ou monstro',pick);
+  if(remove)button('Remover vínculo',remove);
+  button('Cancelar',()=>{});
+  owner.append(menu);
   const rect=menu.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-rect.width-4))+'px';menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-rect.height-4))+'px';
   document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escapeMenu,true);
 }
 function sessionLinkPicker(editor,range,existing){
   if(!range||!selecaoPertenceAoEditor(range,editor))return;
   const c=getCampanhaAtiva(),session=sessaoAtivaId;
-  const d=document.createElement('dialog');d.className='worldbook-dialog session-link-dialog';
-  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
-  const q=el('input');q.type='search';q.placeholder='Pesquisar ficha ou NPC…';q.setAttribute('aria-label','Pesquisar ficha ou NPC');
-  const select=el('select');for(const [v,t] of [['all','Todos'],['npc','NPCs da campanha'],['sheet','Fichas existentes']]){const o=el('option','',t);o.value=v;select.append(o);}
-  const list=el('div','worldbook-picker'),controls=el('div','worldbook-controls');controls.append(q,select);
-  const items=[...window.CampaignPeople.records(c).filter(v=>!['Grupo','Facção','Organização'].includes(v.tipo)).map(v=>({ref:'npc:'+v.id,name:v.nome,type:'NPC da campanha'})),...getFichasGerais().filter(v=>v&&typeof v.id==='string').map(v=>({ref:'sheet:'+v.id,name:v.name||v.nome||'Sem nome',type:v.type==='monster'?'Monstro':'Ficha'}))].filter(v=>validSessionRef(v.ref));
-  const norm=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
-  function choose(ref){
+  pickCampaignReference(c,(ref,d,el)=>{
     if(!editor.isConnected||getCampanhaAtiva()!==c||sessaoAtivaId!==session||!selecaoPertenceAoEditor(range,editor))return d.close();
     sessionHistory(editor);
     if(existing?.isConnected){existing.dataset.rpgRef=ref;}
@@ -1385,9 +1393,22 @@ function sessionLinkPicker(editor,range,existing){
       const span=el('span');span.dataset.rpgRef=ref;span.append(range.extractContents());range.insertNode(span);
     }
     d.close();atualizarDadosSessao();
+  });
+}
+function pickCampaignReference(c,choose){
+  const d=document.createElement('dialog');d.className='worldbook-dialog session-link-dialog';
+  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+  const q=el('input');q.type='search';q.placeholder='Pesquisar NPC, ficha ou monstro…';q.setAttribute('aria-label','Pesquisar ficha ou NPC');
+  const select=el('select');select.setAttribute('aria-label','Tipo de referência');
+  for(const [v,t] of [['all','Todos'],['npc','NPCs da campanha'],['sheet','Fichas de personagens'],['monster','Monstros']]){
+    const option=el('option','',t);option.value=v;select.append(option);
   }
-  function draw(){list.replaceChildren();const matches=items.filter(v=>(select.value==='all'||v.ref.startsWith(select.value+':'))&&norm(v.name).includes(norm(q.value.trim())));for(const v of matches.slice(0,150)){const row=el('div','worldbook-picker-row'),btn=el('button','btn sm','Vincular');btn.type='button';btn.onclick=()=>choose(v.ref);row.append(el('span','',v.name+' · '+v.type),btn);list.append(row);}if(!matches.length)list.append(el('p','worldbook-muted','Nenhum resultado.'));if(matches.length>150)list.append(el('p','worldbook-muted','Refine a pesquisa para encontrar outras fichas.'));}
-  q.addEventListener('input',draw);select.addEventListener('change',draw);const close=el('button','btn sm','Cancelar');close.type='button';close.onclick=()=>d.close();d.append(el('h3','','Vincular ficha ou NPC'),controls,list,close);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});draw();d.showModal();
+  const list=el('div','worldbook-picker'),controls=el('div','worldbook-controls');controls.append(q,select);
+  const items=[...window.CampaignPeople.records(c).filter(v=>!['Grupo','Facção','Organização'].includes(v.tipo)).map(v=>({ref:'npc:'+v.id,name:v.nome,type:'NPC da campanha'})),...getFichasGerais().filter(v=>v&&typeof v.id==='string').map(v=>({ref:'sheet:'+v.id,name:v.name||v.nome||'Sem nome',type:v.type==='monster'?'Monstro':'Ficha'}))].filter(v=>validSessionRef(v.ref));
+  const norm=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+  const category=item=>item.ref.startsWith('npc:')?'npc':item.type==='Monstro'?'monster':'sheet';
+  function draw(){list.replaceChildren();const matches=items.filter(v=>(select.value==='all'||category(v)===select.value)&&norm(v.name).includes(norm(q.value.trim())));for(const v of matches.slice(0,150)){const row=el('div','worldbook-picker-row'),btn=el('button','btn sm','Vincular');btn.type='button';btn.onclick=()=>choose(v.ref,d,el);row.append(el('span','',v.name+' · '+v.type),btn);list.append(row);}if(!matches.length)list.append(el('p','worldbook-muted','Nenhum resultado.'));if(matches.length>150)list.append(el('p','worldbook-muted','Refine a pesquisa para encontrar outras fichas.'));}
+  q.addEventListener('input',draw);select.addEventListener('change',draw);const close=el('button','btn sm','Cancelar');close.type='button';close.onclick=()=>d.close();d.append(el('h3','','Vincular NPC, ficha ou monstro'),controls,list,close);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});draw();d.showModal();
 }
 function aplicarFamiliaFonte(value){if(sessionFonts.includes(value))execCmd('fontName',value);}
 

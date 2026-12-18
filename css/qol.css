@@ -88,3 +88,13 @@ dialog:not(.qol-notice){max-width:calc(100vw - 20px);max-height:calc(100dvh - 20
   .event-editor .qol-event-story textarea{min-height:18rem}
   .event-editor .btn{min-height:36px}
 }
+
+.campaign-ref-text{user-select:text;white-space:pre-wrap;overflow-wrap:anywhere}
+.campaign-ref-text [data-rpg-ref]{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+.campaign-ref-text [data-rpg-ref^="npc:"]{font-weight:bold}
+.campaign-ref-text [data-rpg-ref^="sheet:"]{color:var(--gold2)}
+.campaign-ref-text [data-rpg-ref]:is(:hover,:focus-visible){text-decoration-style:solid}
+.campaign-ref-tags:not([hidden]){display:flex;gap:5px;flex-wrap:wrap;min-width:0;margin-block:4px}
+.campaign-ref-tags .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-transform:none;letter-spacing:normal}
+.campaign-ref-tags .btn:before{content:"↗";margin-right:4px}
+.worldbook-dialog .session-link-menu{max-width:calc(100vw - 8px)}
