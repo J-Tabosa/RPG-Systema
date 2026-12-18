@@ -210,7 +210,9 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
  await page.locator('#phaseCarry').uncheck();
  await page.locator('#phaseRemove').click();
  await page.getByRole('dialog',{name:'Confirmar ação'}).getByRole('button',{name:'Confirmar',exact:true}).click();
+ await phase(3).waitFor({state:'detached',timeout:5000});
  assert.equal(await page.locator('#phaseList button').count(),2);
+ assert.deepEqual(await deck(),[2,22,2,10]);
  await phase(1).click();
  await page.evaluate(()=>RPGSceneAutosave.flush());
  console.log('Three map phases, shared combat, movement and phase recovery passed.');
