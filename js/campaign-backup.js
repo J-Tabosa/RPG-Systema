@@ -54,6 +54,22 @@ function remap(c,states,ids,newId){
 }
 function sceneIds(c){return arr(c.sessoes).flatMap(s=>arr(s.cenarios).map(v=>v.id));}
 function validateState(s){
+ validateMap(s);
+ if(s.phases!==undefined||s.phaseIndex!==undefined){
+   if(!Array.isArray(s.phases)||!Number.isInteger(s.phaseIndex)||s.phaseIndex<0||s.phaseIndex>=s.phases.length)throw Error('Fase inicial inválida.');
+   for(const [index,slot] of s.phases.entries()){
+     if(!slot||typeof slot.name!=='string'||slot.name.length>48)throw Error('Nome de fase inválido.');
+     if(index===s.phaseIndex){
+       if(slot.layout!==undefined)throw Error('Mapa duplicado na fase ativa.');
+       continue;
+     }
+     if(!slot.layout||slot.layout.phases||slot.layout.combatants||slot.layout.combatState)throw Error('Mapa de fase inválido.');
+     validateMap({...slot.layout,combatants:[]});
+   }
+ }
+ return s;
+}
+function validateMap(s){
  const n=s?.settings;if(!n||!['square','hex'].includes(n.type)||!Number.isInteger(n.cols)||!Number.isInteger(n.rows)||n.cols<1||n.rows<1||n.cols>Math.floor(Number.MAX_SAFE_INTEGER/320)||n.rows>Math.floor(Number.MAX_SAFE_INTEGER/320)||!Number.isFinite(n.size)||n.size<12||n.size>160||!Number.isFinite(n.meters)||n.meters<.1||n.meters>1000||!Array.isArray(s.combatants)||!Array.isArray(s.positions)||s.combatants.length>10000)throw Error('Estado de cenário inválido.');
  if(s.combatants.some(v=>!v||!safe(v.id)||typeof v.name!=='string'||!['monster','player','neutral','npc','enemy','ally'].includes(v.type)))throw Error('Combatente inválido.');
  if(s.positions.some(v=>!Array.isArray(v)||v.length!==2||!safe(v[0])||!Number.isInteger(v[1]?.col)||!Number.isInteger(v[1]?.row)))throw Error('Posições inválidas.');
@@ -127,7 +143,26 @@ async function exportComplete(c){
  toast('Preparando backup completo…');
  const sceneList=sceneIds(c);if(new Set(sceneList).size!==sceneList.length)throw Error('IDs duplicados de cenário.');
  const stateList=[];for(const id of sceneList){if(!safe(id))throw Error('ID de cenário inválido.');for(const mode of ['template','run']){const state=await get(openScenes,'scenes',id+':'+mode);if(!state)continue;validateState(state);const i=manifest.scenes.length,record={id,mode,file:'scenes/'+i+'.json'},s={...state};
- if(s.image){s.image={...s.image};const blob=s.image.blob;if(blob instanceof Blob){if(!MIME.test(blob.type)||blob.size>sec.MAX_IMAGE)throw Error('Mapa inválido ou acima de 24 MB.');await checkMap(blob,s.image);record.map=add('maps/'+i+'.bin',new Uint8Array(await blob.arrayBuffer()));record.mime=blob.type;delete s.image.blob;delete s.image.url;}else if(sec.image(s.image.url)){await checkMap(s.image.url,s.image);record.mapText=add('maps/'+i+'.txt',enc.encode(s.image.url));delete s.image.url;}else throw Error('Mapa sem imagem local.');}
+ async function exportMap(layout,meta,path){
+   if(!layout.image)return;
+   layout.image={...layout.image};const blob=layout.image.blob;
+   if(blob instanceof Blob){
+     if(!MIME.test(blob.type)||blob.size>sec.MAX_IMAGE)throw Error('Mapa inválido ou acima de 24 MB.');
+     await checkMap(blob,layout.image);
+     meta.map=add(path+'.bin',new Uint8Array(await blob.arrayBuffer()));meta.mime=blob.type;
+     delete layout.image.blob;delete layout.image.url;
+   }else if(sec.image(layout.image.url)){
+     await checkMap(layout.image.url,layout.image);
+     meta.mapText=add(path+'.txt',enc.encode(layout.image.url));delete layout.image.url;
+   }else throw Error('Mapa sem imagem local.');
+ }
+ await exportMap(s,record,'maps/'+i);
+ if(s.phases){
+   record.phaseMaps=s.phases.map(()=>({}));
+   for(const [index,slot] of s.phases.entries()){
+     if(slot.layout)await exportMap(slot.layout,record.phaseMaps[index],'maps/'+i+'-phase-'+index);
+   }
+ }
  json(record.file,s);manifest.scenes.push(record);stateList.push({id,mode,state:s});}}
  const all=readArray(SK_FICHAS),references=sheetReferences(c,stateList),folders=readArray('rpg_monstros_pastas');for(const id of references.keys()){const f=all.find(v=>v.id===id);if(!f){manifest.missing.push(id);continue;}const data=copy(f);if(!data.type)data.type='player';if(typeof data.name!=='string'||!['monster','player','neutral','npc'].includes(data.type))throw Error('Ficha inválida: '+id);delete data.characterImg;delete data.fullBodyImg;manifest.sheets.push({id,file:json('sheets/'+manifest.sheets.length+'.json',data)});await photo(id,f.characterImg);await photo(id+'_full',f.fullBodyImg);if(f.type==='monster'&&f.folder&&!manifest.folders.some(v=>v.key===f.folder)){const folder=folders.find(v=>v.id===f.folder);manifest.folders.push({key:f.folder,nome:folder?.nome||f.folder});}}
  for(const key of campaignPhotoKeys(c))await photo(key);
@@ -148,7 +183,32 @@ async function importComplete(file){
  for(const s of c.sessoes){if(!s||!safe(s.id)||s.cenarios!==undefined&&!Array.isArray(s.cenarios))throw Error('Sessão inválida.');s.texto=limparHTMLColado(String(s.texto||''),true);}
  const oldSceneIds=sceneIds(c),sceneSet=new Set(oldSceneIds);if(sceneSet.size!==oldSceneIds.length||oldSceneIds.some(id=>!safe(id)))throw Error('IDs de cenário inválidos ou duplicados.');
  const sheets=[],ids=new Map();for(const v of m.sheets){if(!safe(v.id)||ids.has(v.id))throw Error('Ficha duplicada ou inválida.');const f=json(v.file);if(f.id!==v.id||typeof f.name!=='string'||!['monster','player','neutral','npc'].includes(f.type))throw Error('Ficha inválida.');ids.set(v.id,fresh());sheets.push(f);}
- const states=[],stateKeys=new Set();for(const v of m.scenes){const key=v.id+':'+v.mode;if(!sceneSet.has(v.id)||!['template','run'].includes(v.mode)||stateKeys.has(key))throw Error('Cenário duplicado ou inválido.');stateKeys.add(key);const state=validateState(json(v.file));if(state.image){if(v.map&&MIME.test(v.mime)){const b=take(v.map);if(!b.length||b.length>sec.MAX_IMAGE)throw Error('Mapa acima do limite.');const blob=new Blob([b],{type:v.mime});await checkMap(blob,state.image);state.image.blob=blob;}else if(v.mapText){state.image.url=imageText(v.mapText);await checkMap(state.image.url,state.image);}else throw Error('Mapa ausente.');}else if(v.map||v.mapText)throw Error('Mapa sem estado.');states.push({id:v.id,mode:v.mode,state});}
+ async function importMap(layout,meta){
+   if(!layout?.image){
+     if(meta?.map||meta?.mapText)throw Error('Mapa sem estado.');
+     return;
+   }
+   if(!meta||layout.image.url!==undefined||layout.image.blob!==undefined)throw Error('Dados da imagem de mapa inválidos.');
+   if(meta.map&&MIME.test(meta.mime)){
+     const bytes=take(meta.map);if(!bytes.length||bytes.length>sec.MAX_IMAGE)throw Error('Mapa acima do limite.');
+     const blob=new Blob([bytes],{type:meta.mime});
+     await checkMap(blob,layout.image);layout.image.blob=blob;
+   }else if(meta.mapText){
+     layout.image.url=imageText(meta.mapText);await checkMap(layout.image.url,layout.image);
+   }else throw Error('Mapa ausente.');
+ }
+ const states=[],stateKeys=new Set();
+ for(const v of m.scenes){
+   const key=v.id+':'+v.mode;
+   if(!sceneSet.has(v.id)||!['template','run'].includes(v.mode)||stateKeys.has(key))throw Error('Cenário duplicado ou inválido.');
+   stateKeys.add(key);const state=validateState(json(v.file));
+   await importMap(state,v);
+   if(state.phases){
+     if(!Array.isArray(v.phaseMaps)||v.phaseMaps.length!==state.phases.length)throw Error('Fases ausentes no backup.');
+     for(const [index,slot] of state.phases.entries())await importMap(slot.layout,v.phaseMaps[index]);
+   }
+   states.push({id:v.id,mode:v.mode,state});
+ }
  const wanted=refs(c,states.map(v=>v.state)),missing=wanted.filter(id=>!ids.has(id));for(const id of missing)ids.set(id,fresh());
  if(sheets.some(f=>!wanted.includes(f.id)))throw Error('Ficha não vinculada no backup.');
  const oldSheets=readArray(SK_FICHAS),oldFolders=readArray('rpg_monstros_pastas'),oldCampaigns=readArray(SK_CAMPO_CAMPANHAS);

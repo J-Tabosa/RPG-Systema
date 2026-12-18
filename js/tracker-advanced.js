@@ -82,7 +82,32 @@
       clear(){undo.length=redo.length=0;},get canUndo(){return undo.length>0;},get canRedo(){return redo.length>0;}
     };
   }
-  if(typeof module!=='undefined'&&module.exports){module.exports={gridSteps,revealFogCells,translatedCell,planGroupStep,createHistory,combinedFogPath,cellContours};return;}
+  // Only map data is phase-specific. Combat resources and spell timers stay on the encounter.
+  function phaseLayout(s){
+    const {settings,gridColor,positions,image,dungeon,terrain,fog,fogAll,fogStyle,manualAreas,baseMarkers}=s;
+    return {settings,gridColor,positions,image,dungeon,terrain,fog,fogAll,fogStyle,manualAreas,
+      baseMarkers:baseMarkers??null,terrainExtras:{cover:s.terrainExtras?.cover||[]}};
+  }
+  function phasePositions(roster,previous,destination,carry=false){
+    const old=new Map(previous),prepared=new Map(destination),result=[];
+    for(const {id} of roster){
+      const p=(carry?old.get(id):prepared.get(id))||old.get(id)||prepared.get(id);
+      if(p)result.push([id,{col:p.col,row:p.row}]);
+    }
+    return result;
+  }
+  // The active map stays at the root for existing scenes, projection and base imports.
+  // No combatant, HP or turn data is copied into the inactive layouts.
+  function startAtFirst(state){
+    if(!state.phaseIndex)return state;
+    const slots=state.phases.slice(),first=slots[0].layout;
+    slots[state.phaseIndex]={name:slots[state.phaseIndex].name,layout:phaseLayout(state)};
+    slots[0]={name:slots[0].name};
+    return {...state,...phaseLayout(first),phaseIndex:0,phases:slots,
+      positions:phasePositions(state.combatants,state.positions,first.positions),
+      terrainExtras:{...state.terrainExtras,cover:first.terrainExtras?.cover||[]}};
+  }
+  if(typeof module!=='undefined'&&module.exports){module.exports={phaseLayout,phasePositions,startAtFirst,gridSteps,revealFogCells,translatedCell,planGroupStep,createHistory,combinedFogPath,cellContours};return;}
   const el = id => document.getElementById(id);
   const svg = el('battleMap'), viewport = el('mapViewport');
   if (!svg || !viewport) return;
@@ -704,11 +729,13 @@
   function imageControls() {
     for(const id of ['mapAlign','imageScale','imageX','imageY','mapRemove','imageFitGrid'])el(id).disabled=!image;
   }
-  el('mapFile').addEventListener('change',async event=>{
+  async function importMapImage(event){
+    const keepGrid=event.target.id==='phaseFile';
     const file=event.target.files[0];event.target.value='';
     if(!file)return;
     if(file.size>24*1024*1024){alert('Imagem acima de 24 MB.');return;}
     const version=++loadVersion;
+    window.dispatchEvent(new CustomEvent('advanced-image-loading',{detail:true}));
     // Let the browser decode the actual image rather than requiring a PNG signature.
     const url=URL.createObjectURL(file), img=new Image();
     img.src=url;
@@ -719,16 +746,27 @@
       URL.revokeObjectURL(url);
       if(version===loadVersion)alert('Não foi possível abrir esta imagem. Verifique se o arquivo é válido e se o navegador suporta seu formato.');
       return;
+    }finally{
+      if(version===loadVersion)window.dispatchEvent(new CustomEvent('advanced-image-loading',{detail:false}));
     }
     if(version!==loadVersion){URL.revokeObjectURL(url);return;}
+    const previous=image;
     if(image)URL.revokeObjectURL(image.url);
     const {w,h}=bounds();
     image={url,blob:file,w:img.naturalWidth,h:img.naturalHeight,x:0,y:0,scale:clamp(Math.min(w/img.naturalWidth,h/img.naturalHeight),.01,10)};
-    if(el('imageAutoGrid').checked){image.scale=1;fitGridToImage();}else drawImage();imageControls();setAlign(false);
-  });
+    // Match the framing of the previous drawing, even if the resolution changed.
+    if(keepGrid&&previous&&Math.abs((image.w*previous.h)/(image.h*previous.w)-1)<.01){
+      image.scale=clamp(previous.scale*previous.w/image.w,.01,10);image.x=previous.x;image.y=previous.y;
+    }
+    if(!keepGrid&&el('imageAutoGrid').checked){image.scale=1;fitGridToImage();}else drawImage();
+    imageControls();setAlign(false);
+    window.dispatchEvent(new Event('advanced-map-image'));
+  }
+  el('mapFile').addEventListener('change',importMapImage);
+  el('phaseFile')?.addEventListener('change',importMapImage);
   el('mapRemove').addEventListener('click',()=>{
     if(!image)return;
-    ++loadVersion;URL.revokeObjectURL(image.url);image=null;setAlign(false);drawImage();imageControls();
+    ++loadVersion;window.dispatchEvent(new CustomEvent('advanced-image-loading',{detail:false}));URL.revokeObjectURL(image.url);image=null;setAlign(false);drawImage();imageControls();
   });
   el('mapAlign').addEventListener('click',()=>setAlign(!align));
   function setTool(next,keepAlign=false){
@@ -1010,7 +1048,91 @@
   document.addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(!['terrainClear','coverClear','fogClear','fogFill','dungeonClear','manualPin','manualUndo','manualClear','dungeonWall','dungeonDoor','dungeonToggleDoor','dungeonErase'].includes(id))return;checkHistory();const before=historyState(),context=historyContext;queueMicrotask(()=>{if(context===historyKey())recordHistory(before);});},true);
   el('mapUndo')?.addEventListener('click',()=>stepHistory(false));el('mapRedo')?.addEventListener('click',()=>stepHistory(true));
   syncDungeonControls();updateFogStyle();drawGrid();clearHistory();
-  window.AdvancedMap={settings,positions,fog,drawFog,fogStyle,setImportCell,canImportAtCell,placeImported,setPreparation(value){preparingScene=!!value;}, get fogAll(){return fogAll;},setFogAll(value){fogAll=!!value;fog.clear();fogDirty=true;drawFog();},setFogCell(p,hidden,defer=false){if(!p||!inside(p.col,p.row))return;const key=cellKey(p),next=hidden!==fogAll;if(fog.has(key)===next)return;if(next)fog.add(key);else fog.delete(key);fogDirty=true;if(!defer)drawFog();},async snapshot(){let savedImage=null;if(image){const {url,blob,...meta}=image;if(blob instanceof Blob)savedImage={...meta,blob};else if(typeof url==='string'&&url.startsWith('data:image/'))savedImage={...meta,url};else throw Error('Imagem sem arquivo local. Importe o mapa novamente.');}return {dungeon:dungeonGeometry.clean(dungeon),...(baseMarkers===null?{}:{baseMarkers}),manualAreas:window.AdvancedDrawing?.snapshot(),terrainExtras:window.AdvancedSpells?.snapshotTerrain(),gridColor:el('gridColor').value,settings:{...settings},positions:[...positions],terrain:[...terrain],fog:[...fog],fogAll,fogStyle:{...fogStyle},image:savedImage,combatants:JSON.parse(JSON.stringify(combatants)),currentTurn,round,combatState:rules.snapshotSession?.()};},restore(state){closeCellMenu();setImportCell(null);clearHistory();dungeon=dungeonGeometry.clean(state.dungeon);dungeonDraft=null;sightCache='';roomCache='';syncDungeonControls();setTool('move');groupSelection.clear();selected=null;rangeSelected=false;clearBox();window.AdvancedDrawing?.cancel();Object.assign(settings,state.settings);baseMarkers=Array.isArray(state.baseMarkers)?RPGBaseMap.cleanMarkers(state.baseMarkers,settings.cols,settings.rows):null;if(state.gridColor)el('gridColor').value=state.gridColor;for(const [key,id] of Object.entries({type:'gridType',cols:'gridCols',rows:'gridRows',size:'gridSize',meters:'gridMeters'}))el(id).value=settings[key];combatants=structuredClone(state.combatants);currentTurn=state.currentTurn||0;round=state.round||1;positions.clear();for(const [id,p] of state.positions)positions.set(id,p);terrain.clear();for(const key of state.terrain||[])terrain.add(key);fog.clear();for(const key of state.fog||[])fog.add(key);fogAll=!!state.fogAll;fogDirty=true;const style=state.fogStyle||{};fogStyle.tone=clamp(Number(style.tone)||0,0,100);fogStyle.opacity=style.opacity==null?100:clamp(Number(style.opacity)||0,0,100);fogStyle.autoReveal=style.autoReveal!==false;updateFogStyle();if(image)URL.revokeObjectURL(image.url);image=state.image?{...state.image,url:state.image.blob instanceof Blob?URL.createObjectURL(state.image.blob):state.image.url}:null;imageControls();drawGrid();render();fit();window.AdvancedSpells?.restoreTerrain(state.terrainExtras);window.AdvancedDrawing?.restore(state.manualAreas);rules.restoreSession?.(state.combatState);drawFog();clearHistory();},center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;},get pinching(){return pinchLock;},zoomTo,setAlign,paintManual,refreshTerrain,drawMovementRange,reachable,neighbors};
+  let phases=[{name:''}],phaseIndex=0;
+  function captureLayout(){
+    let savedImage=null;
+    if(image){
+      const {url,blob,...meta}=image;
+      if(blob instanceof Blob)savedImage={...meta,blob};
+      else if(typeof url==='string'&&url.startsWith('data:image/'))savedImage={...meta,url};
+      else throw Error('Imagem sem arquivo local. Importe o mapa novamente.');
+    }
+    return {dungeon:dungeonGeometry.clean(dungeon),baseMarkers,manualAreas:window.AdvancedDrawing?.snapshot(),
+      terrainExtras:{cover:window.AdvancedSpells?.snapshotCover()||[]},gridColor:el('gridColor').value,
+      settings:{...settings},positions:[...positions].map(([id,p])=>[id,{col:p.col,row:p.row}]),
+      terrain:[...terrain],fog:[...fog],fogAll,fogStyle:{...fogStyle},image:savedImage};
+  }
+  function applyLayout(state,switching=false){
+    const keepView=switching&&['type','cols','rows','size'].every(k=>settings[k]===state.settings[k]);
+    const zoom=settings.zoom;
+    ++loadVersion;
+    window.dispatchEvent(new CustomEvent('advanced-image-loading',{detail:false}));
+    closeCellMenu();setImportCell(null);clearHistory();
+    window.AdvancedSpells?.cancelCast();window.AdvancedSpells?.setCover(false);
+    drag=null;dungeonDraft=null;sightCache='';roomCache='';lastMove='';
+    groupSelection.clear();selected=null;rangeSelected=false;clearBox();window.AdvancedDrawing?.cancel();
+    setTool('move');
+    dungeon=dungeonGeometry.clean(state.dungeon);syncDungeonControls();
+    for(const key of ['type','cols','rows','size','meters'])settings[key]=state.settings[key];
+    settings.zoom=keepView?zoom:1;
+    baseMarkers=Array.isArray(state.baseMarkers)?RPGBaseMap.cleanMarkers(state.baseMarkers,settings.cols,settings.rows):null;
+    el('gridColor').value=state.gridColor==='light'?'light':'dark';
+    for(const [key,id] of Object.entries({type:'gridType',cols:'gridCols',rows:'gridRows',size:'gridSize',meters:'gridMeters'}))el(id).value=settings[key];
+    positions.clear();for(const [id,p] of state.positions)positions.set(id,{col:p.col,row:p.row});
+    terrain.clear();for(const key of state.terrain||[])terrain.add(key);
+    fog.clear();for(const key of state.fog||[])fog.add(key);
+    fogAll=!!state.fogAll;fogDirty=true;
+    const style=state.fogStyle||{};
+    fogStyle.tone=clamp(Number(style.tone)||0,0,100);
+    fogStyle.opacity=style.opacity==null?100:clamp(Number(style.opacity)||0,0,100);
+    fogStyle.autoReveal=style.autoReveal!==false;updateFogStyle();
+    if(image?.url?.startsWith('blob:'))URL.revokeObjectURL(image.url);
+    image=state.image?{...state.image,url:state.image.blob instanceof Blob?URL.createObjectURL(state.image.blob):state.image.url}:null;
+    imageControls();drawGrid();if(!keepView)fit();
+    if(switching)window.AdvancedSpells?.restoreCover(state.terrainExtras?.cover);
+    else window.AdvancedSpells?.restoreTerrain(state.terrainExtras);
+    window.AdvancedDrawing?.restore(state.manualAreas);
+    drawFog();clearHistory();
+  }
+  function changePhase(index,carry=false){
+    if(index===phaseIndex||!phases[index]?.layout)return;
+    const current=captureLayout(),next=phases[index].layout;
+    const target=phasePositions(combatants,current.positions,next.positions,carry);
+    try{applyLayout({...next,positions:target},true);}
+    catch(err){applyLayout(current,true);throw err;}
+    phases[phaseIndex]={name:phases[phaseIndex].name,layout:current};
+    phases[index]={name:phases[index].name};phaseIndex=index;
+  }
+  function addPhase(){
+    const layout=captureLayout();
+    phases.push({name:'',layout});
+    try{changePhase(phases.length-1);}
+    catch(err){phases.pop();throw err;}
+  }
+  function removePhase(){
+    if(phases.length===1)return;
+    const old=phaseIndex;
+    changePhase(old===0?1:old-1);
+    phases.splice(old,1);if(old===0)phaseIndex=0;
+  }
+  async function snapshot(){
+    const layout=captureLayout();
+    layout.terrainExtras=window.AdvancedSpells?.snapshotTerrain();
+    if(layout.baseMarkers===null)delete layout.baseMarkers;
+    const multi=phases.length>1||phases[0].name;
+    return {...layout,...(multi?{phaseIndex,phases:phases.slice()}:{}),
+      combatants:JSON.parse(JSON.stringify(combatants)),currentTurn,round,combatState:rules.snapshotSession?.()};
+  }
+  function restore(state){
+    combatants=structuredClone(state.combatants);currentTurn=state.currentTurn||0;round=state.round||1;
+    phases=state.phases?.length?state.phases.slice():[{name:''}];phaseIndex=state.phaseIndex??0;
+    applyLayout(state);render();rules.restoreSession?.(state.combatState);drawFog();clearHistory();
+  }
+  window.AdvancedMap={settings,positions,fog,drawFog,fogStyle,setImportCell,canImportAtCell,placeImported,setPreparation(value){preparingScene=!!value;}, get fogAll(){return fogAll;},setFogAll(value){fogAll=!!value;fog.clear();fogDirty=true;drawFog();},setFogCell(p,hidden,defer=false){if(!p||!inside(p.col,p.row))return;const key=cellKey(p),next=hidden!==fogAll;if(fog.has(key)===next)return;if(next)fog.add(key);else fog.delete(key);fogDirty=true;if(!defer)drawFog();},
+    snapshot,restore,startAtFirst,changePhase,addPhase,removePhase,
+    get phaseIndex(){return phaseIndex;},get phaseNames(){return phases.map(p=>p.name);},
+    renamePhase(name){phases[phaseIndex]={name:name.trim().slice(0,48)};},
+    center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;},get pinching(){return pinchLock;},zoomTo,setAlign,paintManual,refreshTerrain,drawMovementRange,reachable,neighbors};
   requestAnimationFrame(fit);
 
 })();

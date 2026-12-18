@@ -137,10 +137,47 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
    importFicha('m','monster');const mob=combatants[0];mob.hpMax=20;mob.hpCur=20;round=1;
    AdvancedMap.positions.set(mob.id,{col:2,row:3});AdvancedMap.setFogCell({col:3,row:3},true);AdvancedMap.drawTokens();
  });
+ // Create three maps with distinguishable image bytes, grids and placements.
+ const phase=n=>page.locator('#phaseList button').nth(n-1);
+ const imageFor=async n=>{
+   const buffer=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7','base64');
+   buffer[13]=n;
+   await page.locator('#phaseFile').setInputFiles({name:'deck'+n+'.gif',mimeType:'image/gif',buffer});
+   await page.waitForFunction(async n=>(await AdvancedMap.snapshot()).image?.blob?.name==='deck'+n+'.gif',n);
+ };
+ const deck=async()=>page.evaluate(async()=>{
+   const s=await AdvancedMap.snapshot();
+   return [s.phaseIndex+1,s.settings.cols,new Uint8Array(await s.image.blob.arrayBuffer())[13],s.positions[0][1].col];
+ });
+ await imageFor(1);
+ await page.locator('#phaseAdd').click();
+ assert.deepEqual(await deck(),[2,16,1,2]);
+ await imageFor(2);
+ await page.locator('[data-map-panel="grid"]').click();
+ await page.locator('#gridCols').fill('22');await page.locator('#gridCols').press('Tab');
+ await page.evaluate(()=>{
+   AdvancedMap.positions.set(combatants[0].id,{col:10,row:6});
+   AdvancedMap.setFogCell({col:4,row:3},true);AdvancedMap.drawTokens();
+ });
+ await page.locator('#phaseAdd').click();
+ await imageFor(3);
+ await page.locator('#gridCols').fill('28');await page.locator('#gridCols').press('Tab');
+ await page.evaluate(()=>{AdvancedMap.positions.set(combatants[0].id,{col:13,row:4});AdvancedMap.drawTokens();});
+ await page.locator('[data-map-panel="grid"]').click();
+ await page.locator('#phaseRename').click();
+ await page.getByRole('dialog',{name:'Preencher informação'}).getByRole('textbox').fill('Submerso');
+ await page.getByRole('dialog',{name:'Preencher informação'}).getByRole('button',{name:'Confirmar'}).click();
+ await phase(3).getByText('Fase 3 · Submerso').waitFor();
+ assert.deepEqual(await deck(),[3,28,3,13]);
+ await phase(1).click();
+ assert.deepEqual(await deck(),[1,16,1,2]);
+ await phase(2).click();
+ assert.deepEqual(await deck(),[2,22,2,10]);
+ await phase(3).click();
  await page.getByRole('button',{name:'Salvar cenário',exact:true}).click();
  await page.getByText('✓ Cenário salvo',{exact:true}).waitFor();
  const preset={hp:20,round:1,position:{col:2,row:3},fog:['3,3']};
- assert.deepEqual(await snapshot(),preset);
+ assert.deepEqual(await deck(),[3,28,3,13]);
  await page.evaluate(async()=>{combatants[0].hpCur=19;AdvancedMap.drawTokens();await RPGSceneAutosave.flush();});
  assert.equal(await dbState('scene_qol:prepare-auto'),null);
  assert.equal((await dbState('scene_qol:template')).hp,20);
@@ -154,6 +191,29 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
  });
  assert.equal((await dbState('scene_qol:template')).hp,20);
  assert.equal((await dbState('scene_qol:run')).hp,8);
+ assert.deepEqual(await deck(),[1,16,1,5]);
+ const budget=await page.evaluate(()=>{combatants[0].hpTemp=3;combatants[0].conditions=['Caído'];return AdvancedCombat.snapshotSession();});
+ await phase(3).click();
+ assert.deepEqual(await deck(),[3,28,3,13]);
+ await phase(2).click();
+ assert.deepEqual(await deck(),[2,22,2,10]);
+ assert.deepEqual(await snapshot(),{hp:8,round:4,position:{col:10,row:6},fog:['3,3','4,3']});
+ assert.deepEqual(await page.evaluate(()=>AdvancedCombat.snapshotSession()),budget);
+ assert.deepEqual(await page.evaluate(()=>[combatants[0].hpTemp,combatants[0].conditions]),[3,['Caído']]);
+ await page.evaluate(()=>RPGSceneAutosave.flush());await page.reload();
+ await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
+ assert.deepEqual(await deck(),[2,22,2,10]);
+ await phase(1).click();
+ await page.locator('#phaseCarry').check();
+ await phase(3).click();
+ assert.deepEqual(await deck(),[3,28,3,5]);
+ await page.locator('#phaseCarry').uncheck();
+ await page.locator('#phaseRemove').click();
+ await page.getByRole('dialog',{name:'Confirmar ação'}).getByRole('button',{name:'Confirmar',exact:true}).click();
+ assert.equal(await page.locator('#phaseList button').count(),2);
+ await phase(1).click();
+ await page.evaluate(()=>RPGSceneAutosave.flush());
+ console.log('Three map phases, shared combat, movement and phase recovery passed.');
  await page.reload();await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
  assert.deepEqual(await snapshot(),{hp:8,round:4,position:{col:5,row:3},fog:[]});
 
@@ -405,6 +465,31 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
  await drawer.getByRole('button',{name:'Mestre',exact:true}).click();
  await drawer.getByRole('button',{name:'Fechar menu'}).click();
  console.log('Monster habitats, folder management, navigation icons and search filter passed.');
+ // A full export/import must preserve each inactive image, too.
+ {
+   await open('pages/campanha.html?id=c&chapter=s1');
+   const download=page.waitForEvent('download');
+   await page.evaluate(()=>CampaignBackup.exportComplete({id:'phasezip',nome:'Fases de teste',sessoes:[{id:'s',titulo:'Navio',texto:'',cenarios:[{id:'scene_qol',nome:'Navio'}]}]}));
+   const bytes=fs.readFileSync(await (await download).path());
+   const imported=await page.evaluate(async data=>{
+     await CampaignBackup.importComplete(new File([new Uint8Array(data)],'teste.zip',{type:'application/zip'}));
+     const c=JSON.parse(RPGStorage.getItem('rpg_campanhas_v1')).find(x=>x.nome==='Fases de teste');
+     return c?.sessoes[0].cenarios[0].id;
+   },[...bytes]);
+   assert.ok(imported&&imported!=='scene_qol');
+   await open('pages/tracker-advanced.html?scene='+imported+'&mode=prepare');
+   await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
+   assert.deepEqual(await deck(),[1,16,1,2]);
+   await phase(3).click();assert.deepEqual(await deck(),[3,28,3,13]);
+   await phase(2).click();assert.deepEqual(await deck(),[2,22,2,10]);
+   await page.locator('#phaseAdd').click();
+   await page.setViewportSize({width:390,height:850});
+   assert.ok(await page.locator('#mapPhases').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await page.setViewportSize({width:1440,height:900});
+   await page.getByRole('button',{name:'Salvar cenário',exact:true}).click();
+   await page.getByText('✓ Cenário salvo',{exact:true}).waitFor();
+   console.log('Full campaign ZIP with phase images and token positions passed.');
+ }
  const pages=['index.html',...fs.readdirSync(path.join(root,'pages')).filter(x=>x.endsWith('.html')).map(x=>'pages/'+x)];
  for(const width of [390,768,1440]){await page.setViewportSize({width,height:900});for(const p of pages){await open(p);const layout=await page.evaluate(()=>{const w=document.documentElement.clientWidth,els=[...document.querySelectorAll('.header-actions > button,.header-actions > a,.header-actions > form')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden';}),rects=els.map(e=>({name:e.id||e.textContent.trim(),r:e.getBoundingClientRect()})),bad=[];for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i].r,b=rects[j].r;if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)bad.push(rects[i].name+' / '+rects[j].name);}return {overflow:Math.max(0,document.documentElement.scrollWidth-w),overlaps:bad};});console.log(width+'px '+p+' overflow='+layout.overflow+' overlaps='+layout.overlaps.join(','));assert.deepEqual(layout.overlaps,[],p+' at '+width+'px');assert.equal(layout.overflow,0,p+' page overflow at '+width+'px');}}
  assert.deepEqual(errors,[]);await ctx.close();console.log('Responsive header checks passed for '+pages.length+' pages at 390, 768 and 1440 px.');

@@ -33,9 +33,11 @@ function write(entries,expected){
 
 const freeKey='tracker-autosave:run',runKey=id=>id?id+':run':freeKey,templateKey=id=>id+':template';
 let id=query.get('scene'),mode=query.get('mode')==='prepare'?'prepare':'run';
-let ready=false,busy=false,dirty=false,timer=null,writing=null,revision=0,lastSignature='',lastBlob=null,runToken=null,stale=false;
+let ready=false,busy=false,dirty=false,timer=null,writing=null,revision=0,lastSignature='',lastImages=[],runToken=null,stale=false;
 const autosaveKey=()=>mode==='run'?runKey(id):null;
-const signature=state=>JSON.stringify({...state,image:state.image?{...state.image,blob:undefined}:null});
+const signature=state=>JSON.stringify(state,(key,value)=>key==='blob'?undefined:value);
+const images=state=>[state.image?.blob,...(state.phases||[]).map(slot=>slot.layout?.image?.blob)];
+const sameImages=(a,b)=>a.length===b.length&&a.every((value,index)=>value===b[index]);
 const freshRun=state=>({...state,runToken:crypto.randomUUID(),resumeAvailable:false});
 const resumable=state=>!!state&&state.resumeAvailable!==false;
 const picker=el('scenePicker'),list=el('scenePickerList'),header=el('sceneFolder');
@@ -52,9 +54,57 @@ const back=button('Voltar à campanha',async()=>{
  dirty=false;
  window.location.href='campanha.html';
 });
+const phaseBar=el('mapPhases'),phaseList=el('phaseList'),carry=el('phaseCarry');
+let imageLoading=false;
+function lockPhaseTools(){
+ phaseBar.inert=busy||!ready||imageLoading;
+ save.disabled=phaseBar.inert;
+}
+window.addEventListener('advanced-image-loading',e=>{
+ imageLoading=e.detail;lockPhaseTools();
+});
+window.addEventListener('advanced-map-image',schedule);
+function phaseName(index,name){
+ return 'Fase '+(index+1)+(name?' · '+name:'');
+}
+function renderPhases(){
+ const names=map.phaseNames;
+ phaseList.replaceChildren();
+ names.forEach((name,index)=>{
+   const label=phaseName(index,name);
+   const item=button('',()=>changeMap(()=>map.changePhase(index,carry.checked)));
+   item.append(make('span',label));item.title=label;
+   item.setAttribute('aria-pressed',String(index===map.phaseIndex));
+   phaseList.append(item);
+ });
+ el('phaseRemove').disabled=names.length<2;
+ el('phaseCarryLabel').hidden=names.length<2;
+ if(names.length<2)carry.checked=false;
+ const active=phaseList.children[map.phaseIndex];
+ if(active.offsetLeft<phaseList.scrollLeft||active.offsetLeft+active.offsetWidth>phaseList.scrollLeft+phaseList.clientWidth)
+   phaseList.scrollLeft=active.offsetLeft-(phaseList.clientWidth-active.offsetWidth)/2;
+ lockPhaseTools();
+}
+function changeMap(action){
+ if(!ready||busy||imageLoading)return;
+ try{action();renderPhases();schedule();}
+ catch(err){alert('Não foi possível alterar a fase. '+err.message);}
+}
+el('phaseAdd').onclick=()=>changeMap(()=>map.addPhase());
+el('phaseImage').onclick=()=>el('phaseFile').click();
+el('phaseRename').onclick=async()=>{
+ const name=await RPGDialog.prompt('Nome da fase (até 48 caracteres)',map.phaseNames[map.phaseIndex]);
+ if(name!==null)changeMap(()=>map.renamePhase(name));
+};
+el('phaseRemove').onclick=async()=>{
+ const names=map.phaseNames,i=map.phaseIndex;
+ if(names.length>1&&await RPGDialog.confirm('Excluir '+phaseName(i,names[i])+' com seu mapa e posições? Os combatentes serão mantidos.'))
+   changeMap(()=>map.removePhase());
+};
 function updateBar(){
+ renderPhases();
  bar.replaceChildren();
- save.disabled=busy||!ready;
+ lockPhaseTools();
  if(id)bar.append(make('strong',mode==='prepare'?'Preparação de cenário':'Combate do cenário'),save,back);
  bar.append(status);
  const text=el('advancedResetMessage');
@@ -64,12 +114,13 @@ function updateBar(){
 }
 function baseline(state,message){
  dirty=false;stale=false;
- lastSignature=signature(state);lastBlob=state.image?.blob||null;
+ lastSignature=signature(state);lastImages=images(state);
  save.textContent=mode==='prepare'?'Salvar cenário':'Salvar estado no cenário';
  status.textContent=message;
 }
 function stopTimer(){if(timer!==null){clearTimeout(timer);timer=null;}}
 function mapState(state,targetMode,fromTemplate){
+ carry.checked=false;
  resetCombat();
  map.setPreparation(targetMode==='prepare');
  if(state){
@@ -92,16 +143,16 @@ function setUrl(){
 }
 
 async function saveTemplate(){
- if(busy||!ready||!id)return;
+ if(busy||!ready||!id||imageLoading)return;
  if(mode==='run'&&!await RPGDialog.confirm('Salvar o estado atual como a nova referência deste cenário? O próximo reset voltará a este ponto.'))return;
  if(busy)return;
- busy=true;save.disabled=true;save.textContent='Salvando…';stopTimer();
+ busy=true;lockPhaseTools();save.textContent='Salvando…';stopTimer();
  let savedState;
  try{
    if(writing)await writing;
    const state=await map.snapshot();
    if(mode==='prepare'){
-     const preset={...state,combatState:{...state.combatState,override:false}};
+     const preset={...map.startAtFirst(state),combatState:{...state.combatState,override:false}};
      await write([[templateKey(id),preset]]);
    }else{
      const checkpoint=freshRun(state);
@@ -116,11 +167,11 @@ async function saveTemplate(){
    alert('Não foi possível salvar o cenário. '+error.message);
  }finally{
    save.textContent=mode==='prepare'?'Salvar cenário':'Salvar estado no cenário';
-   busy=false;save.disabled=!ready;
+   busy=false;lockPhaseTools();
  }
  if(savedState){
    const latest=await map.snapshot();
-   if(signature(latest)!==signature(savedState)||(latest.image?.blob||null)!==(savedState.image?.blob||null))schedule();
+   if(signature(latest)!==signature(savedState)||!sameImages(images(latest),images(savedState)))schedule();
  }
 }
 async function leaveCurrent(){
@@ -147,7 +198,7 @@ async function loadScene(nextId,nextMode,{fromPicker=false,choose=false}={}){
  if(fromPicker&&!await leaveCurrent())return;
  if(busy)return;
  const wasReady=ready,previousMode=mode;
- busy=true;ready=false;save.disabled=true;stopTimer();
+ busy=true;ready=false;lockPhaseTools();stopTimer();
  try{
    if(writing)await writing;
    const template=nextId?await read(templateKey(nextId)):null;
@@ -168,7 +219,7 @@ async function loadScene(nextId,nextMode,{fromPicker=false,choose=false}={}){
        token=checkpoint.runToken;
      }
      id=nextId;mode=nextMode;runToken=token;ready=true;
-     baseline(current,recovered&&resumable(recovery)?'✓ Combate retomado':template?'Cenário salvo carregado':nextMode==='prepare'?'Salve para registrar o cenário.':'Retomada automática ativa');
+     baseline(current,recovered&&resumable(recovery)?'✓ Combate retomado':template?'Cenário salvo carregado':nextMode==='prepare'?'Salve para registrar o cenário. O combate começa na fase 1.':'Retomada automática ativa');
      if(fromPicker||choose)setUrl();
      if(fromPicker)picker.close();
    }catch(error){
@@ -184,7 +235,7 @@ async function loadScene(nextId,nextMode,{fromPicker=false,choose=false}={}){
 }
 async function restoreSaved(){
  if(busy||!ready)return;
- busy=true;save.disabled=true;stopTimer();
+ busy=true;lockPhaseTools();stopTimer();
  try{
    if(writing)await writing;
    const saved=id?await read(templateKey(id)):null;
@@ -215,7 +266,7 @@ function schedule(){
  dirty=true;revision++;
  if(mode==='prepare'){
    save.textContent='Salvar cenário';
-   status.textContent='Alterações aguardando salvamento';
+   status.textContent=map.phaseNames.length>1?'Alterações pendentes · O combate começa na fase 1':'Alterações aguardando salvamento';
    return;
  }
  if(timer===null&&!writing)timer=setTimeout(()=>{timer=null;void flushAutosave();},1500);
@@ -228,14 +279,14 @@ async function flushAutosave(){
  status.textContent='Salvando retomada do combate…';
  writing=(async()=>{
    try{
-     const state=await map.snapshot(),sig=signature(state),blob=state.image?.blob||null;
-     if(sig!==lastSignature||blob!==lastBlob){
+     const state=await map.snapshot(),sig=signature(state),files=images(state);
+     if(sig!==lastSignature||!sameImages(files,lastImages)){
        const committed=await write([[key,{...state,runToken:token,resumeAvailable:true}]],{key,token});
        if(!committed){
          stale=true;status.textContent='Este combate foi reiniciado em outra aba.';
          return;
        }
-       lastSignature=sig;lastBlob=blob;
+       lastSignature=sig;lastImages=files;
      }
      if(version===revision)dirty=false;
      status.textContent='✓ Retomada do combate salva';
@@ -290,7 +341,7 @@ if(baseFile)baseFile.onchange=async()=>{
    const previous=await map.snapshot();
    try{map.restore(RPGBaseMap.trackerState(layout,previous));}
    catch(error){map.restore(previous);throw error;}
-   schedule();await flushAutosave();
+   renderPhases();schedule();await flushAutosave();
    if(mode==='run'&&!dirty)status.textContent='Mapa importado. Retomada do combate salva.';
  }catch(error){alert('Não foi possível importar o mapa da base. '+error.message);}
  finally{baseFile.disabled=false;}
