@@ -120,7 +120,7 @@ function edit(record,fields){
  const c=getCampanhaAtiva(),getters=[];
  for(const [campo,input] of Object.entries(fields)){
    if(!input)continue;
-   let text=input.value,links=move(ranges(record,campo),string(record?.[campo]),text),before;
+   let text=input.value,links=move(ranges(record,campo),string(record?.[campo]),text),before,rightSelection;
    const tags=document.createElement('div');tags.className='campaign-ref-tags';
    input.closest('label').after(tags);
    input.title='Selecione um trecho e clique com o botão direito para vincular um NPC, ficha ou monstro.';
@@ -141,8 +141,17 @@ function edit(record,fields){
      const next=move(links,text,input.value,before);
      text=input.value;before=null;apply(next);
    });
+   // Chromium can collapse a selected textarea range on right-click,
+   // particularly when the pointer lands on its padding.
+   input.addEventListener('mousedown',e=>{
+     rightSelection=null;
+     if(e.button!==2)return;
+     rightSelection=selected(input.value,input.selectionStart,input.selectionEnd);
+     if(rightSelection)e.preventDefault();
+   });
    input.addEventListener('contextmenu',e=>{
-     const selection=selected(text,input.selectionStart,input.selectionEnd);
+     const selection=rightSelection||selected(input.value,input.selectionStart,input.selectionEnd);
+     rightSelection=null;
      menu(e,input,c,campo,links,selection,null,apply);
    });
    redraw();

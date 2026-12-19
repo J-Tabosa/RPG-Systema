@@ -326,7 +326,9 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
    await form.getByRole('button',{name:'Editar',exact:true}).click();
    const notes=form.getByLabel('Anotações',{exact:true});
    await notes.fill('O guardião');
-   await right(notes);
+   await notes.selectText();
+   assert.equal(await notes.evaluate(n=>n.value.slice(n.selectionStart,n.selectionEnd)),'O guardião');
+   await notes.click({button:'right',position:{x:35,y:17}});
    await pick('monster','Lobo');
    await form.locator('[data-rpg-ref="sheet:m"]').waitFor();
    await form.getByRole('button',{name:'Vincular ficha de monstro'}).click();
