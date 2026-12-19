@@ -268,3 +268,24 @@
 .npc-sale-summary{border:1px solid var(--border);border-radius:6px;padding:10px;background:var(--card);display:grid;gap:6px;color:var(--gold2)}
 .npc-sale-summary p{margin:0}
 .npc-sale-error{color:var(--red2);font-size:13px;margin:0}
+
+/* Quest detail and editor share the same spacious dialog and reading order. */
+.quest-dialog.quest-detail-dialog{width:min(920px,calc(100vw - 24px));max-height:90dvh;box-sizing:border-box}
+.quest-detail-content{display:grid;gap:10px;min-width:0}
+.quest-detail-content>.worldbook-muted{margin:0}
+.quest-detail-dialog .quest-detail{min-width:0;overflow-wrap:anywhere}
+.quest-detail-dialog .worldbook-detail{white-space:pre-wrap;line-height:1.55}
+.quest-monster-links{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.quest-monster-links>button{width:100%;box-sizing:border-box;white-space:normal;text-align:left;justify-content:flex-start;overflow-wrap:anywhere;padding:10px 12px}
+.quest-inline-editor{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:0;min-width:0}
+.quest-inline-editor .quest-detail{padding:8px 0}
+.quest-edit-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quest-inline-editor textarea{min-height:8rem;resize:vertical;max-width:100%;box-sizing:border-box}
+.quest-inline-editor textarea[aria-label="Anotações"]{min-height:18rem}
+.quest-inline-editor .qol-encounter-list{display:grid;gap:10px}
+.quest-inline-editor .qol-encounter-row{gap:12px;padding:8px 10px;min-width:0}
+.quest-inline-editor .qol-encounter-row>div{min-width:0;overflow-wrap:anywhere}
+.quest-edit-footer{position:sticky;bottom:0;background:var(--surface);padding:8px 0;z-index:1;border-top:1px solid var(--border)}
+.quest-edit-footer .worldbook-actions{margin-top:0}
+.quest-edit-footer .event-error:empty{display:none}
+@media(max-width:540px){.quest-dialog.quest-detail-dialog{padding:14px}.quest-edit-meta{grid-template-columns:minmax(0,1fr)}}
