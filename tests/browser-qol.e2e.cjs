@@ -5,12 +5,12 @@ const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new
  const ctx=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block',acceptDownloads:true}),page=await ctx.newPage(),errors=[],native=[];page.on('pageerror',e=>{errors.push(page.url()+' '+e.stack);console.error('Page error:',page.url(),e.stack);});await ctx.addInitScript(()=>window.addEventListener('rpg-storage-loaded',()=>{window.__rpgReady=true;},{once:true}));page.on('dialog',async d=>{native.push(d.type());await d.accept();});await ctx.route('**/*',route=>route.request().url().startsWith(url)||route.request().url().startsWith('data:')?route.continue():route.abort());
  const open=async p=>{await page.goto(url+'/'+p,{waitUntil:'domcontentloaded'});if(await page.locator('script[src*="rpg-storage-boot"]').count())await page.waitForFunction(()=>window.__rpgReady===true);};
  await open('index.html');await page.evaluate(()=>{const monster={id:'m',name:'Lobo',type:'monster',folder:'base',level:'1/4',attrs:[],combat:[{id:'hpmax',val:10},{id:'hpcur',val:10},{id:'ca',val:12}],skills:[],habilidades:[],equipment:[],spells:[]},player={...monster,id:'p',name:'Herói',type:'player',folder:'player',level:4,moedas:{ouro:20},equipment:[{name:'Poção',qty:3,cat:'consumivel',weight:1,desc:''}]};localStorage.setItem('rpg_fichas_v1',JSON.stringify([
-   monster,player,
+   monster,player,{...monster,id:'helm_sheet',name:'Helm (ficha)',type:'neutral',level:8,attrs:[{id:'for',val:18}],combat:[{id:'hpmax',val:42},{id:'ca',val:17},{id:'init',val:3},{id:'vel',val:12}]},
    {...monster,id:'aranha',name:'Aranha das ruínas',folder:'ruinas',level:10},
    {...monster,id:'espectro',name:'Espectro da torre abandonada das ruínas',folder:'ruinas',level:2,variantOf:'m'},
    ...Array.from({length:115},(_,i)=>({...monster,id:'z'+i,name:'Zumbi das ruínas '+(i+1),folder:'ruinas'})),
    {...monster,id:'manual',name:'Criatura do Manual',folder:'manual_monstros_expanded'}
- ]));localStorage.setItem('rpg_monstros_pastas',JSON.stringify([{id:'ruinas',nome:'Criaturas das ruínas'}]));localStorage.setItem('rpg_campanhas_v1',JSON.stringify([{id:'c',nome:'Teste QoL',descricao:'',participantes:['p'],sessoes:[{id:'s1',titulo:'Capítulo 1',subtitulo:'',texto:'<p>Original <span data-rpg-ref="npc:n">Sephiro</span></p>',monstrosVinculados:['m'],cenarios:[{id:'scene_qol',nome:'Ensaio de cenário'}]},{id:'s2',titulo:'Capítulo 2',subtitulo:'',texto:'<p>Segunda sessão</p>',monstrosVinculados:[],cenarios:[]}],worldbook:{npcs:[{id:'n',nome:'Sephiro',tipo:'NPC',local:'Distrito Comercial — Praça dos Mil Mercadores',profissao:'Vendedor',loja:{ativa:true,itens:[{nome:'Poção',preco:'10 PO',quantidade:'3',descricao:'',cat:'consumivel',weight:1},{nome:'Bolsa de Conservação',preco:'1000',quantidade:'1',descricao:'Espaço extradimensional; consulte as regras da bolsa.',cat:'item',weight:1}]}},{id:'n2',nome:'Renata',tipo:'NPC'}],quests:[{id:'legacy_done',nome:'Missão antiga',tipo:'Principal',status:'Concluída',notas:'Já concluída'},{id:'new_q',nome:'Missão em teste',tipo:'Principal',status:'Em andamento',objetivo:'Sephiro',vinculosTexto:[{campo:'objetivo',inicio:0,fim:7,texto:'Sephiro',ref:'npc:n'}]}],eventos:[],diario:[],bestiario:['m'],atlasNodes:[{id:'town',nome:'Beliham',tipo:'Cidade',x:0,y:0,encontros:['m'],pontosInteresse:[{id:'tower',nome:'Torre',encontros:['espectro']}]}],base:{nome:'Casa',cols:3,rows:3,salas:[{id:'room',nome:'Depósito',x:0,y:0,npcIds:['n']}],baus:[{id:'chest',nome:'Baú de teste',roomId:'room',itens:[]}]}}}]));});
+ ]));localStorage.setItem('rpg_monstros_pastas',JSON.stringify([{id:'ruinas',nome:'Criaturas das ruínas'}]));localStorage.setItem('rpg_campanhas_v1',JSON.stringify([{id:'c',nome:'Teste QoL',descricao:'',participantes:['p'],sessoes:[{id:'s1',titulo:'Capítulo 1',subtitulo:'',texto:'<p>Original <span data-rpg-ref="npc:n">Sephiro</span></p>',monstrosVinculados:['m'],cenarios:[{id:'scene_qol',nome:'Ensaio de cenário'}]},{id:'s2',titulo:'Capítulo 2',subtitulo:'',texto:'<p>Segunda sessão</p>',monstrosVinculados:[],cenarios:[]}],worldbook:{npcs:[{id:'n',nome:'Sephiro',tipo:'NPC',local:'Distrito Comercial — Praça dos Mil Mercadores',profissao:'Vendedor',loja:{ativa:true,itens:[{nome:'Poção',preco:'10 PO',quantidade:'3',descricao:'',cat:'consumivel',weight:1},{nome:'Bolsa de Conservação',preco:'1000',quantidade:'1',descricao:'Espaço extradimensional; consulte as regras da bolsa.',cat:'item',weight:1}]}},{id:'n2',nome:'Renata',tipo:'NPC'},{id:'helm',nome:'Helm',tipo:'NPC',fichaId:'helm_sheet'},{id:'guild',nome:'Grupo de teste',tipo:'Grupo'}],quests:[{id:'legacy_done',nome:'Missão antiga',tipo:'Principal',status:'Concluída',notas:'Já concluída'},{id:'new_q',nome:'Missão em teste',tipo:'Principal',status:'Em andamento',objetivo:'Sephiro',vinculosTexto:[{campo:'objetivo',inicio:0,fim:7,texto:'Sephiro',ref:'npc:n'}]}],eventos:[],diario:[],bestiario:['m'],atlasNodes:[{id:'town',nome:'Beliham',tipo:'Cidade',x:0,y:0,encontros:['m'],pontosInteresse:[{id:'tower',nome:'Torre',encontros:['espectro']}]}],base:{nome:'Casa',cols:3,rows:3,salas:[{id:'room',nome:'Depósito',x:0,y:0,npcIds:['n']}],baus:[{id:'chest',nome:'Baú de teste',roomId:'room',itens:[]}]}}}]));});
  await page.locator('#homeGlobalQuery').fill('Sephiro');await page.locator('#globalSearchResults').getByRole('link',{name:/Sephiro/}).waitFor();
  const globalFilter=page.getByRole('combobox',{name:'Tipo de resultado'});
  assert.equal(await globalFilter.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 20, 20)');
@@ -545,6 +545,33 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
    await page.getByText('✓ Cenário salvo',{exact:true}).waitFor();
    console.log('Full campaign ZIP with phase images and token positions passed.');
  }
+ // Campaign NPCs are available in both trackers, without creating extra sheets.
+ for(const tracker of ['tracker','tracker-advanced']){
+   await open('pages/'+tracker+'.html');
+   if(tracker==='tracker-advanced')await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
+   const before=await page.evaluate(()=>loadAllFichas().length);
+   await page.evaluate(()=>{openImportModal({col:1,row:1});showNpcsImport();});
+   const modal=page.locator('#importModal');
+   await modal.getByLabel('Campanha dos NPCs').selectOption('c');
+   assert.equal(await modal.getByRole('button',{name:'Adicionar NPC Grupo de teste'}).count(),0);
+   await modal.getByRole('button',{name:'Adicionar NPC Helm',exact:true}).click();
+   await modal.getByRole('button',{name:'Adicionar NPC Renata',exact:true}).click();
+   const result=await page.evaluate(()=>{
+     const linked=combatants.find(c=>c.campaignNpcId==='helm'),basic=combatants.find(c=>c.campaignNpcId==='n2');
+     return {linked:[linked.name,linked.type,linked.fichaId,linked.hpMax,linked.ac,linked.init,linked.attrs[0].val],basic:[basic.name,basic.type,basic.fichaId,basic.hpMax,basic.hpCur,basic.ac,basic.init,basic.attrs.map(a=>a.val)],count:loadAllFichas().length,
+       placed:window.AdvancedMap?AdvancedMap.positions.get(basic.id):null};
+   });
+   assert.deepEqual(result.linked,['Helm','neutral','helm_sheet',42,17,3,18]);
+   assert.deepEqual(result.basic,['Renata','neutral',null,5,5,10,0,[0,0,0,0,0,0]]);
+   assert.equal(result.count,before);
+   if(tracker==='tracker-advanced')assert.deepEqual(result.placed,{col:1,row:1});
+   await modal.getByRole('button',{name:'Remover NPC Renata',exact:true}).click();
+   await modal.getByRole('button',{name:'Remover NPC Helm',exact:true}).click();
+   await modal.getByRole('button',{name:'Fechar',exact:true}).click();
+   assert.equal(await page.evaluate(()=>combatants.filter(c=>c.campaignNpcId==='helm'||c.campaignNpcId==='n2').length),0);
+   if(tracker==='tracker-advanced')await page.evaluate(()=>RPGSceneAutosave.flush());
+ }
+ console.log('Campaign NPC imports, linked sheets, basic attributes and map placement passed.');
  const pages=['index.html',...fs.readdirSync(path.join(root,'pages')).filter(x=>x.endsWith('.html')).map(x=>'pages/'+x)];
  for(const width of [390,768,1440]){await page.setViewportSize({width,height:900});for(const p of pages){await open(p);const layout=await page.evaluate(()=>{const w=document.documentElement.clientWidth,els=[...document.querySelectorAll('.header-actions > button,.header-actions > a,.header-actions > form')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden';}),rects=els.map(e=>({name:e.id||e.textContent.trim(),r:e.getBoundingClientRect()})),bad=[];for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i].r,b=rects[j].r;if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)bad.push(rects[i].name+' / '+rects[j].name);}return {overflow:Math.max(0,document.documentElement.scrollWidth-w),overlaps:bad};});console.log(width+'px '+p+' overflow='+layout.overflow+' overlaps='+layout.overlaps.join(','));assert.deepEqual(layout.overlaps,[],p+' at '+width+'px');assert.equal(layout.overflow,0,p+' page overflow at '+width+'px');}}
  assert.deepEqual(errors,[]);await ctx.close();console.log('Responsive header checks passed for '+pages.length+' pages at 390, 768 and 1440 px.');

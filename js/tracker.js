@@ -304,6 +304,70 @@ function showNpcsImport() {
   const todas = loadAllFichas();
   const fichas = todas.filter((f) => f.type === "neutral" || f.type === "npc");
   renderImportList(fichas, "neutral", "#2a5080");
+  const container=document.getElementById("importModalContent"),panel=document.createElement("div"),heading=document.createElement("h4");
+  renderCampaignNpcPicker(panel);
+  heading.textContent="Fichas de NPC avulsas";heading.className="campaign-npc-heading";
+  container.prepend(panel,heading);
+}
+
+// NPCs da campanha: nenhuma ficha global é criada ao importar.
+let selectedNpcCampaign, npcSceneContext, campaignNpcQuery='';
+function loadTrackerCampaigns(){
+  try{const v=JSON.parse(RPGStorage.getItem("rpg_campanhas_v1")||"[]");return Array.isArray(v)?v.filter(c=>c&&typeof c.id==="string"):[];}catch(_){return [];}
+}
+function campaignForScene(campaigns){
+  const scene=new URLSearchParams(location.search).get("scene");
+  return scene?campaigns.find(c=>(c.sessoes||[]).some(s=>(s.cenarios||[]).some(v=>v.id===scene)))?.id||"":"";
+}
+function campaignNpcPortrait(campaignId,npcId){return 'campaign-atlas:'+campaignId+':people:'+npcId;}
+function combatantPortrait(c){return c.fichaId||(c.campaignNpcId?campaignNpcPortrait(c.campaignId,c.campaignNpcId):'');}
+function zeroNpcAttrs(){return [['for','Força'],['des','Destreza'],['con','Constituição'],['int','Inteligência'],['sab','Sabedoria'],['car','Carisma']].map(([id,label])=>({id,label,abr:id.toUpperCase(),val:0}));}
+function campaignNpcRecords(c){return (Array.isArray(c?.worldbook?.npcs)?c.worldbook.npcs:[]).filter(n=>n&&typeof n.id==="string"&&typeof n.nome==="string"&&!['Grupo','Facção','Organização'].includes(n.tipo));}
+function importCampaignNPC(campaignId,npcId){
+  const c=loadTrackerCampaigns().find(c=>c.id===campaignId),n=campaignNpcRecords(c).find(n=>n.id===npcId);
+  if(!n)return;
+  const f=loadAllFichas().find(f=>f.id===n.fichaId);
+  return importFicha(f?.id||null,"neutral",{campaignId,npcId,name:n.nome});
+}
+function renderCampaignNpcPicker(host,externalQuery){
+  const campaigns=loadTrackerCampaigns(),current=campaignForScene(campaigns);
+  if(npcSceneContext!==current){npcSceneContext=current;selectedNpcCampaign=current;}
+  if(selectedNpcCampaign&&!campaigns.some(c=>c.id===selectedNpcCampaign))selectedNpcCampaign="";
+  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
+  const panel=make("section","campaign-npc-picker"),heading=make("h4","campaign-npc-heading","NPCs da campanha"),controls=make("div","campaign-npc-controls"),select=make("select");
+  select.setAttribute("aria-label","Campanha dos NPCs");
+  for(const [value,label] of [["","Todas as campanhas"],...campaigns.map(c=>[c.id,c.nome||"Campanha"])]){const o=make("option","",label);o.value=value;select.append(o);}
+  select.value=selectedNpcCampaign||"";
+  const search=make("input");search.type="search";search.placeholder="Pesquisar NPC da campanha…";search.setAttribute("aria-label","Pesquisar NPC da campanha");search.value=campaignNpcQuery;
+  controls.append(select);if(externalQuery===undefined)controls.append(search);
+  const list=make("div","campaign-npc-list"),fold=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  panel.append(heading,controls,list);host.append(panel);
+  function draw(){
+    list.replaceChildren();const query=fold(externalQuery??search.value),sheets=loadAllFichas();
+    for(const c of campaigns.filter(c=>!select.value||c.id===select.value)){
+      const entries=campaignNpcRecords(c).filter(n=>fold(n.nome).includes(query)).sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR"));
+      if(!entries.length)continue;
+      list.append(make("div","campaign-npc-group",c.nome||"Campanha"));
+      for(const n of entries){
+        const f=sheets.find(f=>f.id===n.fichaId),row=make("div","fii campaign-npc-row"),avatar=make("div","fii-av",n.nome[0]?.toUpperCase()||"?");
+        avatar.dataset.portrait=f?.id||campaignNpcPortrait(c.id,n.id);
+        const info=make("div","fii-info");info.append(make("div","fii-name",n.nome));
+        const group=(c.worldbook?.npcs||[]).find(v=>v.id===n.groupId)?.nome||n.grupo;
+        info.append(make("div","fii-sub",[group,f?'Ficha vinculada':'NPC básico · atributos 0'].filter(Boolean).join(" · ")),
+          make("div","fii-sub","HP "+(f?.combat?.find(x=>x.id==="hpmax")?.val??(f?20:5))+" · CA "+(f?.combat?.find(x=>x.id==="ca")?.val??10)));
+        const count=combatants.filter(x=>x.campaignId===c.id&&x.campaignNpcId===n.id).length;
+        if(count)info.append(make("small","fii-sub",count+"× no combate"));
+        const actions=make("div","campaign-npc-buttons");
+        if(count){const minus=make("button","btn sm danger","−");minus.type="button";minus.setAttribute("aria-label","Remover NPC "+n.nome);minus.onclick=()=>{const last=combatants.filter(x=>x.campaignId===c.id&&x.campaignNpcId===n.id).at(-1);if(last)removeImportedCombatant(last.id);};actions.append(minus);}
+        const plus=make("button","btn sm","+");plus.type="button";plus.setAttribute("aria-label","Adicionar NPC "+n.nome);plus.title="Adicionar "+n.nome;plus.onclick=()=>importCampaignNPC(c.id,n.id);
+        actions.append(plus);row.append(avatar,info,actions);list.append(row);
+      }
+    }
+    if(!list.children.length)list.append(make("p","empty-state","Nenhum NPC da campanha encontrado."));
+  }
+  select.onchange=()=>{selectedNpcCampaign=select.value;draw();};
+  search.oninput=()=>{campaignNpcQuery=search.value;draw();};
+  draw();
 }
 
 // Função auxiliar para renderizar a lista de importação (Jogadores e NPCs)
@@ -323,7 +387,7 @@ function renderImportList(fichas, type, defaultColor) {
       const init = (f.combat?.find((x) => x.id === "init") || { val: 0 }).val;
       const color =
         resolveCombatantTheme(f)?.name || defaultColor;
-      const instances = combatants.filter((x) => x.fichaId === f.id).length;
+      const instances = combatants.filter((x) => x.fichaId === f.id&&!x.campaignNpcId).length;
       const badgeText =
         instances > 0
           ? ` <span style="font-size:11px;color:var(--gold);font-weight:bold;margin-left:4px">(${instances}x)</span>`
@@ -436,7 +500,7 @@ function showMonstersInFolder(folderName) {
         const ca = (f.combat?.find((x) => x.id === "ca") || { val: 10 }).val;
         const init = (f.combat?.find((x) => x.id === "init") || { val: 0 }).val;
         const color = "#c05050";
-        const instances = combatants.filter((x) => x.fichaId === f.id).length;
+        const instances = combatants.filter((x) => x.fichaId === f.id&&!x.campaignNpcId).length;
         const badgeText =
           instances > 0
             ? ` <span style="font-size:11px;color:var(--gold);font-weight:bold;margin-left:4px">(${instances}x)</span>`
@@ -471,10 +535,11 @@ function showMonstersInFolder(folderName) {
 }
 
 // Função de importação unificada
-function importFicha(id, type) {
+function importFicha(id, type, npc=null) {
   if (window.AdvancedMap?.canImportAtCell?.() === false) return;
   const todas = loadAllFichas();
-  const f = todas.find((x) => x.id === id);
+  const linked = todas.find((x) => x.id === id);
+  const f = linked || (npc ? {name:npc.name,type:"neutral",attrs:zeroNpcAttrs(),combat:[{id:"hpmax",val:5},{id:"ca",val:10},{id:"init",val:0}]} : null);
   if (!f) return;
   const hpMax = (f.combat?.find((x) => x.id === "hpmax") || { val: 20 }).val;
   const ca = (f.combat?.find((x) => x.id === "ca") || { val: 10 }).val;
@@ -482,18 +547,19 @@ function importFicha(id, type) {
 
   const corFicha = resolveCombatantTheme(f)?.name || null;
 
-  let finalName = f.name;
-  const existingCopies = combatants.filter((x) => x.fichaId === f.id);
+  const baseName = npc?.name || f.name;
+  let finalName = baseName;
+  const existingCopies = combatants.filter((x) => npc ? x.campaignId===npc.campaignId&&x.campaignNpcId===npc.npcId : x.fichaId===f.id&&!x.campaignNpcId);
 
   if (existingCopies.length > 0) {
-    const firstCopy = existingCopies.find((x) => x.name === f.name);
+    const firstCopy = existingCopies.find((x) => x.name === baseName);
     if (firstCopy) {
-      firstCopy.name = `${f.name} 1`;
+      firstCopy.name = `${baseName} 1`;
     }
 
     let nextNum = 1;
     const rx = new RegExp(
-      `^${f.name.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&")}\\s+(\\d+)$`
+      `^${baseName.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&")}\\s+(\\d+)$`
     );
 
     existingCopies.forEach((c) => {
@@ -506,7 +572,7 @@ function importFicha(id, type) {
       }
     });
 
-    finalName = `${f.name} ${nextNum}`;
+    finalName = `${baseName} ${nextNum}`;
   }
 
   const imported = {
@@ -520,7 +586,8 @@ function importFicha(id, type) {
     ac: ca,
     conditions: [],
     dead: false,
-    fichaId: f.id,
+    fichaId: linked?.id || null,
+    ...(npc?{campaignId:npc.campaignId,campaignNpcId:npc.npcId,fichaType:linked?.type||null,attrs:structuredClone(f.attrs||[])}:{}),
     fichaClass: f.class || "",
     fichaLevel: f.level ?? null,
     groupId: null,
@@ -531,7 +598,7 @@ function importFicha(id, type) {
   window.AdvancedMap?.placeImported?.(imported.id);
 
   addLog(
-    `📜 <em>${finalName}</em> importado (HP ${hpMax}, Init ${init}, Defesa ${ca})`
+    `📜 <em>${RPGSecurity.escape(finalName)}</em> importado (HP ${hpMax}, Init ${init}, Defesa ${ca})`
   );
   refreshImportModalView();
   render();
@@ -539,10 +606,13 @@ function importFicha(id, type) {
 
 // Remover especificamente uma instância do modal através do botão "-"
 function removeImportedFicha(fichaId) {
-  const existingCopies = combatants.filter((x) => x.fichaId === fichaId);
+  const existingCopies = combatants.filter((x) => x.fichaId === fichaId&&!x.campaignNpcId);
   if (!existingCopies.length) return;
-
-  const lastCopy = existingCopies[existingCopies.length - 1];
+  removeImportedCombatant(existingCopies.at(-1).id);
+}
+function removeImportedCombatant(id){
+  const lastCopy=combatants.find(x=>x.id===id);
+  if(!lastCopy)return;
   const idx = combatants.findIndex((x) => x.id === lastCopy.id);
   if (idx > -1) {
     if (idx < currentTurn && combatants.length > 1)
@@ -894,7 +964,7 @@ function renderTrack() {
       return `<div class="init-token ${c.type}${active ? " active" : ""}${
         c.dead ? " dead" : ""
       }" onclick="setTurn('${c.id}')">
-      <div class="tok-name" style="color:${itemColor}">${!compact&&c.fichaId?`<span class="tok-portrait" data-portrait="${String(c.fichaId).replace(/[^a-zA-Z0-9_-]/g, '')}" style="display:inline-flex;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:4px;align-items:center;justify-content:center;background:${itemColor}22">${RPGSecurity.escape(c.name[0]?.toUpperCase())}</span>`:""}${c.name}</div>
+      <div class="tok-name" style="color:${itemColor}">${!compact&&combatantPortrait(c)?`<span class="tok-portrait" data-portrait="${RPGSecurity.escape(combatantPortrait(c))}" style="display:inline-flex;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:4px;align-items:center;justify-content:center;background:${itemColor}22">${RPGSecurity.escape(c.name[0]?.toUpperCase())}</span>`:""}${RPGSecurity.escape(c.name)}</div>
       <div class="tok-init">${c.init}</div>
       ${compact ? "" : `<div class="tok-hp" style="color:${hpColor(pct)}">${c.hpCur}/${c.hpMax}${tempHpDisplay}</div>`}
     </div>`;
@@ -955,10 +1025,10 @@ function renderCards() {
         c.dead ? " dead" : ""
       }">
       <div class="c-card-top">
-        <div class="c-avatar" data-portrait="${String(c.fichaId||'').replace(/[^a-zA-Z0-9_-]/g, '')}" style="background:${itemColor}22; border-color:${itemColor}; color:${itemColor}">${RPGSecurity.escape(c.name[0]?.toUpperCase())}</div>
+        <div class="c-avatar" data-portrait="${RPGSecurity.escape(combatantPortrait(c))}" style="background:${itemColor}22; border-color:${itemColor}; color:${itemColor}">${RPGSecurity.escape(c.name[0]?.toUpperCase())}</div>
         <div class="c-info">
           <div class="c-name" style="color:${itemColor}">${
-        c.name
+        RPGSecurity.escape(c.name)
       }${badges}</div>
           <div class="c-meta">Defesa ${c.ac} · Init ${c.init} · ${
         c.type === "player"
@@ -967,10 +1037,11 @@ function renderCards() {
           ? "Monstro"
           : "NPC"
       }</div>
+          ${c.campaignNpcId&&!c.fichaId?`<div class="c-meta npc-basic-attributes">${(c.attrs||zeroNpcAttrs()).map(x=>RPGSecurity.escape(x.abr)+' '+Number(x.val)).join(' · ')}</div>`:''}
         </div>
         <div class="c-init-badge">${c.init}</div>
         <div class="c-actions">
-          ${c.fichaId?`<a class="btn sm" href="${c.type==='monster'?'monstros':'ficha'}.html?id=${encodeURIComponent(c.fichaId)}" target="_blank" rel="noopener" title="Abrir ficha" aria-label="Abrir ficha"><i class="ti ti-scroll"></i></a>`:''}
+          ${c.fichaId?`<a class="btn sm" href="${(c.fichaType||c.type)==='monster'?'monstros':'ficha'}.html?id=${encodeURIComponent(c.fichaId)}" target="_blank" rel="noopener" title="Abrir ficha" aria-label="Abrir ficha"><i class="ti ti-scroll"></i></a>`:''}
           <button class="btn sm" onclick="openEdit('${
             c.id
           }')"><i class="ti ti-edit"></i></button>

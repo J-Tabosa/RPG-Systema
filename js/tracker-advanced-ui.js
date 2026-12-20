@@ -139,7 +139,7 @@
       const row=make('div','fii quick-import-row'),avatar=make('div','fii-av',String(f.name||'?')[0].toUpperCase());
       avatar.dataset.portrait=String(f.id).replace(/[^a-zA-Z0-9_-]/g,'');avatar.style.color=color;avatar.style.borderColor=color;avatar.style.background=color+'22';
       const info=make('div','fii-info'),name=make('div','fii-name',f.name);name.style.color=color;info.append(name,make('div','fii-sub',[f.race||f.class,actual==='monster'?(labels[folderOf(f)]||folderOf(f)):null].filter(Boolean).join(' · ')));
-      const count=combatants.filter(c=>c.fichaId===f.id).length,stats=make('span','quick-import-stats','HP '+(f.combat?.find(x=>x.id==='hpmax')?.val??20)+' · CA '+(f.combat?.find(x=>x.id==='ca')?.val??10));
+      const count=combatants.filter(c=>c.fichaId===f.id&&!c.campaignNpcId).length,stats=make('span','quick-import-stats','HP '+(f.combat?.find(x=>x.id==='hpmax')?.val??20)+' · CA '+(f.combat?.find(x=>x.id==='ca')?.val??10));
       info.append(stats);if(count)info.append(make('small','quick-import-count',count+'× no combate'));
       const buttons=make('div','quick-import-buttons');
       if(count){const minus=button('ti-minus','','danger',()=>removeImportedFicha(f.id));minus.setAttribute('aria-label','Remover '+f.name);buttons.append(minus);}
@@ -166,6 +166,7 @@
     }
     if(screen==='folder-detail'){el('importModalDesc').textContent=labels[folderName]||folderName;root.append(button('ti-arrow-left','Voltar para coleções','',()=>{search.value='';showMonstersFolders();}));renderImportResults(monsters.filter(f=>folderOf(f)===folderName),'monster');return;}
     const player=screen==='players';el('importModalDesc').textContent=player?'Fichas de jogadores':'Fichas de NPCs';
+    if(!player){renderCampaignNpcPicker(root,search.value);root.append(make('h4','campaign-npc-heading','Fichas de NPC avulsas'));}
     renderImportResults(all.filter(f=>player?(f.type==='player'||!f.type):['neutral','npc'].includes(f.type)),player?'player':'neutral');
   }
   function go(screen,folderName=null){if(lastModalState.screen!==screen||lastModalState.folderName!==folderName)search.value='';lastModalState={screen,folderName};renderSelector();}

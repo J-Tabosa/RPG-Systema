@@ -637,3 +637,16 @@ body {
     gap: 8px !important;
   }
 }
+/* Importação dos NPCs cadastrados nas campanhas. */
+.campaign-npc-picker{display:grid;gap:8px;min-width:0;margin:8px 0 14px}
+.campaign-npc-heading{font-size:13px;color:var(--gold);margin:8px 0 4px}
+.campaign-npc-controls{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.campaign-npc-controls>*{flex:1 1 140px;min-width:0;max-width:100%;padding:7px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:5px;font:inherit}
+.campaign-npc-list{display:grid;gap:6px;min-width:0;max-height:45vh;overflow:auto}
+.campaign-npc-group{color:var(--muted);font-size:12px;padding:4px 0;overflow-wrap:anywhere}
+.campaign-npc-row{display:flex;align-items:center;gap:8px;min-width:0}
+.campaign-npc-row .fii-info{flex:1;min-width:0;overflow-wrap:anywhere}
+.campaign-npc-row .fii-av{flex:none}
+.campaign-npc-buttons{display:flex;gap:4px;flex:none}
+.campaign-npc-buttons .btn{min-width:36px;min-height:36px;justify-content:center}
+.npc-basic-attributes{white-space:normal;overflow-wrap:anywhere}

@@ -518,7 +518,7 @@
         // Visual shape is independent of the mechanical footprint (square or hex).
         const kind='circle',attrs={r:radius},w=radius*2,h=radius*2,ix=-radius,iy=-radius;
         g.append(node(kind,{...attrs,fill,class:'token-ring'}));
-        const portrait=window.TrackerPortraits?.get(c.fichaId);
+        const portraitId=combatantPortrait(c),portrait=window.TrackerPortraits?.get(portraitId);
         const label=node('text',{'font-size':Math.max(7,radius*.9)});label.textContent=(c.name.trim()[0]||'?').toUpperCase();g.append(label);
         if(portrait){
           const clipId='token-portrait-clip-'+(++clipIndex),clip=node('clipPath',{id:clipId});
@@ -527,7 +527,7 @@
           g.append(pic);
           g.append(node(kind,{...attrs,fill:'none',class:'token-ring token-outline','pointer-events':'none'}));
         }else{
-          if(c.fichaId)window.TrackerPortraits?.read(c.fichaId);
+          if(portraitId)window.TrackerPortraits?.read(portraitId);
         }
         layer.append(g);
       });
