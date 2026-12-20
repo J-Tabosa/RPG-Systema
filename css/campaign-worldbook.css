@@ -231,10 +231,11 @@
 .npc-shop-editor{border:1px solid var(--border);border-radius:6px;padding:10px;min-width:0}
 .npc-shop-editor summary{cursor:pointer;color:var(--gold2);margin-bottom:8px}
 .npc-shop-editor [hidden]{display:none!important}
-.npc-shop-items{display:grid;gap:7px;min-width:0}
-.npc-shop-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px;border:1px solid var(--border);border-radius:5px}
-.npc-shop-line div{display:grid;gap:3px;overflow-wrap:anywhere}
-.npc-shop-price{color:var(--gold2);overflow-wrap:anywhere;max-width:130px}
+.npc-shop-items{display:grid;gap:8px;min-width:0}
+.npc-shop-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,30%);align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:5px;min-width:0}
+.npc-shop-description{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.npc-shop-description .worldbook-muted{margin:0;white-space:pre-wrap}
+.npc-shop-price{color:var(--gold2);min-width:0;overflow-wrap:anywhere;text-align:right;font-variant-numeric:tabular-nums}
 .people-dialog .worldbook-detail{white-space:pre-wrap;overflow-wrap:anywhere}
 .npc-profile-dialog,.npc-editor-dialog{width:min(820px,94vw)}
 .people-icon-button{display:inline-grid;place-items:center;min-width:36px;min-height:36px;padding:5px;font-size:16px}
@@ -242,10 +243,10 @@
 .npc-profile-head h3{margin:0;overflow-wrap:anywhere}
 .npc-profile-sheet{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px;padding:14px;border:1px solid var(--border);border-radius:6px;background:var(--card)}
 .npc-profile-sheet .npc-profile-portrait{width:92px;height:92px;border-radius:50%}
-.npc-profile-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.npc-profile-field{min-width:0;display:grid;gap:3px;align-content:start}
-.npc-profile-field dt{font:600 10px 'Cinzel',serif;color:var(--muted);letter-spacing:.04em}
-.npc-profile-field dd{min-height:33px;padding:5px 8px;background:var(--surface);border:1px solid var(--border);border-radius:4px;overflow-wrap:anywhere}
+.npc-profile-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:10px;min-width:0;margin:0}
+.npc-profile-field{min-width:0;display:grid;grid-template-rows:14px minmax(0,1fr);gap:4px}
+.npc-profile-field dt{font:600 10px/14px 'Cinzel',serif;color:var(--muted);letter-spacing:.04em;overflow-wrap:anywhere}
+.npc-profile-field dd{display:flex;align-items:center;min-height:48px;min-width:0;margin:0;padding:7px 8px;background:var(--surface);border:1px solid var(--border);border-radius:4px;overflow-wrap:anywhere;box-sizing:border-box}
 .npc-profile-notes,.npc-profile-shop{display:grid;gap:8px;margin-top:14px}
 .npc-profile-dialog>.worldbook-actions{justify-content:flex-end;margin-top:14px}
 .npc-shop-table-scroll{overflow-x:auto;border:1px solid var(--border);border-radius:5px}
@@ -262,9 +263,15 @@
 @media(max-width:650px){.npc-profile-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.npc-profile-sheet .npc-profile-portrait{width:72px;height:72px}}
 @media(max-width:390px){.npc-profile-sheet{gap:8px;padding:8px}.npc-profile-sheet .npc-profile-portrait{width:48px;height:48px}.npc-profile-fields{gap:6px}.npc-shop-item-form{grid-template-columns:minmax(0,1fr)}}
 
-.npc-shop-line .npc-shop-purchase{display:flex;align-items:center;gap:8px}
-.npc-shop-purchase .btn{width:32px;height:32px;padding:0;font-size:20px;flex:none}
+.npc-shop-line .npc-shop-purchase{display:grid;grid-template-columns:minmax(0,1fr) 36px 36px;align-items:center;gap:8px;min-width:0}
+.npc-profile-dialog .npc-shop-purchase .btn{display:inline-grid;place-items:center;width:36px;min-width:36px;height:36px;min-height:36px;padding:0;font-size:18px;line-height:1;box-sizing:border-box}
 .npc-shop-purchase .btn:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){
+ .npc-profile-sheet .npc-profile-portrait{justify-self:center}
+ .npc-shop-line{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px}
+ .npc-shop-line .npc-shop-purchase{border-top:1px solid var(--border);padding-top:8px}
+ .npc-shop-price{text-align:left}
+}
 .npc-sale-summary{border:1px solid var(--border);border-radius:6px;padding:10px;background:var(--card);display:grid;gap:6px;color:var(--gold2)}
 .npc-sale-summary p{margin:0}
 .npc-sale-error{color:var(--red2);font-size:13px;margin:0}

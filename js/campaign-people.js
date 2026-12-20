@@ -207,12 +207,12 @@ function openProfile(c,id,onChange){
  }
  if(r.loja?.ativa){const shop=el('section','npc-profile-shop');shop.append(el('h4','',r.loja.nome||'Loja e serviços'));if(r.loja.descricao)shop.append(el('p','worldbook-detail',r.loja.descricao));const items=el('div','npc-shop-items');
  for(const [index,item] of shopItems(r.loja.itens).entries()){
-  const line=el('div','npc-shop-line'),body=el('div'),stock=stockOf(item);
+  const line=el('div','npc-shop-line'),body=el('div','npc-shop-description'),stock=stockOf(item),price=priceOf(item.preco);
   body.append(el('strong','',item.nome),el('small','worldbook-muted',['Estoque: '+(stock===Infinity?'Ilimitado':stock===null?'Inválido':stock),item.descricao].filter(Boolean).join(' · ')));
   const actions=el('div','npc-shop-purchase'),buy=btn('+',()=>sellItem(c,id,index,itemSignature(item),()=>{d.close();onChange?.();openProfile(c,id,onChange);}), 'btn sm primary');
-  buy.title='Registrar venda de '+item.nome;buy.setAttribute('aria-label',buy.title);buy.disabled=!priceOf(item.preco)||stock===null||stock===0;
+  buy.title='Registrar venda de '+item.nome;buy.setAttribute('aria-label',buy.title);buy.disabled=!price||stock===null||stock===0;
   if(buy.disabled)buy.title=stock===0?'Sem estoque':'Corrija o preço ou estoque no cadastro';
-  actions.append(el('span','npc-shop-price',item.preco||'A combinar'),btn('Estoque',()=>editStock(c,id,index,itemSignature(item),()=>{d.close();onChange?.();openProfile(c,id,onChange);}), 'btn sm','ti-package'),buy);line.append(body,actions);items.append(line);
+  actions.append(el('span','npc-shop-price',price?price.amount.toLocaleString('pt-BR')+' '+price.unit:item.preco||'A combinar'),iconButton('Estoque de '+item.nome,'ti-package',()=>editStock(c,id,index,itemSignature(item),()=>{d.close();onChange?.();openProfile(c,id,onChange);})),buy);line.append(body,actions);items.append(line);
  }if(!items.children.length)items.append(el('p','worldbook-muted','Nenhum item ou serviço cadastrado.'));shop.append(items,btn('Vender item à loja',()=>buyFromPlayer(c,id,()=>{d.close();onChange?.();openProfile(c,id,onChange);}), 'btn sm','ti-coin'),btn('Histórico de transações',()=>transactions(c,id),'btn sm','ti-history'));d.append(shop);}
 
  const actions=el('div','worldbook-actions');const reopen=()=>{d.close();onChange?.();openProfile(c,id,onChange);};actions.append(btn('Relações',()=>root.CampaignNPCQoL.edit(c,id,reopen),'btn sm','ti-users'),btn('Exportar NPC',()=>root.CampaignNPCQoL.exportNPC(c,id),'btn sm','ti-file-export'));if(!r.fichaId)actions.append(btn('Ficha rápida',()=>root.CampaignNPCQoL.create(c,id,reopen),'btn sm','ti-scroll'));if(r.fichaId)actions.append(btn('Abrir ficha vinculada',()=>{const f=getFichasGerais().find(v=>v.id===r.fichaId);if(!f){toast('Ficha não encontrada.');return;}window.open((f.type==='monster'?'monstros.html':'ficha.html')+'?id='+encodeURIComponent(f.id),'_blank','noopener');}));actions.append(btn('Fechar',()=>d.close()));d.append(actions);d.showModal();

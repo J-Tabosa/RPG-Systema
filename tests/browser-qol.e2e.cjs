@@ -10,7 +10,7 @@ const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new
    {...monster,id:'espectro',name:'Espectro da torre abandonada das ruínas',folder:'ruinas',level:2,variantOf:'m'},
    ...Array.from({length:115},(_,i)=>({...monster,id:'z'+i,name:'Zumbi das ruínas '+(i+1),folder:'ruinas'})),
    {...monster,id:'manual',name:'Criatura do Manual',folder:'manual_monstros_expanded'}
- ]));localStorage.setItem('rpg_monstros_pastas',JSON.stringify([{id:'ruinas',nome:'Criaturas das ruínas'}]));localStorage.setItem('rpg_campanhas_v1',JSON.stringify([{id:'c',nome:'Teste QoL',descricao:'',participantes:['p'],sessoes:[{id:'s1',titulo:'Capítulo 1',subtitulo:'',texto:'<p>Original Sephiro</p>',monstrosVinculados:['m'],cenarios:[{id:'scene_qol',nome:'Ensaio de cenário'}]},{id:'s2',titulo:'Capítulo 2',subtitulo:'',texto:'<p>Segunda sessão</p>',monstrosVinculados:[],cenarios:[]}],worldbook:{npcs:[{id:'n',nome:'Sephiro',tipo:'NPC',loja:{ativa:true,itens:[{nome:'Poção',preco:'10 PO',quantidade:'3',descricao:'',cat:'consumivel',weight:1}]}},{id:'n2',nome:'Renata',tipo:'NPC'}],quests:[{id:'legacy_done',nome:'Missão antiga',tipo:'Principal',status:'Concluída',notas:'Já concluída'},{id:'new_q',nome:'Missão em teste',tipo:'Principal',status:'Em andamento'}],eventos:[],diario:[],bestiario:['m'],atlasNodes:[{id:'town',nome:'Beliham',tipo:'Cidade',x:0,y:0,encontros:['m'],pontosInteresse:[{id:'tower',nome:'Torre',encontros:['espectro']}]}],base:{nome:'Casa',cols:3,rows:3,salas:[{id:'room',nome:'Depósito',x:0,y:0,npcIds:['n']}],baus:[{id:'chest',nome:'Baú de teste',roomId:'room',itens:[]}]}}}]));});
+ ]));localStorage.setItem('rpg_monstros_pastas',JSON.stringify([{id:'ruinas',nome:'Criaturas das ruínas'}]));localStorage.setItem('rpg_campanhas_v1',JSON.stringify([{id:'c',nome:'Teste QoL',descricao:'',participantes:['p'],sessoes:[{id:'s1',titulo:'Capítulo 1',subtitulo:'',texto:'<p>Original <span data-rpg-ref="npc:n">Sephiro</span></p>',monstrosVinculados:['m'],cenarios:[{id:'scene_qol',nome:'Ensaio de cenário'}]},{id:'s2',titulo:'Capítulo 2',subtitulo:'',texto:'<p>Segunda sessão</p>',monstrosVinculados:[],cenarios:[]}],worldbook:{npcs:[{id:'n',nome:'Sephiro',tipo:'NPC',local:'Distrito Comercial — Praça dos Mil Mercadores',profissao:'Vendedor',loja:{ativa:true,itens:[{nome:'Poção',preco:'10 PO',quantidade:'3',descricao:'',cat:'consumivel',weight:1},{nome:'Bolsa de Conservação',preco:'1000',quantidade:'1',descricao:'Espaço extradimensional; consulte as regras da bolsa.',cat:'item',weight:1}]}},{id:'n2',nome:'Renata',tipo:'NPC'}],quests:[{id:'legacy_done',nome:'Missão antiga',tipo:'Principal',status:'Concluída',notas:'Já concluída'},{id:'new_q',nome:'Missão em teste',tipo:'Principal',status:'Em andamento',objetivo:'Sephiro',vinculosTexto:[{campo:'objetivo',inicio:0,fim:7,texto:'Sephiro',ref:'npc:n'}]}],eventos:[],diario:[],bestiario:['m'],atlasNodes:[{id:'town',nome:'Beliham',tipo:'Cidade',x:0,y:0,encontros:['m'],pontosInteresse:[{id:'tower',nome:'Torre',encontros:['espectro']}]}],base:{nome:'Casa',cols:3,rows:3,salas:[{id:'room',nome:'Depósito',x:0,y:0,npcIds:['n']}],baus:[{id:'chest',nome:'Baú de teste',roomId:'room',itens:[]}]}}}]));});
  await page.locator('#homeGlobalQuery').fill('Sephiro');await page.locator('#globalSearchResults').getByRole('link',{name:/Sephiro/}).waitFor();
  const globalFilter=page.getByRole('combobox',{name:'Tipo de resultado'});
  assert.equal(await globalFilter.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 20, 20)');
@@ -27,7 +27,11 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
  await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].sessoes[0].id==='s1');
  await open('pages/campanha.html?id=c&chapter=s1');
  assert.equal(await page.locator('[data-session-id]').first().getAttribute('data-session-id'),'s1');
- await page.locator('#sTituloInput').fill('Capítulo revisto');await page.locator('#sTituloInput').blur();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].sessoes.find(s=>s.id==='s1').historico?.length>0);await page.evaluate(()=>RPGStorage.flush());
+ await page.locator('#richTextEditor [data-rpg-ref="npc:n"]').click();
+  const sessionProfile=page.locator('.npc-profile-dialog[open]');
+  await sessionProfile.getByRole('button',{name:'Estoque de Poção',exact:true}).waitFor();
+  await sessionProfile.getByRole('button',{name:'Fechar',exact:true}).click();
+  await page.locator('#sTituloInput').fill('Capítulo revisto');await page.locator('#sTituloInput').blur();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].sessoes.find(s=>s.id==='s1').historico?.length>0);await page.evaluate(()=>RPGStorage.flush());
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Exportar capítulo',exact:true}).click();assert.match((await download).suggestedFilename(),/\.json$/);
  await page.locator('[data-world-tab="diario"]').click();await page.locator('.qol-diary-entry').getByText('Missão antiga — Concluída',{exact:true}).waitFor();await page.getByText('Data não registrada',{exact:false}).first().waitFor();await page.getByRole('button',{name:/Descanso curto/}).click();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.calendario?.hours===1);await page.getByText('Descanso curto',{exact:true}).waitFor();
  await page.locator('[data-world-tab="quests"]').click();await page.getByRole('button',{name:'Editar Missão em teste',exact:true}).click();const quest=page.locator('dialog[open]').last();await quest.getByLabel('Status',{exact:true}).selectOption('Concluída');await quest.evaluate(d=>d.dataset.inlineTest='same');await quest.getByRole('button',{name:'Salvar alterações',exact:true}).click();await page.waitForFunction(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook.diario.some(v=>v.origemId==='new_q'&&v.sessaoId==='s1'));await quest.getByRole('heading',{name:'Missão em teste',exact:true}).waitFor();assert.equal(await quest.getAttribute('data-inline-test'),'same');await quest.getByRole('button',{name:'Fechar',exact:true}).click();await quest.waitFor({state:'hidden'});await page.locator('[data-world-tab="diario"]').click();await page.locator('.qol-diary-entry').getByText('Missão em teste — Concluída',{exact:true}).waitFor();assert.equal(await page.locator('.qol-diary-entry').getByText('Missão antiga — Concluída',{exact:true}).count(),1);console.log('Chapter, calendar and quest journal UI passed.');
@@ -304,6 +308,24 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
    await npc.click();
    const profile=page.locator('.npc-profile-dialog[open]');
    await profile.getByRole('heading',{name:'Sephiro'}).waitFor();
+   await profile.getByRole('button',{name:'Estoque de Poção',exact:true}).waitFor();
+   await profile.getByRole('button',{name:'Registrar venda de Poção',exact:true}).waitFor();
+   for(const width of [320,390,768,1440]){
+     await page.setViewportSize({width,height:900});
+     const layout=await profile.evaluate(d=>{
+       const rects=[...d.querySelectorAll('.npc-profile-field dd')].map(e=>e.getBoundingClientRect());
+       const rows=[...d.querySelectorAll('.npc-shop-line')].map(row=>{
+         const outer=row.getBoundingClientRect(),body=row.querySelector('.npc-shop-description').getBoundingClientRect(),
+         actions=row.querySelector('.npc-shop-purchase'),parts=[...actions.children].map(e=>e.getBoundingClientRect());
+         return row.scrollWidth<=row.clientWidth+1&&parts.every(p=>p.left>=outer.left&&p.right<=outer.right&&p.top>=outer.top&&p.bottom<=outer.bottom)&&
+           parts.every((p,i)=>i===0||p.left>=parts[i-1].right)&&
+           (body.right<=parts[0].left||body.bottom<=parts[0].top)&&
+           [...actions.querySelectorAll('button')].every(b=>b.scrollWidth<=b.clientWidth+1);
+       });
+       return {equal:rects.every(r=>Math.abs(r.width-rects[0].width)<=1&&Math.abs(r.height-rects[0].height)<=1),rows,fit:d.scrollWidth<=d.clientWidth+1};
+     });
+     assert.ok(layout.equal&&layout.fit&&layout.rows.length===2&&layout.rows.every(Boolean),'NPC profile and shop at '+width+'px: '+JSON.stringify(layout));
+   }
    await profile.getByRole('button',{name:'Fechar',exact:true}).click();
    await ev.getByRole('button',{name:'Editar',exact:true}).click();
    const objectiveInput=ev.getByLabel('Objetivo',{exact:true});
@@ -315,6 +337,10 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
    await page.locator('[data-world-tab="quests"]').click();
    await page.locator('.quest-title').filter({hasText:'Missão em teste'}).click();
    const form=page.locator('.quest-dialog[open]');
+   await form.locator('[data-rpg-ref="npc:n"]').click();
+   const questProfile=page.locator('.npc-profile-dialog[open]');
+   await questProfile.getByRole('button',{name:'Estoque de Poção',exact:true}).waitFor();
+   await questProfile.getByRole('button',{name:'Fechar',exact:true}).click();
    await form.evaluate(d=>d.dataset.inlineTest='same');
    await form.getByRole('button',{name:'Editar',exact:true}).click();
    assert.equal(await form.getAttribute('data-inline-test'),'same');
