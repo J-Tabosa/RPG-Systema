@@ -73,3 +73,21 @@ test('point photo keys are isolated by campaign, location and point',()=>{
  assert.notEqual(poiImageKey('c1','a','p'),poiImageKey('c1','a','q'));
  assert.notEqual(poiImageKey('c1','a','p'),imageKey('c1','p'));
 });
+
+test('point folders search location, region, name and description without changing the graph',()=>{
+ const {pointFolders}=require('../js/campaign-atlas.js');
+ const {fold}=require('../js/campaign-qol.js');
+ const nodes=[{...origin,nome:'Porto',regiao:'Baía',pontosInteresse:[
+   {id:'m',nome:'Píer',descricao:'Névoa',encontros:['e']},{id:'a',nome:'Armazém'}]},
+   {...east,nome:'Árvore'}];
+ const before=JSON.stringify(nodes);
+ const folders=q=>pointFolders(nodes,q,fold);
+ assert.deepEqual(folders('').map(x=>x.node.id),['b','a']);
+ assert.deepEqual(folders(' arvore ')[0].points,[]);
+ assert.deepEqual(folders('baia')[0].points.map(p=>p.id),['a','m']);
+ assert.deepEqual(folders('PORTO')[0].points.length,2);
+ assert.deepEqual(folders('pier')[0].points[0].encontros,['e']);
+ assert.deepEqual(folders('NEVOA')[0].points.map(p=>p.nome),['Píer']);
+ assert.deepEqual(folders('sem resultado'),[]);
+ assert.equal(JSON.stringify(nodes),before);
+});

@@ -10,6 +10,16 @@ function pointsOf(node){
  const seen=new Set();
  return arr(node?.pontosInteresse).filter(p=>p&&safeId(p.id)&&typeof p.nome==='string'&&p.nome.trim()&&!seen.has(p.id)&&seen.add(p.id)).map(p=>({id:p.id,nome:p.nome,descricao:typeof p.descricao==='string'?p.descricao:'',...(Array.isArray(p.encontros)?{encontros:[...new Set(p.encontros.filter(safeId))]}:{})}));
 }
+function pointFolders(nodes,query,fold){
+ const term=fold(query);
+ const byName=(a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{numeric:true,sensitivity:'base'});
+ return [...nodes].sort(byName).map(node=>{
+   const all=pointsOf(node);
+   const match=!term||fold(node.nome).includes(term)||fold(node.regiao).includes(term);
+   const points=match?all:all.filter(p=>fold(p.nome).includes(term)||fold(p.descricao).includes(term));
+   return {node,points:points.sort(byName),match};
+ }).filter(folder=>folder.match||folder.points.length);
+}
 function updatePoints(g,nodeId,points){return {...g,nodes:g.nodes.map(n=>n.id===nodeId?{...n,pontosInteresse:pointsOf({pontosInteresse:points})}:n)};}
 function poiImageKey(c,node,id){return imageKey(c,node+':poi:'+id);}
 function graphFor(c){
@@ -34,7 +44,7 @@ function removeNode(g,id){return {nodes:g.nodes.filter(n=>n.id!==id),links:g.lin
 function canConnect(g,from,to){return from!==to&&g.nodes.some(n=>n.id===from)&&g.nodes.some(n=>n.id===to)&&!g.links.some(l=>(l.from===from&&l.to===to)||(l.from===to&&l.to===from));}
 function connectionLabel(l,a,b){return [direction(a,b),l.rotulo,l.tempo].filter(Boolean).join(' · ');}
 function imageKey(c,id){return 'campaign-atlas:'+c+':'+id;}
-if(typeof module!=='undefined'&&module.exports){module.exports={graphFor,direction,offset,edgeEnds,removeNode,imageKey,canConnect,connectionLabel,pointsOf,updatePoints,poiImageKey,openPosition};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={pointFolders,graphFor,direction,offset,edgeEnds,removeNode,imageKey,canConnect,connectionLabel,pointsOf,updatePoints,poiImageKey,openPosition};return;}
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const svg=(tag,attrs={})=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
 function btn(text,fn,cls='btn sm'){const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;}
@@ -68,7 +78,12 @@ function mount(host,c,persist){
  const fit=iconBtn('Enquadrar todos os locais','M9 3H3v6 M15 3h6v6 M21 15v6h-6 M3 15v6h6 M9 9h6v6H9z',fitAll);
  const reset=iconBtn('Restaurar zoom a 100%','M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6 M12 8v8 M8 12h8',()=>zoomAt(1));
  const full=iconBtn('Tela cheia / sair','M8 3H3v5 M16 3h5v5 M21 16v5h-5 M3 16v5h5',async()=>{if(shell.classList.contains('atlas-expanded')){shell.classList.remove('atlas-expanded');return;}try{if(document.fullscreenElement===shell)await document.exitFullscreen();else await shell.requestFullscreen();}catch(_){shell.classList.add('atlas-expanded');}});
- const shell=el('section','atlas-shell');bar.append(add,minus,zoomLabel,plus,reset,fit,full);shell.append(stage,bar,status);host.append(shell);
+ const shell=el('section','atlas-shell'),controls=el('div','atlas-controls');
+ const directory=btn('Pontos de interesse',openDirectory,'btn atlas-directory-button');
+ directory.setAttribute('aria-haspopup','dialog');
+ directory.prepend(el('i','ti ti-map-pin'));
+ bar.append(add,minus,zoomLabel,plus,reset,fit,full);
+ controls.append(bar,directory);shell.append(stage,controls,status);host.append(shell);
  const edgeTools=el('div','atlas-edge-tools');edgeTools.hidden=true;edgeTools.setAttribute('aria-label','Ações da conexão selecionada');
  const pencil=iconBtn('Editar conexão','M4 20l4-1 12-12-3-3L5 16z M14 7l3 3',()=>{const l=g.links.find(v=>v.id===selectedEdge);if(l)editLink(l);});
  const cross=iconBtn('Excluir conexão','M6 6l12 12 M18 6L6 18',()=>{const l=g.links.find(v=>v.id===selectedEdge);if(l)deleteLink(l);});cross.classList.add('atlas-edge-delete');
@@ -142,40 +157,104 @@ function mount(host,c,persist){
    d.append(actions);
    d.showModal();
  }
+ function encounterNames(){return new Map(getFichasGerais().map(f=>[f.id,f.name||f.nome]));}
+ function appendPointCards(list,nodeId,points,show,names=encounterNames()){
+   if(!points.length){list.append(el('p','worldbook-muted','Nenhum ponto de interesse neste local.'));return;}
+   for(const p of points){
+     const card=el('article','atlas-poi-card'),thumb=el('div','atlas-poi-photo'),body=el('div','atlas-poi-body'),buttons=el('div','worldbook-actions');
+     thumb.append(el('i','ti ti-photo'));body.append(el('h4','',p.nome),el('p','worldbook-detail',p.descricao||'Sem descrição.'),el('p','worldbook-muted','Encontros comuns: '+(arr(p.encontros).map(id=>names.get(id)||id).join(', ')||'Nenhum')));
+     buttons.append(btn('Editar',()=>editPoint(nodeId,p,show)),btn('Excluir',async()=>{
+       if(!confirm('Excluir este ponto de interesse?'))return;
+       const points=pointsOf(g.nodes.find(v=>v.id===nodeId)).filter(v=>v.id!==p.id);
+       if(commit(updatePoints(g,nodeId,points))){try{await RPGStorage.flush();}catch(e){toast(e.message);return;}draw();show();try{await writePoiImage(c.id,nodeId,p.id,null);}catch(_){toast('Registro removido; não foi possível limpar a imagem.');}}
+     },'btn sm danger'));body.append(buttons);card.append(thumb,body);list.append(card);
+     loadImageFromDB(poiImageKey(c.id,nodeId,p.id)).then(src=>{if(!thumb.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt=p.nome;img.decoding='async';img.onload=()=>{if(thumb.isConnected)thumb.replaceChildren(img);};img.src=src;}).catch(()=>{});
+   }
+ }
  function openPoints(nodeId){
    const n=g.nodes.find(v=>v.id===nodeId);if(!n)return;
    const d=modal('Pontos de interesse · '+n.nome),list=el('div','atlas-poi-list'),actions=el('div','worldbook-actions');
    const show=()=>{
      list.replaceChildren();
-     const points=pointsOf(g.nodes.find(v=>v.id===nodeId));
-     if(!points.length)list.append(el('p','worldbook-empty','Nenhum ponto de interesse neste local.'));
-     for(const p of points){
-       const card=el('article','atlas-poi-card'),thumb=el('div','atlas-poi-photo'),body=el('div','atlas-poi-body'),buttons=el('div','worldbook-actions');
-       thumb.append(el('i','ti ti-photo'));body.append(el('h4','',p.nome),el('p','worldbook-detail',p.descricao||'Sem descrição.'),el('p','worldbook-muted','Encontros comuns: '+(arr(p.encontros).map(id=>getFichasGerais().find(f=>f.id===id)?.name||id).join(', ')||'Nenhum')));
-       buttons.append(btn('Editar',()=>editPoint(nodeId,p,show)),btn('Excluir',async()=>{
-         if(!confirm('Excluir este ponto de interesse?'))return;
-         const points=pointsOf(g.nodes.find(v=>v.id===nodeId)).filter(v=>v.id!==p.id);
-         if(commit(updatePoints(g,nodeId,points))){try{await RPGStorage.flush();}catch(e){toast(e.message);return;}draw();show();try{await writePoiImage(c.id,nodeId,p.id,null);}catch(_){toast('Registro removido; não foi possível limpar a imagem.');}}
-       },'btn sm danger'));body.append(buttons);card.append(thumb,body);list.append(card);
-       loadImageFromDB(poiImageKey(c.id,nodeId,p.id)).then(src=>{if(!thumb.isConnected||!RPGSecurity.image(src))return;const img=el('img');img.alt=p.nome;img.decoding='async';img.onload=()=>{if(thumb.isConnected)thumb.replaceChildren(img);};img.src=src;}).catch(()=>{});
-     }
+     appendPointCards(list,nodeId,pointsOf(g.nodes.find(v=>v.id===nodeId)),show);
    };
    actions.append(btn('+ Ponto de interesse',()=>editPoint(nodeId,null,show),'btn primary'),btn('Fechar',()=>d.close()));
    d.append(el('p','worldbook-muted','Locais internos desta região. Não aparecem como nós separados no mapa.'),list,actions);show();d.showModal();
  }
- function editPoint(nodeId,p,onSaved){
+ function openDirectory(){
+   const d=modal('Pontos de interesse'),actions=el('div','worldbook-actions');
+   d.classList.add('atlas-directory');d.setAttribute('aria-label','Pontos de interesse');
+   const close=btn('Fechar',()=>d.close());
+   if(!g.nodes.length){
+     actions.append(btn('Nova localização',()=>{d.close();editNode(null);},'btn primary'),close);
+     d.append(el('p','worldbook-muted','Crie uma localização para cadastrar o primeiro ponto de interesse.'),actions);
+     d.showModal();return;
+   }
+   const search=el('input'),list=el('div','atlas-folders'),expanded=new Set(),names=encounterNames();
+   search.type='search';search.placeholder='Pesquisar ponto, descrição ou localização…';
+   search.setAttribute('aria-label','Pesquisar pontos de interesse');
+   function create(nodeId){
+     editPoint(nodeId,null,savedId=>{
+       search.value='';expanded.add(savedId);
+       show(savedId);
+     });
+   }
+   function show(revealId){
+     const filtering=!!search.value.trim(),scroll=list.scrollTop;
+     list.replaceChildren();
+     const folders=pointFolders(g.nodes,search.value,root.CampaignQoL.fold);
+     if(!folders.length)list.append(el('p','worldbook-empty','Nenhum resultado para esta pesquisa.'));
+     let target;
+     for(const {node,points} of folders){
+       const folder=el('details','atlas-folder'),summary=el('summary');
+       const label=el('span','atlas-folder-label',node.nome);
+       if(node.regiao)label.append(el('small','worldbook-muted',node.regiao));
+       summary.append(el('i','ti ti-folder'),label,el('span','worldbook-tag',points.length));
+       const contents=el('div','atlas-folder-body');
+       const addPoint=btn('+ Adicionar ponto',()=>create(node.id));
+       addPoint.setAttribute('aria-label','Adicionar ponto em '+node.nome);
+       contents.append(addPoint);
+       folder.append(summary,contents);list.append(folder);
+       let loaded=false;
+       function populate(){
+         if(loaded||!folder.open)return;
+         loaded=true;
+         appendPointCards(contents,node.id,points,()=>show(node.id),names);
+       }
+       folder.open=filtering||expanded.has(node.id);
+       populate();
+       folder.addEventListener('toggle',()=>{
+         if(!folder.isConnected)return;
+         if(!filtering){if(folder.open)expanded.add(node.id);else expanded.delete(node.id);}
+         populate();
+       });
+       if(node.id===revealId)target=folder;
+     }
+     list.scrollTop=target?target.offsetTop-list.offsetTop:revealId?scroll:0;
+   }
+   search.addEventListener('input',()=>show());
+   actions.append(btn('+ Novo ponto',()=>create(null),'btn primary'),close);
+   d.append(search,list,actions);show();d.showModal();search.focus();
+ }
+ function editPoint(fixedNodeId,p,onSaved){
    const d=modal(p?'Editar ponto de interesse':'Novo ponto de interesse'),form=el('form','worldbook-form');
+   const location=fixedNodeId?null:field(form,'Localização','select',[
+     {value:'',label:'Selecione uma localização'},
+     ...pointFolders(g.nodes,'',root.CampaignQoL.fold).map(({node})=>({value:node.id,label:[node.nome,node.regiao].filter(Boolean).join(' · ')}))
+   ]);
+   if(location)location.required=true;
+   else form.append(el('strong','worldbook-muted',g.nodes.find(n=>n.id===fixedNodeId)?.nome));
    const name=field(form,'Nome','input',[],p?.nome||''),notes=field(form,'Descrição','textarea',[],p?.descricao||''),file=field(form,'Foto opcional','file');name.required=true;name.placeholder='Ex.: Cabana de pesca';const encounters=root.CampaignQoL.monsterField(form,p?.encontros);
    const remove=el('input');remove.type='checkbox';if(p){const l=el('label','atlas-check');l.append(remove,document.createTextNode(' Remover foto existente'));form.append(l);}
    const actions=el('div','worldbook-actions'),save=el('button','btn primary','Salvar');save.type='submit';actions.append(btn('Cancelar',()=>d.close()),save);form.append(actions);
    form.addEventListener('submit',async e=>{
      e.preventDefault();if(!name.value.trim()||!alive())return;save.disabled=true;
-     const id=p?.id||uid();let old,changed=false;
+     const nodeId=fixedNodeId||location.value,id=p?.id||uid();let old,changed=false;
      try{
        if(file.files[0]||remove.checked){old=await loadImageFromDB(poiImageKey(c.id,nodeId,id));const src=file.files[0]?await readPicture(file.files[0]):null;if(!alive())return;await writePoiImage(c.id,nodeId,id,src);changed=true;}
        const node=g.nodes.find(v=>v.id===nodeId),entry={id,nome:name.value.trim(),descricao:notes.value.trim(),encontros:encounters()},points=pointsOf(node);
        if(!node||!commit(updatePoints(g,nodeId,p?points.map(v=>v.id===id?entry:v):[...points,entry]))){if(changed)await writePoiImage(c.id,nodeId,id,old||null);return;}
-       try{await RPGStorage.flush();}catch(err){if(changed)await writePoiImage(c.id,nodeId,id,old||null);throw err;}d.close();draw();onSaved();
+       try{await RPGStorage.flush();}catch(err){if(changed)await writePoiImage(c.id,nodeId,id,old||null);throw err;}d.close();draw();onSaved(nodeId);
      }catch(err){toast(err.message||'Não foi possível salvar o ponto de interesse.');}finally{save.disabled=false;}
    });
    d.append(form);d.showModal();

@@ -103,7 +103,8 @@
 .worldbook-content.worldbook-atlas-view{padding:0;border:0;background:transparent;margin-top:8px;min-height:0}
 .atlas-shell{position:relative;margin:0;height:var(--atlas-height,75dvh);min-height:300px;isolation:isolate}
 .atlas-stage{height:100%;min-height:0;background-size:48px 48px;background-image:radial-gradient(circle,color-mix(in srgb,var(--muted) 23%,transparent) .8px,transparent 1px)}
-.atlas-toolbar{position:absolute;top:10px;left:10px;z-index:5;max-width:calc(100% - 120px);padding:5px;gap:4px;border:1px solid var(--border);border-radius:7px;background:var(--surface);box-shadow:0 2px 8px #0003}
+.atlas-controls{position:absolute;top:10px;left:10px;z-index:5;max-width:calc(100% - 120px);display:flex;flex-direction:column;gap:6px}
+.atlas-toolbar{padding:5px;gap:4px;border:1px solid var(--border);border-radius:7px;background:var(--surface);box-shadow:0 2px 8px #0003}
 .atlas-icon-btn{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;flex:none;border:1px solid var(--border);border-radius:4px;background:var(--card);color:var(--text);cursor:pointer}
 .atlas-icon-btn:hover,.atlas-icon-btn:focus-visible{border-color:var(--gold);background:var(--card2);color:var(--gold2)}
 .atlas-icon-btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
@@ -118,7 +119,7 @@
 .atlas-shell:fullscreen,.atlas-shell.atlas-expanded{height:100dvh;width:100%;min-height:0}
 .atlas-shell:fullscreen .atlas-stage,.atlas-shell.atlas-expanded .atlas-stage{height:100%}
 @media(pointer:coarse){.atlas-connect-handle{opacity:1;pointer-events:auto}}
-@media(max-width:640px){.atlas-toolbar{top:7px;left:7px;max-width:calc(100% - 92px)}.atlas-icon-btn{width:31px;height:31px}.atlas-status{font-size:10px}}
+@media(max-width:640px){.atlas-controls{top:7px;left:7px;max-width:calc(100% - 92px)}.atlas-icon-btn{width:31px;height:31px}.atlas-status{font-size:10px}}
 
 /* Wide invisible hit target, thin visible line, contextual actions at screen scale. */
 .atlas-edge-hit{stroke:transparent;stroke-width:20;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}
@@ -296,3 +297,33 @@
 .quest-edit-footer .worldbook-actions{margin-top:0}
 .quest-edit-footer .event-error:empty{display:none}
 @media(max-width:540px){.quest-dialog.quest-detail-dialog{padding:14px}.quest-edit-meta{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Diretório de pontos do Atlas */
+.atlas-controls .atlas-directory-button{display:flex;justify-content:center;align-items:center;gap:8px;white-space:normal;min-height:36px;background:var(--surface);box-shadow:0 2px 8px #0003}
+.atlas-directory-button i,.atlas-folder summary i{font-size:17px;color:var(--gold2)}
+.atlas-directory{width:min(690px,94vw)}
+.atlas-directory[open]{display:flex;flex-direction:column;gap:12px}
+.atlas-directory>input[type=search]{margin:0;flex:none}
+.atlas-directory>.worldbook-actions{justify-content:space-between}
+.atlas-folders{overflow:auto;max-height:56dvh;min-height:0;overscroll-behavior:contain}
+.atlas-folder{border:1px solid var(--border);border-radius:6px;background:var(--card)}
+.atlas-folder+.atlas-folder{margin-top:6px}
+.atlas-folder summary{display:flex;align-items:center;gap:10px;padding:10px;cursor:pointer;list-style:none}
+.atlas-folder summary::-webkit-details-marker{display:none}
+.atlas-folder summary::after{content:'';width:6px;height:6px;margin:0 4px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+.atlas-folder[open]>summary::after{transform:rotate(45deg)}
+.atlas-folder summary:hover,.atlas-folder[open]>summary{color:var(--gold2);background:var(--card2)}
+.atlas-folder summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.atlas-folder-label{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:bold}
+.atlas-folder-label small{display:block;font-weight:normal}
+.atlas-folder-body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px;background:var(--bg)}
+.atlas-folder-body>.btn{justify-self:start;min-height:32px}
+.atlas-folder-body .atlas-poi-body{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+@media(max-width:480px){
+ .atlas-directory{padding:12px}
+ .atlas-folder-body .atlas-poi-card{grid-template-columns:56px minmax(0,1fr);gap:7px;padding:7px}
+ .atlas-folder-body .atlas-poi-photo{width:56px;height:56px}
+ .atlas-folder-body .worldbook-actions{gap:5px}
+ .atlas-folder-body .worldbook-actions .btn{padding:6px}
+}
