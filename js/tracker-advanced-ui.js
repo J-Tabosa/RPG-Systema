@@ -76,6 +76,25 @@
     for(const name of new Set([...before,...after]))if(before.has(name)!==after.has(name))toggleCond(c.id,name);
     el('quickEffectsModal').close();render();
   });
+  function phasePin(c){
+    const pin=button(null,'','phase-pin',()=>{
+      map.setPhasePin(c.id,c.phaseOwner!=='all');
+      refresh();
+    });
+    // Inline SVG also works when the icon font is unavailable offline.
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+    path.setAttribute('d','M7 3h10l-1 8 3 3v2H5v-2l3-3z M12 16v6');
+    svg.append(path);pin.append(svg);
+    pin.setAttribute('aria-label','Fixar em todas as fases — '+c.name);
+    function refresh(){
+      const pinned=c.phaseOwner==='all';
+      pin.setAttribute('aria-pressed',String(pinned));
+      pin.title=pinned?'Desafixar e manter só nesta fase':'Fixar em todas as fases com os mesmos PV e efeitos';
+    }
+    refresh();return pin;
+  }
   function simplify(){
     [...document.querySelectorAll('#combatantList .c-card')].forEach((card,i)=>{
       const c=combatants[i];if(!c)return;
@@ -94,7 +113,7 @@
       }
       const inspect=card.querySelector('.c-actions a');
       if(inspect){inspect.textContent='Inspecionar';inspect.classList.add('inspect-ficha');inspect.title='Inspecionar ficha';inspect.setAttribute('aria-label','Inspecionar ficha de '+c.name);}
-      const actions=card.querySelector('.c-actions');if(actions){const star=button('ti-sparkles','','quick-effect effect-star',()=>openEffects(c.id));star.title='Efeitos e condições';star.setAttribute('aria-label','Gerenciar efeitos de '+c.name);if(inspect)inspect.after(star);else actions.prepend(star);}
+      const actions=card.querySelector('.c-actions');if(actions){actions.prepend(phasePin(c));const star=button('ti-sparkles','','quick-effect effect-star',()=>openEffects(c.id));star.title='Efeitos e condições';star.setAttribute('aria-label','Gerenciar efeitos de '+c.name);if(inspect)inspect.after(star);else actions.prepend(star);}
       const meta=card.querySelector('.c-meta');if(meta){meta.classList.add('quick-stats');const level=c.advancedLevel??c.fichaLevel??null;meta.textContent='CA '+c.ac+' · Nível '+(level??'—')+' · Iniciativa '+c.init;}card.querySelector('.c-init-badge')?.remove();card.querySelector('.conditions')?.remove();
       // Keep the movement budget element for the engine's indexed live updates, but not visible.
       const budget=card.querySelector('.move-budget');if(budget){budget.classList.add('compact-budget');budget.textContent=rules.fmt(rules.remaining(c.id))+'/'+rules.fmt(rules.maxSpeed(c.id))+' m';}

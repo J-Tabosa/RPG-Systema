@@ -141,6 +141,8 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
    importFicha('m','monster');const mob=combatants[0];mob.hpMax=20;mob.hpCur=20;round=1;
    AdvancedMap.positions.set(mob.id,{col:2,row:3});AdvancedMap.setFogCell({col:3,row:3},true);AdvancedMap.drawTokens();
  });
+ // This combatant is shared across all three maps.
+ await page.locator('#combatantList .phase-pin').click();
  // Create three maps with distinguishable image bytes, grids and placements.
  const phase=n=>page.locator('#phaseList button').nth(n-1);
  const imageFor=async n=>{
@@ -563,6 +565,68 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
    await page.getByRole('button',{name:'Salvar cenário',exact:true}).click();
    await page.getByText('✓ Cenário salvo',{exact:true}).waitFor();
    console.log('Full campaign ZIP with phase images and token positions passed.');
+ }
+ // Unpinned combatants belong to one phase, even when several use the same sheet.
+ {
+   const loadPhaseScene=async mode=>{
+     await open('pages/tracker-advanced.html?scene=phase_pins&mode='+mode);
+     await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
+   };
+   const pins=page.locator('#combatantList .phase-pin');
+   const switchTo=n=>page.locator('#phaseList button').nth(n-1).click();
+   const checkParty=async ids=>{
+     assert.deepEqual(await page.evaluate(()=>combatants.map(c=>c.id)),ids);
+     assert.equal(await pins.count(),ids.length);
+     assert.equal(await page.locator('#initiativeTrack .init-token').count(),ids.length);
+     assert.deepEqual((await page.locator('#mapTokens .map-token').evaluateAll(nodes=>nodes.map(n=>n.dataset.id))).sort(),[...ids].sort());
+   };
+   await loadPhaseScene('prepare');
+   const ids=await page.evaluate(()=>{
+     for(let i=0;i<6;i++)importFicha('m','monster');
+     combatants[2].hpCur=7;combatants[4].hpCur=3;currentTurn=4;render();
+     return combatants.map(c=>c.id);
+   });
+   const shared=[ids[2],ids[4]];
+   await checkParty(ids);
+   assert.equal(await page.locator('.phase-pin[aria-pressed=true]').count(),0);
+   await pins.nth(2).click();await pins.nth(4).click();
+   await page.locator('#phaseAdd').click();
+   await checkParty(shared);
+   assert.equal(await page.evaluate(()=>combatants[currentTurn].id),ids[4]);
+   const reinforcement=await page.evaluate(()=>{importFicha('m','monster');return combatants.at(-1).id;});
+   await page.locator('#phaseAdd').click();
+   await checkParty(shared);
+   await page.getByRole('button',{name:'Salvar cenário',exact:true}).click();
+   await page.getByText('✓ Cenário salvo',{exact:true}).waitFor();
+   await loadPhaseScene('run');
+   await checkParty(ids);
+   await switchTo(2);
+   await checkParty([...shared,reinforcement]);
+   await page.evaluate(()=>{
+     combatants[0].hpCur=2;combatants[0].hpTemp=4;combatants[0].conditions=['Caído'];
+     render();AdvancedCombat.consume(combatants[0].id,1.5);
+   });
+   await switchTo(3);
+   await checkParty(shared);
+   assert.deepEqual(await page.evaluate(()=>[combatants[0].hpCur,combatants[0].hpTemp,combatants[0].conditions,AdvancedCombat.remaining(combatants[0].id)]),[2,4,['Caído'],7.5]);
+   await pins.first().click();
+   await page.evaluate(()=>RPGSceneAutosave.flush());
+   await page.reload();await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
+   await checkParty(shared);
+   await switchTo(1);
+   await checkParty(ids.filter(x=>x!==ids[2]));
+   await switchTo(2);
+   await checkParty([ids[4],reinforcement]);
+   await switchTo(3);
+   await checkParty(shared);
+   assert.equal(await page.evaluate(()=>combatants[0].hpCur),2);
+   await pins.last().click();
+   await page.locator('#phaseAdd').click();
+   await checkParty([]);
+   await switchTo(3);
+   await checkParty(shared);
+   await page.evaluate(()=>RPGSceneAutosave.flush());
+   console.log('Pinned combatants, local reinforcements, HP and phase recovery passed.');
  }
  // Campaign NPCs are available in both trackers, without creating extra sheets.
  for(const tracker of ['tracker','tracker-advanced']){

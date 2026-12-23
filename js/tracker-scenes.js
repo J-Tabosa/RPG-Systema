@@ -98,7 +98,9 @@ el('phaseRename').onclick=async()=>{
 };
 el('phaseRemove').onclick=async()=>{
  const names=map.phaseNames,i=map.phaseIndex;
- if(names.length>1&&await RPGDialog.confirm('Excluir '+phaseName(i,names[i])+' com seu mapa e posições? Os combatentes serão mantidos.'))
+ const count=combatants.filter(c=>c.phaseOwner!=='all').length;
+ const warning=count?' Combatentes exclusivos desta fase que serão removidos: '+count+'.':'';
+ if(names.length>1&&await RPGDialog.confirm('Excluir '+phaseName(i,names[i])+' com seu mapa e posições?'+warning+' Os fixados serão mantidos.'))
    changeMap(()=>map.removePhase());
 };
 function updateBar(){

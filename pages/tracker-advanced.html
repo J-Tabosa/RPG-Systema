@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="../favicon-systema.png?v=3">
     <link rel="stylesheet" href="../css/base.css?v=stability-2" />
     <link rel="stylesheet" href="../css/tracker.css?v=campaign-npcs1" />
-    <link rel="stylesheet" href="../css/tracker-advanced.css?v=fases1" />
+    <link rel="stylesheet" href="../css/tracker-advanced.css?v=phase-pins1" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
@@ -174,14 +174,14 @@
   <div class="map-top"><div class="panel-title">Campo de batalha</div><div class="map-toolbar" role="group" aria-label="Ferramentas do mapa"><button type="button" class="btn sm" id="mapUndo" disabled title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><i class="ti ti-arrow-back-up"></i></button><button type="button" class="btn sm" id="mapRedo" disabled title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"><i class="ti ti-arrow-forward-up"></i></button><button type="button" class="btn sm map-tab" data-map-panel="grid" aria-expanded="false" aria-controls="mapPanel-grid" title="Grid"><i class="ti ti-grid-dots"></i><span>Grid</span></button><button type="button" class="btn sm map-tab" data-map-panel="terrain" aria-expanded="false" aria-controls="mapPanel-terrain" title="Terreno"><i class="ti ti-brush"></i><span>Terreno</span></button><button type="button" class="btn sm map-tab" data-map-panel="dungeon" aria-expanded="false" aria-controls="mapPanel-dungeon" title="Masmorra"><i class="ti ti-wall"></i><span>Masmorra</span></button><button type="button" class="btn sm map-tab" data-map-panel="image" aria-expanded="false" aria-controls="mapPanel-image" title="Imagem"><i class="ti ti-photo"></i><span>Imagem</span></button><button type="button" class="btn sm map-tab" data-map-panel="zones" aria-expanded="false" aria-controls="mapPanel-zones" title="Áreas mágicas e manuais"><i class="ti ti-wand"></i><span>Áreas</span></button><button type="button" class="btn sm map-tab" data-map-panel="move" aria-expanded="false" aria-controls="mapPanel-move" title="Movimento"><i class="ti ti-hand-move"></i><span>Movimento</span></button><button type="button" class="btn sm map-tab" id="mapTransmission" data-map-panel="transmission" aria-expanded="false" aria-controls="mapPanel-transmission" title="Transmitir mapa" aria-label="Transmitir mapa"><i class="ti ti-device-tv"></i><span>Transmitir</span></button><button class="btn sm" id="mapFit" type="button" title="Enquadrar mapa" aria-label="Enquadrar mapa"><i class="ti ti-maximize"></i></button></div></div>
   <div id="mapPhases" role="group" aria-label="Fases do mapa" inert>
     <div id="phaseList" role="group" aria-label="Escolher fase"></div>
-    <button class="btn sm" id="phaseAdd" type="button" aria-label="Adicionar fase" title="Copiar o mapa, o grid e as posições para uma nova fase"><i class="ti ti-plus" aria-hidden="true"></i> Fase</button>
+    <button class="btn sm" id="phaseAdd" type="button" aria-label="Adicionar fase" title="Copiar o mapa e o grid. Só os combatentes fixados seguem para a nova fase."><i class="ti ti-plus" aria-hidden="true"></i> Fase</button>
     <div class="phase-tools">
       <button class="btn sm" id="phaseImage" type="button" aria-label="Imagem da fase" title="Trocar a imagem desta fase mantendo o grid e as posições"><i class="ti ti-photo" aria-hidden="true"></i><span>Imagem da fase</span></button>
       <input id="phaseFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" hidden>
       <button class="btn sm" id="phaseRename" type="button" aria-label="Renomear fase" title="Renomear fase"><i class="ti ti-pencil" aria-hidden="true"></i></button>
       <button class="btn sm danger" id="phaseRemove" type="button" aria-label="Excluir fase" title="Excluir a fase atual"><i class="ti ti-trash" aria-hidden="true"></i></button>
     </div>
-    <label id="phaseCarryLabel" title="Marcado, leva as posições atuais para a fase de destino. Desmarcado, usa as posições guardadas em cada fase." hidden><input type="checkbox" id="phaseCarry"> Levar posições</label>
+    <label id="phaseCarryLabel" title="Levar os fixados nas posições atuais. Desmarque para usar as posições preparadas em cada fase." hidden><input type="checkbox" id="phaseCarry"> Levar posições</label>
   </div>
   <div class="map-config-panels">
     <section id="mapPanel-grid" class="map-config-panel" hidden>  <div class="map-tools">
@@ -232,6 +232,7 @@
         <aside class="advanced-sidebar" aria-label="Combatentes e controles">
         <div class="panel">
           <div class="panel-title">Combatentes</div>
+          <p class="phase-pin-hint">Fixe com o pino quem acompanha todas as fases.</p>
           <div class="combatant-list" id="combatantList">
             <div class="empty-state">
               <div class="big">⚔</div>
@@ -507,15 +508,15 @@
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-combat.js?v=stability-2"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-dungeon-geometry.js?v=stability-2"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/base-map-format.js?v=base-map1"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced.js?v=campaign-npcs1"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced.js?v=phase-pins1"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/monster-effects.js?v=stability-2"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-spells.js?v=stability-2"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-drawing.js?v=stability-2"></script>
-    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-ui.js?v=campaign-npcs1"></script>
+    <script type="application/x-rpg-script" data-rpg-src="../js/tracker-advanced-ui.js?v=phase-pins1"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-tv.js?v=stability-2"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-room-core.js?v=stability-2"></script>
     <script type="application/x-rpg-script" data-rpg-src="../js/tracker-map-room-host.js?v=stability-2"></script>
-  <script type="application/x-rpg-script" data-rpg-src="../js/tracker-scenes.js?v=fases1"></script>
+  <script type="application/x-rpg-script" data-rpg-src="../js/tracker-scenes.js?v=phase-pins1"></script>
   <script type="application/x-rpg-script" data-rpg-src="../js/navigation.js?v=base-map1"></script>
   <script type="application/x-rpg-script" data-rpg-src="../js/atmosphere.js?v=stability-2"></script>
   <script type="application/x-rpg-script" data-rpg-src="../js/shell.js?v=habitats1"></script>

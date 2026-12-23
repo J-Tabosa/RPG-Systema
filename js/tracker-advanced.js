@@ -82,7 +82,37 @@
       clear(){undo.length=redo.length=0;},get canUndo(){return undo.length>0;},get canRedo(){return redo.length>0;}
     };
   }
-  // Only map data is phase-specific. Combat resources and spell timers stay on the encounter.
+  // Keep one record per combatant in saves, including inactive phases, so sheet
+  // references, reports and campaign backups continue to use the full roster.
+  const inPhase=(c,index)=>c.phaseOwner==='all'||c.phaseOwner===index;
+  function savedRoster(state){
+    const count=state.phases?.length||1;
+    return state.combatants.map(c=>{
+      if(c.phaseOwner==='all'||(Number.isInteger(c.phaseOwner)&&c.phaseOwner>=0&&c.phaseOwner<count))return c;
+      // Before pins existed, every member of a multi-map scene was shared.
+      return {...c,phaseOwner:count>1?'all':0};
+    });
+  }
+  function mergeRoster(previous,active,index){
+    // The tracker edits/sorts the active array directly. Replace its slots in
+    // order without recreating removed tokens or disturbing inactive records.
+    const visible=active.map(c=>c.phaseOwner==='all'||c.phaseOwner===index?c:{...c,phaseOwner:index});
+    const merged=[];
+    let cursor=0;
+    for(const c of previous){
+      if(!inPhase(c,index))merged.push(c);
+      else if(cursor<visible.length)merged.push(visible[cursor++]);
+    }
+    return merged.concat(visible.slice(cursor));
+  }
+  function phaseFocus(list,id){
+    return Math.max(0,list.findIndex(c=>c.id===id));
+  }
+  function dropPhase(roster,index){
+    return roster.filter(c=>c.phaseOwner!==index).map(c=>
+      Number.isInteger(c.phaseOwner)&&c.phaseOwner>index?{...c,phaseOwner:c.phaseOwner-1}:c);
+  }
+
   function phaseLayout(s){
     const {settings,gridColor,positions,image,dungeon,terrain,fog,fogAll,fogStyle,manualAreas,baseMarkers}=s;
     return {settings,gridColor,positions,image,dungeon,terrain,fog,fogAll,fogStyle,manualAreas,
@@ -103,11 +133,14 @@
     const slots=state.phases.slice(),first=slots[0].layout;
     slots[state.phaseIndex]={name:slots[state.phaseIndex].name,layout:phaseLayout(state)};
     slots[0]={name:slots[0].name};
-    return {...state,...phaseLayout(first),phaseIndex:0,phases:slots,
-      positions:phasePositions(state.combatants,state.positions,first.positions),
+    const roster=savedRoster(state),active=roster.filter(c=>inPhase(c,0));
+    const focus=active[phaseFocus(active,roster[state.currentTurn]?.id)];
+    return {...state,...phaseLayout(first),phaseIndex:0,phases:slots,combatants:roster,
+      currentTurn:phaseFocus(roster,focus?.id),
+      positions:phasePositions(active,state.positions,first.positions),
       terrainExtras:{...state.terrainExtras,cover:first.terrainExtras?.cover||[]}};
   }
-  if(typeof module!=='undefined'&&module.exports){module.exports={phaseLayout,phasePositions,startAtFirst,gridSteps,revealFogCells,translatedCell,planGroupStep,createHistory,combinedFogPath,cellContours};return;}
+  if(typeof module!=='undefined'&&module.exports){module.exports={inPhase,savedRoster,mergeRoster,dropPhase,phaseLayout,phasePositions,startAtFirst,gridSteps,revealFogCells,translatedCell,planGroupStep,createHistory,combinedFogPath,cellContours};return;}
   const el = id => document.getElementById(id);
   const svg = el('battleMap'), viewport = el('mapViewport');
   if (!svg || !viewport) return;
@@ -1048,7 +1081,21 @@
   document.addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(!['terrainClear','coverClear','fogClear','fogFill','dungeonClear','manualPin','manualUndo','manualClear','dungeonWall','dungeonDoor','dungeonToggleDoor','dungeonErase'].includes(id))return;checkHistory();const before=historyState(),context=historyContext;queueMicrotask(()=>{if(context===historyKey())recordHistory(before);});},true);
   el('mapUndo')?.addEventListener('click',()=>stepHistory(false));el('mapRedo')?.addEventListener('click',()=>stepHistory(true));
   syncDungeonControls();updateFogStyle();drawGrid();clearHistory();
-  let phases=[{name:''}],phaseIndex=0;
+  let phases=[{name:''}],phaseIndex=0,encounter=[];
+  const allCombatants=()=>mergeRoster(encounter,combatants,phaseIndex);
+  const previousReset=resetCombat;
+  resetCombat=function(){encounter=[];previousReset();};
+  function setPhasePin(id,pinned){
+    const c=combatants.find(x=>x.id===id);
+    if(!c)return;
+    c.phaseOwner=pinned?'all':phaseIndex;
+    if(!pinned){
+      // Discard old placements so re-pinning starts at the current location.
+      phases=phases.map(slot=>slot.layout?{...slot,layout:{...slot.layout,
+        positions:slot.layout.positions.filter(([key])=>key!==id)}}:slot);
+    }
+    window.dispatchEvent(new Event('rpg-combat-state-change'));
+  }
   function captureLayout(){
     let savedImage=null;
     if(image){
@@ -1097,14 +1144,23 @@
   function changePhase(index,carry=false){
     if(index===phaseIndex||!phases[index]?.layout)return;
     const current=captureLayout(),next=phases[index].layout;
-    const target=phasePositions(combatants,current.positions,next.positions,carry);
+    const previous=combatants,turn=currentTurn,roster=allCombatants();
+    const active=roster.filter(c=>inPhase(c,index));
+    const target=phasePositions(active,current.positions,next.positions,carry);
+    // All consumers (tokens, initiative, spells, vision and projections) use
+    // the same active list. Set it before drawing the destination grid.
+    combatants=active;
+    currentTurn=phaseFocus(active,previous[turn]?.id);
     try{applyLayout({...next,positions:target},true);}
-    catch(err){applyLayout(current,true);throw err;}
+    catch(err){combatants=previous;currentTurn=turn;applyLayout(current,true);throw err;}
+    encounter=roster;
     phases[phaseIndex]={name:phases[phaseIndex].name,layout:current};
     phases[index]={name:phases[index].name};phaseIndex=index;
+    render();
   }
   function addPhase(){
     const layout=captureLayout();
+    layout.positions=phasePositions(combatants.filter(c=>c.phaseOwner==='all'),layout.positions,[]);
     phases.push({name:'',layout});
     try{changePhase(phases.length-1);}
     catch(err){phases.pop();throw err;}
@@ -1113,23 +1169,30 @@
     if(phases.length===1)return;
     const old=phaseIndex;
     changePhase(old===0?1:old-1);
+    encounter=dropPhase(encounter,old);
     phases.splice(old,1);if(old===0)phaseIndex=0;
+    combatants=encounter.filter(c=>inPhase(c,phaseIndex));
+    render();
   }
   async function snapshot(){
     const layout=captureLayout();
     layout.terrainExtras=window.AdvancedSpells?.snapshotTerrain();
     if(layout.baseMarkers===null)delete layout.baseMarkers;
     const multi=phases.length>1||phases[0].name;
+    const roster=allCombatants();
     return {...layout,...(multi?{phaseIndex,phases:phases.slice()}:{}),
-      combatants:JSON.parse(JSON.stringify(combatants)),currentTurn,round,combatState:rules.snapshotSession?.()};
+      combatants:JSON.parse(JSON.stringify(roster)),currentTurn:phaseFocus(roster,combatants[currentTurn]?.id),
+      round,combatState:rules.snapshotSession?.()};
   }
   function restore(state){
-    combatants=structuredClone(state.combatants);currentTurn=state.currentTurn||0;round=state.round||1;
     phases=state.phases?.length?state.phases.slice():[{name:''}];phaseIndex=state.phaseIndex??0;
+    encounter=structuredClone(savedRoster(state));
+    combatants=encounter.filter(c=>inPhase(c,phaseIndex));
+    currentTurn=phaseFocus(combatants,encounter[state.currentTurn]?.id);round=state.round||1;
     applyLayout(state);render();rules.restoreSession?.(state.combatState);drawFog();clearHistory();
   }
   window.AdvancedMap={settings,positions,fog,drawFog,fogStyle,setImportCell,canImportAtCell,placeImported,setPreparation(value){preparingScene=!!value;}, get fogAll(){return fogAll;},setFogAll(value){fogAll=!!value;fog.clear();fogDirty=true;drawFog();},setFogCell(p,hidden,defer=false){if(!p||!inside(p.col,p.row))return;const key=cellKey(p),next=hidden!==fogAll;if(fog.has(key)===next)return;if(next)fog.add(key);else fog.delete(key);fogDirty=true;if(!defer)drawFog();},
-    snapshot,restore,startAtFirst,changePhase,addPhase,removePhase,
+    snapshot,restore,startAtFirst,changePhase,addPhase,removePhase,setPhasePin,
     get phaseIndex(){return phaseIndex;},get phaseNames(){return phases.map(p=>p.name);},
     renamePhase(name){phases[phaseIndex]={name:name.trim().slice(0,48)};},
     center,shape,cellAt,point,steps,routeCells,inside,bounds,visibleRange,setTool,select,drawTokens,svg,footprint,tokenCenter,tokenDistance,tokenWidth,fitsToken,get selected(){return selected;},get tool(){return tool;},get aligning(){return align;},get pinching(){return pinchLock;},zoomTo,setAlign,paintManual,refreshTerrain,drawMovementRange,reachable,neighbors};
