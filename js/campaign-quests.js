@@ -23,7 +23,7 @@ function rows(list,search='',status='Todos',collapsed=new Set()){
 }
 function removeQuest(list,id){return list.filter(q=>q.id!==id).map(q=>q.parentId===id?{...q,parentId:'',tipo:q.tipo==='Subquest'?'Secundária':q.tipo}:q);}
 function canChangeType(list,id,type){return list.filter(q=>q.parentId===id).every(q=>validParent(q.tipo,{id,tipo:type},q.id));}
-if(typeof module!=='undefined'&&module.exports){module.exports={normalize,validParent,depth,rows,removeQuest,canChangeType};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={types,statuses,normalize,validParent,depth,rows,removeQuest,canChangeType};return;}
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function btn(label,fn,cls='btn sm',icon){const b=el('button',cls);b.type='button';if(icon){const i=el('i','ti '+icon);i.setAttribute('aria-hidden','true');b.append(i);}if(label)b.append(document.createTextNode(label));b.addEventListener('click',fn);return b;}
 function icon(label,fn,name,cls='quest-icon'){const b=btn('',fn,cls,name);b.title=label;b.setAttribute('aria-label',label);return b;}
@@ -43,6 +43,11 @@ function monsterLinks(host,ids){
  for(const id of arr(ids)){const f=list.find(v=>v.id===id);const b=btn(f?(f.name||f.nome||id)+' · ND '+(f.level??'—'):'Ficha indisponível: '+id,()=>{if(f)window.open('monstros.html?id='+encodeURIComponent(id),'_blank','noopener');});b.disabled=!f;section.append(b);}
  if(!arr(ids).length)section.append(el('p','worldbook-muted','Nenhuma ficha vinculada.'));host.append(section);
 }
+function reveal(host,id){
+ const row=Array.from(host.querySelectorAll('[data-record-id]')).find(n=>n.dataset.recordId===id);
+ row?.querySelector('button.quest-title,td:first-child button')?.focus({preventScroll:true});
+ row?.scrollIntoView({block:'nearest'});
+}
 function mountEvents(host,c,persist){
  const expanded=new Set(),states=['Disponível','Em andamento','Concluída','Fracassada','Não ocorreu'];
  const Q=root.CampaignQoL,calendar=root.CampaignCalendar;
@@ -51,7 +56,11 @@ function mountEvents(host,c,persist){
  const records=()=>arr(c.worldbook?.eventos).filter(e=>e&&typeof e.id==='string'&&typeof e.nome==='string');
  const head=el('div','worldbook-head'),titles=el('div'),create=btn('Novo evento',()=>begin(null),'btn primary','ti-plus');
  titles.append(el('h3','','Eventos'),el('p','worldbook-muted','Rumores e acontecimentos opcionais que podem ser acionados na mesa.'));
- head.append(titles,create);
+ const actions=el('div','worldbook-actions');
+ const upload=btn('Importar evento',()=>root.CampaignTaskJSON.choose(c,'eventos',()=>alive()&&!editing,id=>{
+   search.value='';expanded.add(id);draw();reveal(body,id);
+ }),'btn sm','ti-upload');
+ actions.append(upload,create);head.append(titles,actions);
  const search=el('input'),controls=el('div','worldbook-controls'),body=el('div','qol-table-wrap event-table-wrap');
  search.type='search';search.placeholder='Pesquisar eventos…';search.setAttribute('aria-label','Pesquisar eventos');
  controls.append(search);host.append(head,controls,body);
@@ -160,6 +169,7 @@ function mountEvents(host,c,persist){
    calendar.details(side,c.worldbook,e,'eventos');
    const threats=el('section','qol-box qol-event-threats');
    monsterLinks(threats,e.monstrosVinculados);side.append(threats);grid.append(story,side);
+   side.append(btn('Exportar evento',()=>root.CampaignTaskJSON.download(c,'eventos',e.id),'btn sm','ti-download'));
    return detailsRow(grid);
  }
 
@@ -173,7 +183,7 @@ function mountEvents(host,c,persist){
  }
 
  function draw(){
-   create.disabled=!!editing;
+   upload.disabled=create.disabled=!!editing;
    const table=el('table','qol-table event-table'),thead=el('thead'),hr=el('tr'),tbody=el('tbody');
    for(const v of ['Evento','Status','Prazo','Ameaças','Ações'])hr.append(el('th','',v));
    thead.append(hr);table.append(thead,tbody);
@@ -191,8 +201,9 @@ function mountEvents(host,c,persist){
      const toggle=btn('',()=>{open?expanded.delete(e.id):expanded.add(e.id);draw();},'btn sm',open?'ti-chevron-down':'ti-chevron-right');
      linkedTitle(toggle,'eventos',e);toggle.setAttribute('aria-expanded',String(open));name.append(toggle);
      const edit=btn('Editar',()=>begin(e),'btn sm','ti-pencil'),del=btn('Excluir',()=>erase(e),'btn sm danger','ti-trash');
-     edit.disabled=del.disabled=!!editing;
-     bar.append(edit,del);actions.append(bar);
+     const download=icon('Exportar evento '+e.nome,()=>root.CampaignTaskJSON.download(c,'eventos',e.id),'ti-download','btn sm');
+     download.disabled=edit.disabled=del.disabled=!!editing;
+     bar.append(edit,download,del);actions.append(bar);
      let state=e.status||'Disponível';
      try{if(state==='Disponível'&&Q.dependencies(c.worldbook,e,'eventos').length)state='Bloqueado';}catch(_){}
      row.append(name,cell(state,'Status'),cell(stamp(e.prazoHora),'Prazo'),cell(String(arr(e.monstrosVinculados).length),'Ameaças'),actions);
@@ -209,7 +220,12 @@ function mount(host,c,persist){
  let list=normalize(c),disposed=false,query='',status='Todos';const collapsed=new Set();
  const alive=()=>!disposed&&host.isConnected&&getCampanhaAtiva()===c;
  function save(next){if(!alive())return false;const ok=persist({...c.worldbook,quests:next});if(ok)list=normalize(c);return ok;}
- const head=el('div','worldbook-head'),titles=el('div'),actions=el('div','worldbook-actions');titles.append(el('h3','','Quests'),el('p','worldbook-muted','Missões principais, secundárias e seus objetivos internos.'));actions.append(btn('+ Principal',()=>edit(null,'Principal'),'btn primary','ti-plus'),btn('+ Secundária',()=>edit(null,'Secundária'),'btn sm','ti-plus'));head.append(titles,actions);
+ const head=el('div','worldbook-head'),titles=el('div'),actions=el('div','worldbook-actions');titles.append(el('h3','','Quests'),el('p','worldbook-muted','Missões principais, secundárias e seus objetivos internos.'));actions.append(btn('Importar missão',()=>root.CampaignTaskJSON.choose(c,'quests',alive,id=>{
+   list=normalize(c);query=search.value='';status=filter.value='Todos';
+   const byId=new Map(list.map(x=>[x.id,x]));
+   for(let item=byId.get(id);item;item=byId.get(item.parentId))collapsed.delete(item.id);
+   draw();reveal(tree,id);
+ }),'btn sm','ti-upload'),btn('+ Principal',()=>edit(null,'Principal'),'btn primary','ti-plus'),btn('+ Secundária',()=>edit(null,'Secundária'),'btn sm','ti-plus'));head.append(titles,actions);
  const controls=el('div','worldbook-controls'),search=el('input'),filter=el('select');search.type='search';search.placeholder='Pesquisar quests…';search.setAttribute('aria-label','Pesquisar quests');filter.setAttribute('aria-label','Filtrar status');for(const s of ['Todos',...statuses]){const o=el('option','',s);o.value=s;filter.append(o);}controls.append(search,filter,icon('Expandir todas',()=>{collapsed.clear();draw();},'ti-folder-open','btn sm'),icon('Recolher todas',()=>{list.forEach(q=>collapsed.add(q.id));draw();},'ti-folder','btn sm'));
  const tree=el('div','quest-tree');tree.setAttribute('aria-label','Árvore de quests');host.append(head,controls,tree);search.addEventListener('input',()=>{query=search.value;draw();});filter.addEventListener('change',()=>{status=filter.value;draw();});
  function draw(){
@@ -219,7 +235,7 @@ function mount(host,c,persist){
    const guide=el('div','quest-indent');for(let i=0;i<d;i++)guide.append(el('span','quest-guide'));row.append(guide);
    if(hasChildren){const toggle=icon((expanded?'Recolher ':'Expandir ')+q.nome,()=>{expanded?collapsed.add(q.id):collapsed.delete(q.id);draw();},expanded?'ti-chevron-down':'ti-chevron-right','quest-toggle');toggle.setAttribute('aria-expanded',String(expanded));row.append(toggle);}else row.append(el('span','quest-toggle-spacer'));
    const main=btn('',()=>details(q),'quest-title');main.append(el('i','ti '+(q.tipo==='Principal'?'ti-flag':q.tipo==='Subquest'?'ti-list-check':'ti-flag-2')));linkedTitle(main,'quests',q);main.title=q.nome;row.append(main,el('span','quest-type',q.tipo),el('span','quest-status',q.status||'Disponível'));
-   const tools=el('div','quest-tools');if(q.tipo!=='Subquest')tools.append(icon('Adicionar subquest a '+q.nome,()=>edit(null,'Subquest',q.id),'ti-plus'));tools.append(icon('Editar '+q.nome,()=>edit(q),'ti-pencil'),icon('Excluir '+q.nome,()=>erase(q),'ti-x','quest-icon quest-delete'));row.append(tools);tree.append(row);
+   const tools=el('div','quest-tools');if(q.tipo!=='Subquest')tools.append(icon('Adicionar subquest a '+q.nome,()=>edit(null,'Subquest',q.id),'ti-plus'));tools.append(icon('Editar '+q.nome,()=>edit(q),'ti-pencil'),icon('Exportar missão '+q.nome,()=>root.CampaignTaskJSON.download(c,'quests',q.id),'ti-download'),icon('Excluir '+q.nome,()=>erase(q),'ti-x','quest-icon quest-delete'));row.append(tools);tree.append(row);
   }
   if(!tree.children.length)tree.append(el('p','worldbook-empty',query||status!=='Todos'?'Nenhuma quest encontrada.':'Nenhuma quest cadastrada. Crie uma quest principal ou secundária.'));
  }
@@ -249,7 +265,7 @@ function mount(host,c,persist){
    calendar.details(content,c.worldbook,record,'quests');
    monsterLinks(content,record.monstrosVinculados);
    const bar=el('div','worldbook-actions'),editButton=btn('Editar',showEditor,'btn sm','ti-pencil');
-   bar.append(editButton);
+   bar.append(editButton,btn('Exportar missão',()=>root.CampaignTaskJSON.download(c,'quests',record.id),'btn sm','ti-download'));
    if(record.tipo!=='Subquest')bar.append(btn('+ Subquest',()=>{d.close();edit(null,'Subquest',record.id);},'btn sm'));
    bar.append(btn('Fechar',()=>d.close()));content.append(bar);
    return editButton;
@@ -328,5 +344,5 @@ function mount(host,c,persist){
  }
  draw();return ()=>{disposed=true;};
 }
-root.CampaignQuests={mount,mountEvents};
+root.CampaignQuests={mount,mountEvents,types,statuses,normalize,validParent,canChangeType};
 })(typeof window==='undefined'?globalThis:window);

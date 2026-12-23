@@ -327,3 +327,13 @@
  .atlas-folder-body .worldbook-actions{gap:5px}
  .atlas-folder-body .worldbook-actions .btn{padding:6px}
 }
+
+/* Individual quest and event import preview */
+.task-import{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.task-import select{width:100%;box-sizing:border-box}
+.task-import .qol-box{max-height:44dvh;overflow:auto}
+.task-import details+details{border-top:1px solid var(--border)}
+.task-import summary{cursor:pointer;color:var(--gold2);padding:8px 0}
+.task-import details strong{display:block;margin:10px 0 4px}
+.task-import .event-error:empty{display:none}
+.task-import .btn{white-space:normal}

@@ -288,6 +288,25 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
  await page.locator('.qol-event-story').waitFor();await page.locator('.qol-event-side').waitFor();
  const storyBox=await page.locator('.qol-event-story').boundingBox(),sideBox=await page.locator('.qol-event-side').boundingBox();
  assert.ok(Math.abs(storyBox.height-sideBox.height)<=1);
+ // Round-trip a single event through the UI without changing the local completion status.
+ {
+   const pending=page.waitForEvent('download');
+   await ev.getByRole('button',{name:'Exportar evento Rumor',exact:true}).click();
+   const data=JSON.parse(fs.readFileSync(await (await pending).path(),'utf8'));
+   assert.equal(data.eventos.length,1);
+   assert.deepEqual(data.eventos[0].monstrosVinculados,['aranha']);
+   data.eventos[0].notas='Uma pista no cais';
+   data.eventos[0].status='Disponível';
+   const chooser=page.waitForEvent('filechooser');
+   await page.getByRole('button',{name:'Importar evento',exact:true}).click();
+   await (await chooser).setFiles({name:'evento.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+   const preview=page.getByRole('dialog',{name:'Importar evento'});
+   await preview.getByRole('button',{name:'Confirmar atualização'}).click();
+   await ev.getByText('Uma pista no cais',{exact:true}).waitFor();
+   const saved=await page.evaluate(()=>JSON.parse(RPGStorage.getItem('rpg_campanhas_v1'))[0].worldbook);
+   assert.deepEqual(saved.eventos.filter(x=>x.nome==='Rumor').map(x=>x.status),['Concluída']);
+   assert.equal(saved.diario.filter(x=>x.nome==='Rumor — Concluída').length,1);
+ }
  // References in read mode persist immediately. Editor links remain part of the draft.
  {
    const pick=async(type,name)=>{
