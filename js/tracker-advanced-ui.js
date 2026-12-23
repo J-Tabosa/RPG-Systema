@@ -95,7 +95,26 @@
     }
     refresh();return pin;
   }
+  // Buttons use the app's --card surface, even on custom-colored character cards.
+  function luminance(hex){
+    const [r,g,b]=[1,3,5].map(i=>{
+      const v=parseInt(hex.slice(i,i+2),16)/255;
+      return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+    });
+    return .2126*r+.7152*g+.0722*b;
+  }
+  function actionColor(accent,background){
+    if(!background)return 'var(--text)';
+    const bg=luminance(background),target=bg<.179?'#ffffff':'#000000';
+    for(let step=0;step<10;step++){
+      const color=step?trackerBlend(accent,target,step/10):accent;
+      const fg=luminance(color);
+      if((Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)>=7)return color;
+    }
+    return target;
+  }
   function simplify(){
+    const background=trackerHex(getComputedStyle(document.body).getPropertyValue('--card'));
     [...document.querySelectorAll('#combatantList .c-card')].forEach((card,i)=>{
       const c=combatants[i];if(!c)return;
       // Background, border, accent and text come from the actual saved sheet palette.
@@ -104,6 +123,7 @@
       if(theme){
         card.classList.add('has-sheet-theme');
         card.style.setProperty('--sheet-accent',theme.accent);
+        card.style.setProperty('--sheet-action',actionColor(theme.accent,background));
         if(theme.font)card.style.setProperty('--sheet-font',theme.font);
         if(theme.palette){
           card.style.setProperty('--sheet-card',theme.palette.card);

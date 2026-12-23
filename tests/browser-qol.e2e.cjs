@@ -628,6 +628,44 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
    await page.evaluate(()=>RPGSceneAutosave.flush());
    console.log('Pinned combatants, local reinforcements, HP and phase recovery passed.');
  }
+ // Sheet colors may match the app button surface. Keep both actions readable.
+ {
+   await open('pages/tracker-advanced.html?scene=contrast_test&mode=prepare');
+   await page.waitForFunction(()=>window.RPGSceneAutosave?.ready);
+   const results=await page.evaluate(()=>{
+     const luminance=rgb=>rgb.match(/\d+/g).slice(0,3).reduce((sum,channel,index)=>{
+       const x=Number(channel)/255;
+       return sum+[.2126,.7152,.0722][index]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+     },0);
+     const original=dark,checks=[];
+     importFicha('p','player');
+     try{
+       for(const mode of [true,false]){
+         dark=mode;applyTheme();
+         for(const customAccent of ['#000000','#10263f','#4a6bc8','#ffffff']){
+           const c=combatants[0];
+           c.fichaTheme={colors:{customAccent,customBg:'#10394e'}};
+           c.dead=customAccent==='#4a6bc8';c.hpCur=c.dead?0:10;
+           render();
+           const card=document.querySelector('#combatantList .c-card');
+           for(const selector of ['.inspect-ficha','.spell-button']){
+             const button=card.querySelector(selector),style=getComputedStyle(button);
+             const a=luminance(style.color),b=luminance(style.backgroundColor);
+             checks.push({mode,customAccent,selector,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),
+               opacity:Number(style.opacity)*Number(getComputedStyle(card).opacity),
+               disabled:button.matches(':disabled')});
+           }
+         }
+       }
+     }finally{dark=original;applyTheme();resetCombat();}
+     return checks;
+   });
+   for(const check of results){
+     assert.ok(check.ratio>=4.5&&check.opacity===1,JSON.stringify(check));
+     assert.equal(check.disabled,check.selector==='.spell-button'&&check.customAccent==='#4a6bc8');
+   }
+   console.log('Inspect and ability contrast in both tracker themes passed.');
+ }
  // Campaign NPCs are available in both trackers, without creating extra sheets.
  for(const tracker of ['tracker','tracker-advanced']){
    await open('pages/'+tracker+'.html');
