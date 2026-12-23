@@ -28,7 +28,7 @@ body {
 }
 
 body.light .gen-panel {
-  background: #e0d8c4;
+  background: var(--surface);
 }
 
 .gen-main {

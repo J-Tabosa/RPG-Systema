@@ -56,12 +56,12 @@ const BG_DARK_PRESETS = [
 
 const BG_LIGHT_PRESETS = [
   {
-    name: "Pergaminho",
-    bg: "#f0ece0",
-    surface: "#e4deca",
-    card: "#f7f3e8",
-    card2: "#ede8d8",
-    border: "#c0a868",
+    name: "Branco",
+    bg: "#ffffff",
+    surface: "#ffffff",
+    card: "#ffffff",
+    card2: "#f2f2f2",
+    border: "#b9b9b9",
   },
   {
     name: "Gelo",

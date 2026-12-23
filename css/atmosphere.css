@@ -6,8 +6,7 @@
   --ui-glow-rgb:195,195,195;
 }
 body.rpg-atmosphere-app.light{
-  --bg:#f0f0f0;--surface:#e5e5e5;--card:#fafafa;--card2:#e8e8e8;--border:#b9b9b9;
-  --text:#242424;--muted:#585858;--gold:#505050;--gold2:#252525;--accent:#555;
+  --gold:#505050;--gold2:#252525;--accent:#555;
   --ui-glow-rgb:80,80,80;
 }
 body.rpg-atmosphere-app{isolation:isolate; background-color:var(--bg);color:var(--text)}
@@ -76,7 +75,7 @@ body.rpg-atmosphere-viewer .rpg-mist-toggle:hover,body.rpg-atmosphere-viewer .rp
 /* The shared layer also fills the open area of the tactical map, without changing its SVG. */
 body.rpg-atmosphere-app .advanced-map .map-viewport{background:transparent}
 /* Keep neutral light-mode defaults and allow explicit saved sheet colors to win. */
-body.rpg-atmosphere-app.light.rpg-ficha-page{--gold:var(--ficha-gold,#505050);--gold2:var(--ficha-gold2,#252525);--accent:var(--ficha-accent,#555);--bg:var(--ficha-bg,#f0f0f0);--surface:var(--ficha-surface,#e5e5e5);--card:var(--ficha-card,#fafafa);--card2:var(--ficha-card2,#e8e8e8);--border:var(--ficha-border,#b9b9b9)}
+body.rpg-atmosphere-app.light.rpg-ficha-page{--gold:var(--ficha-gold,#505050);--gold2:var(--ficha-gold2,#252525);--accent:var(--ficha-accent,#555);--bg:var(--ficha-bg,#fff);--surface:var(--ficha-surface,#fff);--card:var(--ficha-card,#fff);--card2:var(--ficha-card2,#f2f2f2);--border:var(--ficha-border,#b9b9b9)}
 
 /* Less GPU memory on basic devices and combat / spectator pages. */
 body.rpg-mist-lite .rpg-ambient-mist::after{display:none}

@@ -4,7 +4,7 @@ body { display: flex; flex-direction: column; min-height: 100vh; }
 /* WORKSPACE LAYOUT */
 .bestiary-workspace { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 52px); }
 .bestiary-sidebar { width: 310px; flex-shrink: 0; border-right: 1px solid var(--border); background: #120f0a; display: flex; flex-direction: column; }
-body.light .bestiary-sidebar { background: #e0d8c4; }
+body.light .bestiary-sidebar { background: var(--surface); }
 .bestiary-main { flex: 1; overflow-y: auto; padding: 16px; background: var(--bg); position: relative; }
 
 /* SIDEBAR COMPONENTS */

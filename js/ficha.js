@@ -21,7 +21,7 @@ const BG_DARK_PRESETS = [
 ];
 
 const BG_LIGHT_PRESETS = [
-  { name: "Pergaminho", bg: "#f0ece0", surface: "#e4deca", card: "#f7f3e8", card2: "#ede8d8", border: "#c0a868" },
+  { name: "Branco", bg: "#ffffff", surface: "#ffffff", card: "#ffffff", card2: "#f2f2f2", border: "#b9b9b9" },
   { name: "Gelo", bg: "#e8eef4", surface: "#d8e2ec", card: "#f0f4f8", card2: "#e4eaf0", border: "#a0b8cc" },
   { name: "Menta", bg: "#e8f0ec", surface: "#d8e8dc", card: "#f0f6f2", card2: "#e4eee8", border: "#a0c4a8" },
   { name: "Rosa", bg: "#f4e8ec", surface: "#ecd8dc", card: "#faf0f2", card2: "#f0e4e8", border: "#c8a0a8" },

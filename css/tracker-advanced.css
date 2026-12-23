@@ -270,8 +270,9 @@ body.resizing-sidebar,body.resizing-sidebar *{cursor:col-resize!important;user-s
 
 .advanced-tracker .advanced-sidebar .effect-star{display:inline-flex;align-items:center;justify-content:center;min-width:27px;min-height:26px;padding:4px 5px}
 .advanced-tracker .advanced-sidebar .effect-star i{font-size:15px;line-height:1}
-.advanced-tracker .advanced-sidebar :is(.inspect-ficha,.spell-button){background:var(--card);color:var(--sheet-action,var(--gold));border-color:currentColor;font-size:10px;font-weight:600}
-.advanced-tracker .advanced-sidebar .spell-button:disabled{opacity:1;color:var(--muted);border-style:dashed;cursor:not-allowed}
+.advanced-tracker .advanced-sidebar :is(.inspect-ficha,.spell-button){background:var(--card);color:#fff;border-color:currentColor;font-size:10px;font-weight:600}
+.advanced-tracker.light .advanced-sidebar :is(.inspect-ficha,.spell-button){color:#000}
+.advanced-tracker .advanced-sidebar .spell-button:disabled{opacity:1;border-style:dashed;cursor:not-allowed}
 .advanced-sidebar .c-card.dead{opacity:1}
 .advanced-sidebar .c-card.dead :is(.c-avatar,.c-info,.hp-row){opacity:.5}
 .spell-dialog .source-choice:disabled{opacity:.45;cursor:not-allowed}

@@ -651,7 +651,9 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
            for(const selector of ['.inspect-ficha','.spell-button']){
              const button=card.querySelector(selector),style=getComputedStyle(button);
              const a=luminance(style.color),b=luminance(style.backgroundColor);
-             checks.push({mode,customAccent,selector,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),
+             checks.push({mode,customAccent,selector,color:style.color,border:style.borderTopColor,
+               background:style.backgroundColor,body:getComputedStyle(document.body).backgroundColor,
+               ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),
                opacity:Number(style.opacity)*Number(getComputedStyle(card).opacity),
                disabled:button.matches(':disabled')});
            }
@@ -661,6 +663,13 @@ assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await pa
      return checks;
    });
    for(const check of results){
+     const ink=check.mode?'rgb(255, 255, 255)':'rgb(0, 0, 0)';
+     assert.equal(check.color,ink);
+     assert.equal(check.border,ink);
+     if(!check.mode){
+       assert.equal(check.background,'rgb(255, 255, 255)');
+       assert.equal(check.body,'rgb(255, 255, 255)');
+     }
      assert.ok(check.ratio>=4.5&&check.opacity===1,JSON.stringify(check));
      assert.equal(check.disabled,check.selector==='.spell-button'&&check.customAccent==='#4a6bc8');
    }

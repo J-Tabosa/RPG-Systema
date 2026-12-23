@@ -11,36 +11,8 @@ body {
   
   /* LIGHT THEME */
   body.light {
-    --bg: #f0ece0;
-    --surface: #e4deca;
-    --card: #f7f3e8;
-    --card2: #ede8d8;
-    --gold: #7a5c10;
-    --gold2: #5a3c00;
-    --red: #7a1515;
-    --red2: #a02828;
-    --green: #1e4a10;
-    --green2: #2d6a18;
-    --border: #c0a868;
-    --text: #2a2010;
-    --muted: #7a6840;
-    --accent: #8a6020;
-    --blue: #1a3050;
-    --blue2: #2a5080;
     --purple: #2a1a40;
     --purple2: #5a3080;
-  }
-  body.light .initiative-section {
-    background: #ddd5bb;
-  }
-  body.light .panel-right {
-    background: #e0d8c4;
-  }
-  body.light .dice-panel {
-    background: #ddd5bb;
-  }
-  body.light .log-section {
-    background: #e8e0cc;
   }
   body.light .hp-bar-bg {
     background: rgba(0, 0, 0, 0.15);
